@@ -1,4 +1,41 @@
-# Stateful Agent Runtime
+# TULGA: hybrid agent execution framework
+
+TULGA is an experimental framework for combining model reasoning with deterministic capabilities and persistent, event-driven execution. It is designed to let an application choose the execution structure a task needs, while retaining task state, evidence and artifact references. The existing evaluations do not establish a general advantage over conventional agents.
+
+Version 0.1 supports a flat reactive action loop, autonomous composition of registered skills and actions, and caller-configured procedures. These use the existing task runtime, action validation, scoped bindings, artifact store, event manager and snapshot persistence. The host supplies the model, authorized tools, event polling and secure storage. See the [architecture and system design](SYSTEM_DESIGN.md), [public API](docs/public-api.md), [version 0.1 guide](VERSION_0_1.md) and [project-reporting application](PROJECT_MANAGEMENT_EXAMPLE.md).
+
+## Install and try
+
+```sh
+python -m pip install .
+python -m pip install '.[workplace]'  # optional table, PDF and browser adapters
+```
+
+The following runs a configured deterministic skill without a model API call or external service:
+
+```python
+from tulga import TulgaAgent
+
+class NoTools:
+    def list_capabilities(self):
+        return []
+
+agent = TulgaAgent(model=None, tools=NoTools())
+workflow = {'steps': [{
+    'id': 'sum', 'skill': 'calculate', 'goal': 'Calculate a total',
+    'inputs': {'values': [125, 250], 'unit': 'minor_currency'},
+    'output': 'total',
+}]}
+task = agent.execute('Calculate the total in minor units', workflow)
+agent.advance()
+print(agent.outputs(task)[0]['value'])  # 375
+```
+
+Use `submit(..., execution_mode="reactive")` for single-action decisions, `submit(..., execution_mode="autonomous")` for model-selected skills and native actions, and `execute(...)` for a configured skill plan. `observe`, `advance`, `save`, `resume`, `inspect`, `outputs` and `cancel` support host-managed execution. The [actions and skills guide](docs/actions-and-skills.md) explains capability contracts and the current fixed skill registry. [Version 0.1](VERSION_0_1.md) lists optional dependencies, tested behavior, unsupported operations and deployment requirements.
+
+TULGA is a prototype, not a security sandbox or a production-ready service. Snapshots and artifacts may contain private data and credentials; the host must enforce authorization, protect storage and reconcile uncertain external side effects. It does not guarantee exactly-once delivery, semantic task correctness or live multi-day reliability.
+
+## Historical runtime and benchmark documentation
 
 The project now includes an integrated task runtime with scoped bindings, task lifecycles, event-driven suspension, action execution and snapshot persistence. Its simulated meeting-feedback workflow creates an Excel report and can resume from a saved state. See [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for interfaces, design choices and reliability limits. Prior τ²-bench experiments remain available as regression and research artifacts.
 
@@ -119,4 +156,4 @@ The workplace event bridge is available as `adapters.workplace.event_agent.Workp
 
 ## Public execution facade
 
-`from tulga import TulgaAgent` provides an explicit-mode facade over the existing workplace execution runtime. See [the public API guide](docs/public-api.md), [the project-report example](PROJECT_MANAGEMENT_EXAMPLE.md), and [the consolidation and acceptance report](FRAMEWORK_CONSOLIDATION_REPORT.md). The facade is a prototype: reactive execution still uses the hybrid task planner, and persisted snapshots require protection because they may contain service credentials and task data.
+`from tulga import TulgaAgent` provides an explicit-mode facade over the existing workplace execution runtime. See [the public API guide](docs/public-api.md), [the project-report example](PROJECT_MANAGEMENT_EXAMPLE.md), and [the consolidation and acceptance report](FRAMEWORK_CONSOLIDATION_REPORT.md). Version 0.1 uses a single-frame reactive controller alongside procedural execution. Persisted snapshots require protection because they may contain service credentials and task data. See [Version 0.1 status and installation](VERSION_0_1.md).

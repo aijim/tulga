@@ -113,7 +113,7 @@ class WorkplaceEventAgent:
   self._activate(frame);return self.runtime.execute_action(frame,name,arguments,idempotency_key=key)
  def _skill_contracts(self):
   readiness=self.backend.capability_readiness() if hasattr(self.backend,'capability_readiness') else {}
-  return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description,**({'availability':readiness.get('owncloud',{'status':'unknown'})} if a.name in ('list_documents','download_document','upload_document') else {})} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
+  return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description,'execution_type':a.execution_type,**({'availability':readiness.get('owncloud',{'status':'unknown'})} if a.name in ('list_documents','download_document','upload_document') else {})} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
  def _skill_replan(self,root,error):
   context=self.runtime.build_context(root,'skill_plan_extension');context.pop('available_actions',None)
   history=self.skill_runner.state.get('archived_steps',{}).get(root,[])
@@ -309,9 +309,11 @@ class WorkplaceEventAgent:
   try:out=self.app.manager.run(max_steps,deadline_at=deadline_at)
   finally:self.app.manager.on_step=None
   if not expired():self._route()
+  from runtime.unified.reactive import run as run_reactive
+  flat=run_reactive(self,max(0,max_steps-skill.get('steps',0)-out.get('steps',0)),deadline_at,snapshot_path)
   if snapshot_path:self.save(snapshot_path)
   assessments=self.skill_runner.state.get('completion_assessments',{})
-  return {'scheduler':out,'skills':skill,'waiting':sum(f.status=='waiting' for f in self.runtime.frames.values()),'pending_actions':sum(p['status']=='waiting' for p in self._state()['pending'].values()),'tasks':{k:f.status for k,f in self.runtime.frames.items()},'goal_satisfaction':{k:v.get('semantic','unverified') for k,v in assessments.items()},'deadline_reached':expired()}
+  return {'scheduler':out,'skills':skill,'reactive':flat,'waiting':sum(f.status=='waiting' for f in self.runtime.frames.values()),'pending_actions':sum(p['status']=='waiting' for p in self._state()['pending'].values()),'tasks':{k:f.status for k,f in self.runtime.frames.items()},'goal_satisfaction':{k:v.get('semantic','unverified') for k,v in assessments.items()},'deadline_reached':expired()}
  @_serialized
  def inspect(self):return {'runtime':self.app.inspect(),'workplace':deepcopy(self._state())}
  @_serialized

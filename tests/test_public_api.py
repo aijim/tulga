@@ -37,11 +37,10 @@ class PublicAPITests(unittest.TestCase):
   self.assertEqual(agent._controller.skill_runner.state['selection']['a'],'model_generated')
   with self.assertRaises(ValueError):agent.submit('x',execution_mode='automatic')
  def test_reactive_uses_existing_hybrid_controller(self):
-  proposal={'goal':'Answer','tasks':[{'id':'work','goal':'Do work'}],'final_outputs':[]}
-  agent=TulgaAgent(FakeClient([proposal]),WorkplaceBackend())
+  agent=TulgaAgent(FakeClient([{'kind':'respond','text':'done'}]),WorkplaceBackend())
   task=agent.submit('Answer',execution_mode='reactive',task_id='reactive',budget=4)
-  self.assertEqual(agent.inspect(task)['status'],'active')
-  self.assertIn('reactive__work',agent._controller.runtime.frames)
+  agent.advance();self.assertEqual(agent.inspect(task)['status'],'completed')
+  self.assertEqual(list(agent._controller.runtime.frames),['reactive'])
  def test_autonomous_input_binding_used_by_registered_table_action(self):
   import json
   from adapters.workplace.browser_backend import CombinedBackend

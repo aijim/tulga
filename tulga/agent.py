@@ -33,9 +33,10 @@ class TulgaAgent:
     def submit(self, goal, *, execution_mode, constraints=None, task_id=None, budget=30, completion_contract=None, inputs=None):
         if not isinstance(goal,str) or not goal.strip():raise ValueError('nonempty goal required')
         if execution_mode=='reactive':
-            if inputs:raise ValueError('initial inputs are not supported in reactive mode')
             if completion_contract is not None:raise ValueError('reactive completion contracts are not supported by this controller')
-            return self._controller.submit_reactive_task(goal,self._session_headers,task_id=task_id,budget=budget,constraints=constraints,allowed_people=self._allowed_people)
+            from runtime.unified.reactive import submit
+            with self._controller._mutex:
+                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,session_headers=self._session_headers,allowed_people=self._allowed_people)
         if execution_mode=='autonomous':
             return self._controller.submit_autonomous_task(goal,self._session_headers,task_id=task_id,budget=budget,constraints=constraints,allowed_people=self._allowed_people,completion_contract=completion_contract,initial_bindings=inputs)
         raise ValueError('execution_mode must be reactive or autonomous; use execute for configured procedures')
@@ -80,7 +81,9 @@ class TulgaAgent:
             if root.parent is not None:raise ValueError('root task required')
             ids={fid for fid in r.frames if fid==task_id or task_id in r.ancestors(fid)}
             pending=[{'id':p['id'],'frame':p['frame'],'action':p['action'],'status':p['status'],'deadline':p.get('deadline')} for p in self._controller._state()['pending'].values() if p['frame'] in ids]
-            return redact({'id':task_id,'goal':root.goal,'constraints':root.constraints,'status':root.status,'wait':root.wait,'outputs':list(root.outputs),'frames':{fid:r.frames[fid].status for fid in ids},'pending':pending})
+            flat=r.agent_state.get('__flat_reactive__',{}).get(task_id)
+            usage={k:sum((t.get('usage') or {}).get(k) or 0 for t in flat['traces']) for k in ('input_tokens','output_tokens','reasoning_tokens')} if flat else None
+            return redact({'id':task_id,'goal':root.goal,'constraints':root.constraints,'status':root.status,'wait':root.wait,'outputs':list(root.outputs),'frames':{fid:r.frames[fid].status for fid in ids},'pending':pending,**({'model_calls':flat['calls'],'remaining_calls':flat['remaining'],'token_usage':usage} if flat else {})})
 
     def outputs(self,task_id,*,include_intermediate=False):
         r=self._controller.runtime
@@ -89,6 +92,13 @@ class TulgaAgent:
             if frame.parent is not None:raise ValueError('root task required')
             result=[deepcopy(r.retrieve_binding(task_id,bid).as_dict()) for bid in frame.outputs]
             if include_intermediate:
+                flat=r.agent_state.get('__flat_reactive__',{}).get(task_id,{})
+                for bid in flat.get('outputs',[]):
+                    if bid in {b['id'] for b in result}:continue
+                    physical=r.store._bindings.get(bid) or r.store._archived.get(bid)
+                    if physical is None or physical.scope!=task_id or physical.resolution!='resolved' or physical.validity!='valid':continue
+                    b=r.store.get_binding(bid) if bid in r.store._bindings else r.store.archived(bid)
+                    result.append(deepcopy(b.as_dict()))
                 state=self._controller.skill_runner.state
                 steps=state.get('archived_steps',{}).get(task_id,[])+state.get('plans',{}).get(task_id,{}).get('steps',[])
                 known={b['id'] for b in result}
@@ -124,6 +134,7 @@ class TulgaAgent:
             ids={fid for fid in r.frames if fid==task_id or task_id in r.ancestors(fid)}
             return redact({'events':[deepcopy(event) for event in r.events if event.get('frame') in ids],
                            'receipts':[deepcopy(rec) for rec in r.receipts.values() if rec.get('signature',{}).get('frame') in ids],
+                           'model_traces':deepcopy(r.agent_state.get('__flat_reactive__',{}).get(task_id,{}).get('traces',[])),
                            'outputs':[{'id':b['id'],'provenance':b.get('provenance',[])} for b in self.outputs(task_id)]})
 
     def cancel(self,task_id,reason='Cancelled by caller'):
