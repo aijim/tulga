@@ -1,0 +1,9 @@
+"""Summarize A3.1 runs, including open frames; token counts are reported by provider."""
+import json,statistics,os
+from pathlib import Path
+import tiktoken
+enc=tiktoken.get_encoding('o200k_base');rows=[];root=Path(os.environ.get('A31_RESULTS','results/a31_regression'))
+for path in sorted(root.glob('[0-4].json')):
+ r=json.loads(path.read_text());snap=r.get('runtime_snapshot') or {};memory=(snap.get('agent_state') or {}).get('__a3__') or {};calls=r.get('calls') or [];metrics=r.get('metrics') or {};events=r.get('lifecycle') or [];pending=((snap.get('agent_state') or {}).get('__skills__') or {}).get('pending') or {};bindings={x['id']:x for x in snap.get('bindings',[])+snap.get('archived_bindings',[])};export_ids=[bid for e in events if e.get('event')=='completed' for bid in e.get('outputs',[])];archives=memory.get('archived_messages') or {}
+ rows.append({'task_id':r['task_id'],'reward':metrics.get('official_reward'),'error':r.get('error'),'agent_errors':r.get('errors'),'input_tokens':metrics.get('input_tokens'),'output_tokens':metrics.get('output_tokens'),'reasoning_tokens':sum(x.get('reasoning_tokens') or 0 for x in calls),'calls':len(calls),'frames_created':sum(x.get('event')=='created' for x in events),'frames_completed':sum(x.get('event')=='completed' for x in events),'native_actions':len(pending),'exported_bindings':len(export_ids),'exported_tokens_estimate':sum(len(enc.encode(json.dumps(bindings[x]['value'],ensure_ascii=False,default=str))) for x in export_ids if x in bindings),'archived_history_tokens_estimate':sum(len(enc.encode(json.dumps(v,ensure_ascii=False))) for v in archives.values()),'archive_retrievals':sum(x.get('event')=='archive_retrieved' for x in events),'skill_starts':sum(x.get('status')=='started' for x in (r.get('skill_calls') or [])),'latency_seconds':metrics.get('latency_seconds')})
+(root/'summary.json').write_text(json.dumps(rows,indent=2));print(json.dumps(rows,indent=2))

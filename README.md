@@ -1,0 +1,114 @@
+# Stateful Agent Runtime
+
+The project now includes an integrated task runtime with scoped bindings, task lifecycles, event-driven suspension, action execution and snapshot persistence. Its simulated meeting-feedback workflow creates an Excel report and can resume from a saved state. See [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for interfaces, design choices and reliability limits. Prior τ²-bench experiments remain available as regression and research artifacts.
+
+```sh
+.venv/bin/pip install -r requirements-runtime.txt
+.venv/bin/python -m workflows.demo_feedback
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+The demo uses a simulated messenger and writes `results/meeting_feedback_demo.xlsx` and a JSON snapshot; it does not send external messages. The host supplies a clock, observations and registered actions. The benchmark setup below is optional for the integrated runtime.
+
+## Setup
+
+Python 3.12 is required by the pinned benchmark. Clone and install the benchmark at the tested commit:
+
+```sh
+git clone https://github.com/sierra-research/tau2-bench.git ../tau2-bench
+git -C ../tau2-bench checkout eb922f20204e3ed2e639699c87c6844f294d48e2
+python3.12 -m venv .venv
+.venv/bin/pip install -e ../tau2-bench
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+Set the appropriate model-provider credentials in your environment (for the defaults, `OPENAI_API_KEY`). The defaults use `openai/gpt-4.1-mini` for both the agent and the user simulator. The official evaluator may use a separate judge model, as configured by τ²-bench. The command uses paid API calls; review expected usage and costs before running.
+
+```sh
+# Official benchmark baseline and a four-architecture pilot, same tasks and budgets
+.venv/bin/python -m experiments.tau2_pilot --modes official --task-ids 0 1 2 3 4
+.venv/bin/python -m experiments.tau2_pilot --modes history summary ordinary semantic --task-ids 0 1 2 3 4
+.venv/bin/python -m experiments.tau2_report
+```
+
+Change `--agent-model` and `--user-model` for other LiteLLM-compatible providers. `--max-steps`, `--max-errors`, `--seed`, `--task-ids`, and `--output` control the experiment. `configs/tau2_pilot.json` documents defaults; CLI flags are authoritative, and the JSON file is not loaded by the runner.
+
+## Design and evaluation limits
+
+`adapters/tau2/agents.py` implements full history, generated summary, ordinary bindings, and semantic bindings against τ²'s `HalfDuplexAgent` interface. Each receives the same native tools and full policy. State and summary updates use additional calls to the same model; older visible messages are archived, while the latest user turn and its tool-call/result pairs remain in context. State update failures retain unprocessed history. Model-generated state is not guaranteed correct; binding values currently use a generic JSON type, rather than model-inferred specific types. Task-specific schemas, hidden environment state, and expected answers are not provided to the agent.
+
+`experiments/tau2_pilot.py` uses the benchmark's retail tasks, user simulator, orchestrator and evaluator. One JSON file per run contains the official result and trajectory, model-call accounting and state snapshots. Agent call counts include state or summary updates, but count logical calls rather than provider-level retries; failed calls may lack usage data. Provider-reported usage and benchmark-estimated cost can be missing or inaccurate, and evaluator costs are not included in the agent-and-user cost summary. Repeated identical tool calls are an observable diagnostic, not proof of redundancy. Binding correctness and context misses require annotation and are reported as unknown. Raw trajectories may contain sensitive simulated data.
+
+The first task-level integration tests and a five-task pilot are engineering checks, not research conclusions. The experiment does not yet implement agent-triggered archive retrieval, independent annotation of binding correctness or context misses, confidence intervals, repeated trials, or a complete evaluation of cost including evaluator calls. No τ² benchmark success criteria are modified. In-memory binding/frame components remain separate from benchmark-specific code; the earlier deterministic simulations and synthetic benchmark are retained for unit tests only.
+
+The recorded five-task comparison in this workspace is under `results/tau2_comparison/`; `results/tau2_integration/` and `results/tau2_retest/` contain preliminary checks. `results/tau2_pilot/` also contains earlier/interrupted runs and should not be combined with the final comparison. Generate a comparison table and evidence pointers with `python -m experiments.tau2_table results/tau2_comparison` and `python -m experiments.tau2_analysis results/tau2_comparison`.
+
+## Trajectory-derived state diagnostic
+
+`IMPLEMENTATION_AUDIT.md`, `FAILURE_ANALYSIS.md`, and `ARCHITECTURAL_REVISIONS.md` document the pilot diagnosis and proposed changes. The 20 prefix-only decision points and review instructions are in `datasets/state_sufficiency/`. The corrected state candidates are lossless event transcriptions, not independently human-reviewed or compact state annotations.
+
+```sh
+# Rebuild the dataset without changing the original benchmark results
+.venv/bin/python -m experiments.state_sufficiency --generate
+# Optional model-backed diagnostics; this makes paid model calls
+.venv/bin/python -m experiments.state_sufficiency --run --workers 3
+.venv/bin/python -m experiments.state_sufficiency_report
+```
+
+Diagnostic decisions use native τ² tools on isolated replays and are judged against visible history and policy by an LLM. A successful tool call is not proof of policy compliance, and the same model is used as decision maker and judge. Raw outputs and uncertainty are saved in `results/state_sufficiency/`; `STATE_SUFFICIENCY_RESULTS.md` summarizes the completed records. These are trajectory-derived diagnostics, not official benchmark scores.
+
+## Execution-centric binding ablations
+
+The separate execution-time store, argument references and generic internal operations are described in [EXECUTION_BINDINGS.md](EXECUTION_BINDINGS.md). The original agents and their results remain unchanged. The deterministic check on saved tool outputs is `python -m experiments.execution_binding_offline`; the model-backed B1–B4 runner is `python -m experiments.execution_binding_pilot`, and `python -m experiments.execution_binding_report` produces a table from saved runs. Model-backed runs require the pinned τ² checkout and paid model access. The report explicitly records when the model never selects references or internal operations, and explains comparison confounds and unknown semantic annotations.
+
+## Symbolic action-selection diagnostics
+
+The next-stage source is under `diagnostics/symbolic/` and does not alter the existing agents. [SYMBOLIC_SELECTION_RESULTS.md](SYMBOLIC_SELECTION_RESULTS.md) and [SYMBOLIC_SELECTION_ANALYSIS.md](SYMBOLIC_SELECTION_ANALYSIS.md) document the ten trajectory-derived reference cases, four metadata variants, two natural computation questions, and context serializer measurements. The dataset review guide is in `datasets/symbolic_selection/README.md`; all cases await independent review.
+
+```sh
+.venv/bin/python -m diagnostics.symbolic.dataset
+.venv/bin/python -m diagnostics.symbolic.reference_experiment --group all --workers 5
+.venv/bin/python -m diagnostics.symbolic.computation_experiment --trials 3 --workers 4
+.venv/bin/python -m diagnostics.symbolic.refund_experiment --trials 3 --workers 4
+.venv/bin/python -m diagnostics.symbolic.context_study
+.venv/bin/python -m diagnostics.symbolic.report
+```
+
+The reference and computation commands call the configured model and incur cost. They are decision-level diagnostics, not official benchmark scores; exact agreement with a recorded action is not a unique correctness criterion. Directory/projection token figures are local estimates and do not establish decision quality. Raw observations remain in the source records and can be fetched through an explicit local lookup; the experiment does not implement an agent-facing archive retrieval condition.
+
+Candidate grounding and controlled history pilot:
+
+```bash
+.venv/bin/python -m diagnostics.symbolic.candidate_grounding --workers 6
+.venv/bin/python -m experiments.history_bindings --task-ids 0 1 2 3 4 --workers 3
+```
+
+See `CANDIDATE_GROUNDING_RESULTS.md` for scope and review limitations and `EXPRESSION_INTERFACE.md` for the separately implemented expression grammar.
+
+The hybrid planner and natural-language meeting adapter are documented in `SYSTEM_DESIGN.md`. Mock-backed integration tests: `.venv/bin/python -m unittest tests.test_hybrid_agent -v`. An optional model-backed smoke test is `.venv/bin/python -m experiments.hybrid_model_smoke`; it requires `OPENAI_API_KEY` and makes paid API calls.
+
+To run the opt-in paid model test, use `RUN_MODEL_TESTS=1 .venv/bin/python -m unittest tests.test_live_hybrid -v`. The live model completed the small meeting-interpretation check; its separate expense workflow did not complete in the recorded run. See `results/hybrid_model_final/` and `SYSTEM_DESIGN.md` for the trace and limitations.
+
+A later live run completed the expense task with a host-delivered reply after one rejected reference; its trace is in `results/hybrid_model_transition/`. Earlier failed traces are retained for comparison.
+
+The initial event inbox and in-process scheduler are in `runtime/unified/events.py`; inspect a snapshot with `.venv/bin/python -m runtime.unified.inspect SNAPSHOT`. See `SYSTEM_DESIGN.md` for the current integration and durability limits.
+
+`runtime.unified.StatefulAgent` exposes the initial integrated task/event interface. See `SYSTEM_DESIGN.md` for its current scope and the unsuccessful live two-task smoke run; the full meeting-and-expense acceptance scenario remains unfinished.
+
+The skill-composition vertical slice is in `runtime/unified/skills.py`; its simulated live run can be reproduced with `.venv/bin/python -m experiments.skill_live` (requires `OPENAI_API_KEY` and incurs model charges). See `SYSTEM_DESIGN.md` and the preserved `results/skill_live/` and `results/skill_live_retest/` traces for the failure and retest.
+
+The frozen A0/A1 retail regression pilot and its compatibility caveats are in `FROZEN_BENCHMARK_REPORT.md`. The separately developed composite continuation primitive is not yet integrated as benchmark condition A2.
+
+For the frozen prompt-token audit, install `requirements-analysis.txt` and run `.venv/bin/python -m experiments.context_overhead`. See `CONTEXT_OVERHEAD_ANALYSIS.md`; A1.1 and A2 are separate from the frozen A1 baseline.
+
+The experimental A3 task-scoped adapter and regression are described in `A3_EXECUTION_REPORT.md`; TheAgentCompany candidate tasks and integration requirements are in `THEAGENTCOMPANY_PLAN.md`.
+
+The A3 frame-granularity audit and experimental A3.1 path are documented in `A3_OVERHEAD_ANALYSIS.md`. A3 and earlier frozen benchmark artifacts remain separate.
+
+The optional Python-interface diagnostic is documented in `PYTHON_INTERFACE_REPORT.md`. Its restricted AST interpreter is experimental and must not be treated as a security boundary.
+
+Shared information reuse is an opt-in runtime prototype. See [SHARED_INFORMATION_DESIGN.md](SHARED_INFORMATION_DESIGN.md) and [ACQUISITION_REUSE_AUDIT.md](ACQUISITION_REUSE_AUDIT.md) for contracts, freshness policies, evaluation and the remaining workplace scheduling and authorization limitations.
+
+The workplace event bridge is available as `adapters.workplace.event_agent.WorkplaceEventAgent`. It uses the existing hybrid planner and event scheduler to run task frames, correlates asynchronous workplace results, and persists per-frame queues and browser state. `submit_task`, `run_until_idle`, `receive_event`, `inspect`, `save`, and `restore` provide its basic interface. Read observations may be explicitly published and bound as shared information under a caller-provided authorization boundary; a fresh requirement never uses `bind_existing_information`. See [WORKPLACE_EVENT_SCHEDULING.md](WORKPLACE_EVENT_SCHEDULING.md) for tests, live attempts and limitations.
+
+`submit_skill_plan` can explicitly install a parameterized collection plan with authorized workplace contacts and an inference budget. The existing skill executor fans out requests, resumes on correlated replies, interprets and aggregates results, and supports exact integer minor-unit calculations. The previously unused HR task and its explicit host setup are documented in [WORKPLACE_SKILL_EXECUTION_REPORT.md](WORKPLACE_SKILL_EXECUTION_REPORT.md); skill selection and contact discovery are not yet autonomous.

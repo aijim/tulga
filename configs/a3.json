@@ -1,0 +1,12 @@
+{
+  "architecture": "A3 experimental hierarchical task frames",
+  "agent_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "user_model": "openai/gpt-4.1-mini",
+  "user_temperature": 0,
+  "max_external_steps": 30,
+  "max_errors": 5,
+  "seed": 42,
+  "note": "Documentary configuration; experiments/a3_regression.py hard-codes these settings and does not load this file. Internal planner calls do not each consume an external step."
+}

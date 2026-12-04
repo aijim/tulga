@@ -1,0 +1,1 @@
+{"required_actions":[{"action":"write_file","arguments":{"path":"/workspace/drinks_survey.csv"},"result_fields":{"path":"/workspace/drinks_survey.csv"}}]}

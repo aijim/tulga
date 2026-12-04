@@ -1,0 +1,1 @@
+{"required_actions":[{"action":"service_request","arguments":{"method":"POST","url":"http://the-agent-company.com:3000/api/v1/chat.postMessage"},"result_fields":{"status_code":200}}]}

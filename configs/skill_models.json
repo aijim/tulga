@@ -1,0 +1,5 @@
+{
+  "M1": {"model": "gpt-4.1-mini", "api": "responses", "reasoning_effort": null},
+  "M2": {"model": "gpt-6.2-sol", "api": "responses", "reasoning_effort": "medium"},
+  "M3": {"model": "gpt-6.2-astra", "api": "responses", "reasoning_effort": "high"}
+}

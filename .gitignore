@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+
+# Benchmark traces and operational snapshots can contain service credentials.
+results/
+*.snapshot.json
+.pytest_cache/
