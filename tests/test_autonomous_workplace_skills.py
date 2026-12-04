@@ -219,3 +219,68 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         runner.install('read',{'steps':[{'id':'first','skill':'native_action','goal':'read','inputs':{'name':'document','arguments':{'path':'initial'}},'output':'first'}]},'root')
         runner.state.setdefault('selection',{})['root']='model_generated';runner.state.setdefault('budgets',{})['root']={'remaining':5,'calls':0}
         runner.run_until_idle();self.assertEqual(calls,['initial','different']);self.assertEqual(len(plans),1);self.assertEqual(runtime.frames['root'].status,'blocked')
+
+    def test_skill_completion_without_contract_does_not_claim_goal_verified(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root')
+        result=runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'completed')
+        self.assertEqual(result['completion_assessments']['root']['structural'],'unverified');self.assertEqual(result['completion_assessments']['root']['semantic'],'unverified')
+
+    def test_missing_completion_requirement_blocks_and_persists(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'resolved','binding':'root:required'}]})
+        runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'blocked');self.assertEqual(runner.state['completion_assessments']['root']['structural'],'unsatisfied')
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'state';runtime.save(path);restored=TaskRuntime.load(path)
+            self.assertEqual(restored.agent_state['__skills__']['completion_contracts']['root']['checks'][0]['binding'],'root:required')
+            self.assertEqual(restored.frames['root'].status,'blocked')
+
+    def test_deterministic_completion_contract_does_not_claim_semantic_satisfaction(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1,2]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'equals','binding':'root:total','value':3}]})
+        result=runner.run_until_idle();self.assertEqual(result['completion_assessments']['root']['structural'],'satisfied');self.assertEqual(result['completion_assessments']['root']['semantic'],'unverified')
+
+    def test_unmet_completion_requirement_can_replan_without_losing_output(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();calls=[]
+        def replan(root,error):
+            calls.append(error);return {'steps':[{'id':'required','skill':'calculate','goal':'produce required','inputs':{'values':[2]},'output':'required'}]}
+        runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),replan_fn=replan)
+        runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'equals','binding':'root:required','value':2}]})
+        runner.state.setdefault('selection',{})['root']='model_generated';runner.state.setdefault('budgets',{})['root']={'remaining':1,'calls':0}
+        runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'completed');self.assertEqual(len(calls),1)
+        self.assertEqual(runner.state['completion_assessments']['root']['structural'],'satisfied')
+
+    def test_completion_receipt_must_be_terminal_and_in_task_scope(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.completion_contract import validate_contract
+        runtime=TaskRuntime();runtime.create_task('goal',task_id='root');runtime.create_subtask('root','child',task_id='child');runtime.create_task('other',task_id='other')
+        runtime.receipts['done']={'signature':{'frame':'child','action':'deliver'},'result':{'status':'completed'}}
+        runtime.receipts['waiting']={'signature':{'frame':'child','action':'deliver'},'result':{'status':'waiting'}}
+        runtime.receipts['other']={'signature':{'frame':'other','action':'deliver'},'result':{'status':'completed'}}
+        def check(key):return {'checks':[{'kind':'action_completed','receipt_key':key,'action':'deliver'}]}
+        validate_contract(runtime,'root',check('done'))
+        for key in ('waiting','other','missing'):
+            with self.assertRaises(ValueError):validate_contract(runtime,'root',check(key))
+
+    def test_completion_contract_reports_partial_without_implying_semantic_success(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'resolved','binding':'root:total'},{'kind':'resolved','binding':'root:missing'}]})
+        result=runner.run_until_idle();assessment=result['completion_assessments']['root']
+        self.assertEqual(assessment['structural'],'partial');self.assertEqual(assessment['semantic'],'unverified');self.assertEqual(runtime.frames['root'].status,'blocked')
+
+    def test_unknown_completion_check_is_unverifiable(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'semantic_magic','binding':'root:total'}]})
+        result=runner.run_until_idle();self.assertEqual(result['completion_assessments']['root']['structural'],'unverifiable');self.assertEqual(runtime.frames['root'].status,'blocked')

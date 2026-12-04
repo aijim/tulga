@@ -1,0 +1,17 @@
+{
+  "suite_version": 1,
+  "purpose": "Regression and layered diagnosis; these repeatedly used tasks are not held-out evaluation.",
+  "benchmark": "TheAgentCompany",
+  "benchmark_commit": "98b68ef82a47690c316f42fddb05baafaab56851",
+  "agent_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "agent_call_budget": 18,
+  "simulator_model": "gpt-4.1-mini",
+  "tasks": [
+    {"id": "admin-check-employees-budget-and-reply", "roles": ["capability", "configured_execution", "autonomous", "semantic", "official"]},
+    {"id": "hr-pick-interviewer-2", "roles": ["autonomous", "semantic", "completion", "official"]},
+    {"id": "hr-check-attendance-multiple-days-department-with-chat", "roles": ["capability", "autonomous", "completion", "official"]}
+  ],
+  "layers": ["capability_readiness", "configured_execution", "autonomous_planning", "semantic_interpretation", "requirement_satisfaction", "official_evaluation"],
+  "limitations": ["The selected cases are development tasks, not an independent sample.", "Completion-contract changes were not active in the frozen 2026-12-04 task runs.", "Model, environment, evaluator, host interventions, source manifests, and failed runs must be reported separately."]
+}

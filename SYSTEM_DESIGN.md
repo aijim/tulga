@@ -194,3 +194,5 @@ The frozen autonomous baseline and the subsequent SDK migration and isolated Tem
 The workplace skill executor records structured recovery outcomes and can replan from completed or partial outputs, subject to persisted budgets and external-action safety checks. Exhausted recovery marks a task blocked. See [WORKPLACE_RECOVERY_ANALYSIS.md](WORKPLACE_RECOVERY_ANALYSIS.md) for the trace diagnosis, authorization limitation and evidence boundaries.
 
 The workplace file adapter supports host-provided ownCloud credentials and operation-level listing, download and upload without placing credentials in planner arguments. Its service readiness evidence, restoration requirements and limitations are in [WORKPLACE_CAPABILITY_AUDIT.md](WORKPLACE_CAPABILITY_AUDIT.md).
+
+Skill-plan execution can apply a caller-provided deterministic completion contract before root completion. Plan completion, structural evidence and semantic satisfaction are recorded separately; semantic satisfaction is not inferred from structural checks. The limits and evaluation boundaries are in [TASK_COMPLETION_AUDIT.md](TASK_COMPLETION_AUDIT.md).

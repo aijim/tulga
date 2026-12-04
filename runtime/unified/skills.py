@@ -130,10 +130,11 @@ class SkillExecutor:
             if isinstance(recipients,list) and not list(self._references(recipients)) and (not recipients or len(recipients)>50 or any(not isinstance(n,str) or not n for n in recipients) or len(set(recipients))!=len(recipients)):raise ValueError('invalid recipients')
             done.add(s.id)
         return plan
-    def install(self,instruction,plan,task_id=None,constraints=None):
+    def install(self,instruction,plan,task_id=None,constraints=None,completion_contract=None):
         plan=self.validate_plan(plan)
+        if completion_contract is not None and (not isinstance(completion_contract,dict) or set(completion_contract)-{'outputs','checks'} or not isinstance(completion_contract.get('outputs',[]),list) or not isinstance(completion_contract.get('checks',[]),list)):raise ValueError('invalid completion contract')
         root=self.r.create_task(instruction,constraints=constraints,task_id=task_id or 'skill_'+uuid.uuid4().hex)
-        self.state['plans'][root]=plan.model_dump(mode='json');return root
+        self.state['plans'][root]=plan.model_dump(mode='json');self.state.setdefault('completion_contracts',{})[root]=deepcopy(completion_contract);return root
     def extend(self,root,fragment):
         if root not in self.state['plans'] or self.r.frames[root].status!='active':raise ValueError('active skill plan required')
         fragment=SkillPlan.model_validate(fragment) if isinstance(fragment,dict) else fragment
@@ -348,7 +349,28 @@ class SkillExecutor:
                     else:self.state['blocked'][root]={'reason':'skill failure requires inspection','error':self.state['errors'][-1]['error']};self.r.block_task(root,'skill failure requires inspection')
                 elif not failed and all(root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed' for s in plan['steps']):
                     if plan.get('complete',True):
-                        outputs=[root+':'+plan['steps'][-1]['output']];self.r.complete_task(root,outputs);progress=True
+                        contract=self.state.get('completion_contracts',{}).get(root);error=None;checks=[]
+                        if contract is not None:
+                            from runtime.unified.completion_contract import validate_contract
+                            try:validate_contract(self.r,root,contract)
+                            except (ValueError,KeyError,PermissionError,TypeError) as exc:error=redact(f'{type(exc).__name__}: {exc}')
+                            for item in ([{'outputs':[bid]} for bid in contract.get('outputs',[])]+[{'checks':[check]} for check in contract.get('checks',[])]):
+                                try:validate_contract(self.r,root,item);checks.append({'requirement':deepcopy(item),'status':'satisfied'})
+                                except (ValueError,KeyError,PermissionError,TypeError) as exc:
+                                    invalid=isinstance(exc,ValueError) and ('unknown check' in str(exc) or 'invalid check' in str(exc))
+                                    checks.append({'requirement':deepcopy(item),'status':'unverifiable' if invalid else 'unsatisfied','error':redact(f'{type(exc).__name__}: {exc}')})
+                        status='unverified' if contract is None or not checks else 'satisfied' if error is None else 'partial' if any(x['status']=='satisfied' for x in checks) else 'unverifiable' if any(x['status']=='unverifiable' for x in checks) else 'unsatisfied'
+                        self.state.setdefault('completion_assessments',{})[root]={'execution':'plan_steps_completed','structural':status,'checks':checks,'semantic':'unverified','error':error}
+                        if error:
+                            self.state['errors'].append({'frame':root,'phase':'completion_contract','error':error})
+                            if self.replan_fn and self.state.get('selection',{}).get(root)=='model_generated':
+                                for _ in range(2):
+                                    try:self._consume_inference(root);fragment=self.replan_fn(root,'Completion requirement not satisfied: '+error);self.extend(root,fragment);progress=True;break
+                                    except Exception as exc:error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'completion_replan','error':error})
+                                else:self.state.setdefault('blocked',{})[root]={'reason':'completion requirements unmet','error':error};self.r.block_task(root,'completion requirements unmet')
+                            else:self.state.setdefault('blocked',{})[root]={'reason':'completion requirements unmet','error':error};self.r.block_task(root,'completion requirements unmet')
+                        else:
+                            outputs=[root+':'+plan['steps'][-1]['output']];self.r.complete_task(root,outputs);progress=True
                     elif self.replan_fn and root not in self.state.setdefault('blocked',{}):
                         error=None
                         for _ in range(2):
@@ -360,4 +382,4 @@ class SkillExecutor:
                     elif not self.replan_fn:
                         self.state.setdefault('blocked',{})[root]={'reason':'plan requires an extension but no planner is available'};self.r.block_task(root,'plan requires an extension but no planner is available')
             if not progress:break
-        return {'steps':steps,'errors':deepcopy(self.state['errors'])}
+        return {'steps':steps,'errors':deepcopy(self.state['errors']),'completion_assessments':deepcopy(self.state.get('completion_assessments',{}))}

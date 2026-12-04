@@ -149,7 +149,7 @@ class WorkplaceEventAgent:
   self._state().setdefault('skill_contacts',{}).setdefault(root,{}).update(contacts)
   return {'contacts':names,'count':len(names)}
  @_serialized
- def submit_autonomous_task(self,instruction,session_headers,task_id=None,budget=30,constraints=None,allowed_people=None):
+ def submit_autonomous_task(self,instruction,session_headers,task_id=None,budget=30,constraints=None,allowed_people=None,completion_contract=None):
   if type(budget) is not int or budget<1:raise ValueError('positive inference budget required')
   if not isinstance(session_headers,str) or not isinstance(json.loads(session_headers),dict):raise ValueError('authenticated session headers required')
   if allowed_people is not None and (not isinstance(allowed_people,list) or any(not isinstance(n,str) or not n for n in allowed_people)):raise ValueError('invalid contact authorization')
@@ -164,7 +164,7 @@ class WorkplaceEventAgent:
     from runtime.unified.redaction import redact
     error=redact(f'{type(exc).__name__}: {exc}');self.skill_runner.state['errors'].append({'phase':'planning','error':error})
   else:raise ValueError('autonomous skill planning failed: '+str(error))
-  root=self.skill_runner.install(instruction,plan,task_id,constraints=constraints)
+  root=self.skill_runner.install(instruction,plan,task_id,constraints=constraints,completion_contract=completion_contract)
   self.skill_runner.state.setdefault('budgets',{})[root]={'remaining':budget-attempts,'calls':attempts}
   self._state().setdefault('skill_contacts',{})[root]={}
   self._state().setdefault('skill_sessions',{})[root]={'headers':session_headers,'allowed_people':deepcopy(allowed_people)}
@@ -178,7 +178,7 @@ class WorkplaceEventAgent:
   self._state().setdefault('skill_contacts',{})[root]={};self._state().setdefault('skill_sessions',{})[root]={'headers':session_headers,'allowed_people':deepcopy(allowed_people)}
   return root
  @_serialized
- def submit_skill_plan(self,instruction,plan,contacts,task_id=None,budget=30,constraints=None):
+ def submit_skill_plan(self,instruction,plan,contacts,task_id=None,budget=30,constraints=None,completion_contract=None):
   if type(budget) is not int or budget<0:raise ValueError('invalid skill inference budget')
   if not isinstance(contacts,dict) or not contacts:raise ValueError('authorized contacts required')
   if 'request_reply' not in self.runtime.registry.actions:raise ValueError('workplace reply capability unavailable')
@@ -191,7 +191,7 @@ class WorkplaceEventAgent:
   for step in checked.steps:
    recipients=step.inputs.get('recipients') if step.skill=='collect_information' else [step.inputs.get('recipient')] if step.skill in ('request_information','notify') else []
    if isinstance(recipients,list) and any(not (isinstance(name,dict) and set(name)=={'$output'}) and (not isinstance(name,str) or name not in contacts) for name in recipients):raise PermissionError('skill recipient is not authorized')
-  root=self.skill_runner.install(instruction,checked,task_id,constraints=constraints)
+  root=self.skill_runner.install(instruction,checked,task_id,constraints=constraints,completion_contract=completion_contract)
   self._state().setdefault('skill_contacts',{})[root]=deepcopy(contacts)
   self.skill_runner.state.setdefault('budgets',{})[root]={'remaining':budget,'calls':0}
   return root
@@ -288,7 +288,8 @@ class WorkplaceEventAgent:
   finally:self.app.manager.on_step=None
   self._route()
   if snapshot_path:self.save(snapshot_path)
-  return {'scheduler':out,'skills':skill,'waiting':sum(f.status=='waiting' for f in self.runtime.frames.values()),'pending_actions':sum(p['status']=='waiting' for p in self._state()['pending'].values()),'tasks':{k:f.status for k,f in self.runtime.frames.items()}}
+  assessments=self.skill_runner.state.get('completion_assessments',{})
+  return {'scheduler':out,'skills':skill,'waiting':sum(f.status=='waiting' for f in self.runtime.frames.values()),'pending_actions':sum(p['status']=='waiting' for p in self._state()['pending'].values()),'tasks':{k:f.status for k,f in self.runtime.frames.items()},'goal_satisfaction':{k:v.get('semantic','unverified') for k,v in assessments.items()}}
  @_serialized
  def inspect(self):return {'runtime':self.app.inspect(),'workplace':deepcopy(self._state())}
  @_serialized

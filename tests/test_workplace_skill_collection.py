@@ -89,6 +89,7 @@ class WorkplaceCollectionTests(unittest.TestCase):
                 agent.receive_result(pending[name],{'status':'completed','value':{'msg':'reply '+name}})
                 agent.run_until_idle()
             self.assertEqual(agent.runtime.frames['collection'].status,'completed')
+            self.assertEqual(agent.run_until_idle()['goal_satisfaction']['collection'],'unverified')
             self.assertEqual(agent.runtime.retrieve_binding('collection','collection:total').value,1000)
             self.assertIn('collection:values',agent.runtime.retrieve_binding('collection','collection:total').provenance[-1]['source_bindings'])
             self.assertEqual(len(agent.runtime.retrieve_archived_binding('collection','collection:values').provenance[-1]['source_bindings']),4)
