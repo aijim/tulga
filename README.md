@@ -2,6 +2,8 @@
 
 The project now includes an integrated task runtime with scoped bindings, task lifecycles, event-driven suspension, action execution and snapshot persistence. Its simulated meeting-feedback workflow creates an Excel report and can resume from a saved state. See [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for interfaces, design choices and reliability limits. Prior τ²-bench experiments remain available as regression and research artifacts.
 
+For a current component-by-component guide, start with the [system documentation index](docs/README.md), including architecture, workflow control, state, context, events, actions, persistence and integrations.
+
 ```sh
 .venv/bin/pip install -r requirements-runtime.txt
 .venv/bin/python -m workflows.demo_feedback
@@ -93,11 +95,11 @@ A later live run completed the expense task with a host-delivered reply after on
 
 The initial event inbox and in-process scheduler are in `runtime/unified/events.py`; inspect a snapshot with `.venv/bin/python -m runtime.unified.inspect SNAPSHOT`. See `SYSTEM_DESIGN.md` for the current integration and durability limits.
 
-`runtime.unified.StatefulAgent` exposes the initial integrated task/event interface. See `SYSTEM_DESIGN.md` for its current scope and the unsuccessful live two-task smoke run; the full meeting-and-expense acceptance scenario remains unfinished.
+`runtime.unified.StatefulAgent` exposes the integrated task/event interface. The initial live two-task smoke run failed; a later, separately implemented skill-composition slice completed a simulated meeting-and-expense run. See `SYSTEM_DESIGN.md` for their different scope and limitations.
 
 The skill-composition vertical slice is in `runtime/unified/skills.py`; its simulated live run can be reproduced with `.venv/bin/python -m experiments.skill_live` (requires `OPENAI_API_KEY` and incurs model charges). See `SYSTEM_DESIGN.md` and the preserved `results/skill_live/` and `results/skill_live_retest/` traces for the failure and retest.
 
-The frozen A0/A1 retail regression pilot and its compatibility caveats are in `FROZEN_BENCHMARK_REPORT.md`. The separately developed composite continuation primitive is not yet integrated as benchmark condition A2.
+The frozen A0/A1 retail regression pilot and its compatibility caveats are in `FROZEN_BENCHMARK_REPORT.md`. A later A2 experiment registered composite skills, but they were not selected in its recorded benchmark runs.
 
 For the frozen prompt-token audit, install `requirements-analysis.txt` and run `.venv/bin/python -m experiments.context_overhead`. See `CONTEXT_OVERHEAD_ANALYSIS.md`; A1.1 and A2 are separate from the frozen A1 baseline.
 
@@ -107,7 +109,7 @@ The A3 frame-granularity audit and experimental A3.1 path are documented in `A3_
 
 The optional Python-interface diagnostic is documented in `PYTHON_INTERFACE_REPORT.md`. Its restricted AST interpreter is experimental and must not be treated as a security boundary.
 
-Shared information reuse is an opt-in runtime prototype. See [SHARED_INFORMATION_DESIGN.md](SHARED_INFORMATION_DESIGN.md) and [ACQUISITION_REUSE_AUDIT.md](ACQUISITION_REUSE_AUDIT.md) for contracts, freshness policies, evaluation and the remaining workplace scheduling and authorization limitations.
+Shared information reuse is an opt-in runtime prototype. See [SHARED_INFORMATION_DESIGN.md](SHARED_INFORMATION_DESIGN.md) and [ACQUISITION_REUSE_AUDIT.md](ACQUISITION_REUSE_AUDIT.md) for contracts, freshness policies and evaluation. Those reports record the scheduling status at the time; the newer workplace event bridge is described below.
 
 The workplace event bridge is available as `adapters.workplace.event_agent.WorkplaceEventAgent`. It uses the existing hybrid planner and event scheduler to run task frames, correlates asynchronous workplace results, and persists per-frame queues and browser state. `submit_task`, `run_until_idle`, `receive_event`, `inspect`, `save`, and `restore` provide its basic interface. Read observations may be explicitly published and bound as shared information under a caller-provided authorization boundary; a fresh requirement never uses `bind_existing_information`. See [WORKPLACE_EVENT_SCHEDULING.md](WORKPLACE_EVENT_SCHEDULING.md) for tests, live attempts and limitations.
 

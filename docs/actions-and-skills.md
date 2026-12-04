@@ -1,0 +1,23 @@
+# Actions and skills
+
+## Registered actions
+
+An [`Action`](../runtime/unified/core.py) declares its name, function, input and output types, precondition, optional effect, execution kind and reuse semantics. `ActionRegistry.register` rejects duplicate names. Before executing an action, the runtime resolves supported references and expressions, validates the argument names and types, checks preconditions, and validates the returned value against the action contract. A registered output type is runtime-owned; the model need not redefine it.
+
+`execute_action` can resolve a result into a local output binding and record an idempotency receipt. For a future reply, the immediate result is a correlation record, while the information requirement is fulfilled by a later observation. Preconditions and receipt checks do not make arbitrary external side effects transactional or secure; external services remain responsible for their own authorization and idempotency.
+
+## Reusable skills
+
+[`skills.py`](../runtime/unified/skills.py) defines a skill registry, plan schema and executor. Current skills include `request_information`, `collect_information`, `calculate`, `interpret_information`, `notify` and a meeting-feedback-oriented `generate_artifact`. The last is a specific report implementation, not a general document generator.
+
+`collect_information` takes a recipient list, shared requirement and question, expected type and deadline. It creates a child frame and output binding for each recipient, sends requests, suspends independently, interprets each reply and aggregates the resolved values. In the workplace bridge, caller-provided authorized contact mappings supply the room and sender; a shared question can use `{recipient}` and an explicitly configured contact can override it. A clarification is bounded, and failed or incomplete information is not silently treated as a complete semantic result.
+
+`interpret_information` performs a semantic model call on collected observations. `notify` sends a message through the configured workplace callback without requesting a reply. `calculate` sums values or selected record fields and can multiply each value by a weight field. With `unit="minor_currency"`, prices and weights must be integers, so arithmetic in minor units is exact. Ordinary floating-point calculations remain approximate. Calculated bindings retain source-binding references when their inputs came from earlier skill outputs.
+
+The workplace API currently exposes explicit `submit_skill_plan`; it does not yet let the general task planner freely compose skill and native actions in one model-selected plan. A live HR task used the explicit skill path; see [WORKPLACE_SKILL_EXECUTION_REPORT.md](../WORKPLACE_SKILL_EXECUTION_REPORT.md).
+
+## Other execution forms
+
+[`CompositeExecution`](../runtime/unified/composite.py) is a separate serializable sequential continuation for expressions and delegated external actions. It does not itself provide the workplace parallel-collection controller. [`runtime/execution_binding`](../runtime/execution_binding/) provides structured references and deterministic expressions. The experimental restricted Python interpreter under [`runtime/python_interface`](../runtime/python_interface/) is not a security sandbox and is not the default workplace execution interface.
+
+Tests: [`test_skills.py`](../tests/test_skills.py), [`test_composite_continuation.py`](../tests/test_composite_continuation.py), [`test_workplace_skill_collection.py`](../tests/test_workplace_skill_collection.py).
