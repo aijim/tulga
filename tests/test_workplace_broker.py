@@ -42,7 +42,7 @@ class DockerBackendTests(unittest.TestCase):
     def test_paths_and_tool_arguments_are_validated(self):
         from adapters.workplace.docker_backend import DockerWorkspaceBackend
         b=DockerWorkspaceBackend('official-task-container')
-        self.assertEqual(len(b.list_capabilities()),9)
+        self.assertEqual(len(b.list_capabilities()),12)
         with self.assertRaises(ValueError): b.validate('read_file',{'path':'/utils/eval.py'})
         with self.assertRaises(ValueError): b.validate('write_file',{'path':'/workspace/a','content':12})
         with self.assertRaises(ValueError): b.validate('other',{'path':'/workspace/a'})

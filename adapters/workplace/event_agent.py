@@ -111,7 +111,8 @@ class WorkplaceEventAgent:
   if action is None or action.reply_event_type:raise ValueError('registered synchronous action required')
   self._activate(frame);return self.runtime.execute_action(frame,name,arguments,idempotency_key=key)
  def _skill_contracts(self):
-  return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
+  readiness=self.backend.capability_readiness() if hasattr(self.backend,'capability_readiness') else {}
+  return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description,**({'availability':readiness.get('owncloud',{'status':'unknown'})} if a.name in ('list_documents','download_document','upload_document') else {})} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
  def _skill_replan(self,root,error):
   context=self.runtime.build_context(root,'skill_plan_extension');context.pop('available_actions',None)
   context['prior_steps']=[{'id':s['id'],'output':s['output']} for s in self.skill_runner.state['plans'][root]['steps']]

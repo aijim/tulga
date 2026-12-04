@@ -66,6 +66,11 @@ class BrowserBackend:
 class CombinedBackend:
     def __init__(self,*backends):self.backends=backends
     def list_capabilities(self):return [c for b in self.backends for c in b.list_capabilities()]
+    def capability_readiness(self):
+        result={}
+        for backend in self.backends:
+            if hasattr(backend,'capability_readiness'):result.update(backend.capability_readiness())
+        return result
     def _backend(self,name):
         matches=[b for b in self.backends if name in {c['name'] for c in b.list_capabilities()}]
         if len(matches)!=1:raise ValueError('unknown or duplicate capability')

@@ -205,3 +205,17 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'output binding already exists'):
             runner.extend('root',{'steps':[{'id':'new','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'old'}]})
         self.assertNotIn('root:new',runtime.frames)
+
+    def test_repeated_authorization_failure_blocks_without_planner_loop(self):
+        from runtime.unified import TaskRuntime,Action,ActionRegistry
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        calls=[]
+        def read(path):calls.append(path);raise PermissionError('authorization_required_or_denied')
+        registry=ActionRegistry();registry.register(Action('document',read,{'path':'str'},'dict',execution_type='mutable_read'))
+        runtime=TaskRuntime(registry);plans=[]
+        def replan(root,error):
+            plans.append(error);return {'steps':[{'id':'second','skill':'native_action','goal':'try alternative','inputs':{'name':'document','arguments':{'path':'different'}},'output':'different'}]}
+        runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),native_fn=lambda f,n,a,k:runtime.execute_action(f,n,a,idempotency_key=k),replan_fn=replan)
+        runner.install('read',{'steps':[{'id':'first','skill':'native_action','goal':'read','inputs':{'name':'document','arguments':{'path':'initial'}},'output':'first'}]},'root')
+        runner.state.setdefault('selection',{})['root']='model_generated';runner.state.setdefault('budgets',{})['root']={'remaining':5,'calls':0}
+        runner.run_until_idle();self.assertEqual(calls,['initial','different']);self.assertEqual(len(plans),1);self.assertEqual(runtime.frames['root'].status,'blocked')

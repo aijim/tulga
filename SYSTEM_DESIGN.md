@@ -192,3 +192,5 @@ The frozen HR comparison and its pilot traces are in `WORKPLACE_AUTONOMOUS_EVALU
 The frozen autonomous baseline and the subsequent SDK migration and isolated Temporal experiment are described in [FRAMEWORK_MIGRATION_ASSESSMENT.md](FRAMEWORK_MIGRATION_ASSESSMENT.md). The native TULGA runtime remains authoritative for workplace execution; the Temporal prototype is not a replacement and does not guarantee exactly-once external side effects.
 
 The workplace skill executor records structured recovery outcomes and can replan from completed or partial outputs, subject to persisted budgets and external-action safety checks. Exhausted recovery marks a task blocked. See [WORKPLACE_RECOVERY_ANALYSIS.md](WORKPLACE_RECOVERY_ANALYSIS.md) for the trace diagnosis, authorization limitation and evidence boundaries.
+
+The workplace file adapter supports host-provided ownCloud credentials and operation-level listing, download and upload without placing credentials in planner arguments. Its service readiness evidence, restoration requirements and limitations are in [WORKPLACE_CAPABILITY_AUDIT.md](WORKPLACE_CAPABILITY_AUDIT.md).

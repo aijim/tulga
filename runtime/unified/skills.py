@@ -317,11 +317,12 @@ class SkillExecutor:
                         action=(args or step['inputs']).get('name') if step['skill']=='native_action' else step['skill']
                         definition=self.r.registry.actions.get(action);classification=definition.execution_type if definition else 'unknown'
                         uncertain=step['skill'] in ('notify','request_information','collect_information') or (step['skill']=='native_action' and classification not in ('pure_computation','immutable_read','mutable_read'))
-                        if 'HTTP 401' in error:category='authentication_error';uncertain=False
+                        if 'HTTP 401' in error or 'authorization_required' in error:category='authentication_error';uncertain=False
                         elif 'clarification limit' in error:category='clarification_exhausted';uncertain=False
                         elif isinstance(exc,(ValueError,TypeError)):category='invalid_or_missing_information'
                         else:category='external_failure' if step['skill'] in ('native_action','notify','request_information') else 'execution_failure'
                         outcome={'status':'recovery_required','frame':fid,'failed_action':action,'error_type':category,'error_details':error,'retryable':False,'uncertain_side_effect':uncertain,'partial_outputs':[bid+':partial'] if partial else [],'completed_outputs':[root+':'+s['output'] for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed'],'available_capabilities':sorted([a.name for a in self.r.registry.actions.values() if not a.reply_event_type])}
+                        if action in ('list_documents','download_document','upload_document'):outcome['service']='owncloud'
                         if step['skill']=='native_action':outcome['argument_hash']=hashlib.sha256(json.dumps((args or step['inputs']).get('arguments'),sort_keys=True,default=str).encode()).hexdigest()
                         self.state.setdefault('outcomes',{}).setdefault(root,[]).append(outcome)
                         if self.r.frames[fid].status not in ('completed','cancelled'):self.r.cancel_task(fid,'skill failed')
@@ -330,7 +331,11 @@ class SkillExecutor:
                 failed=[s for s in plan['steps'] if self.state['steps'].get(root+':'+s['id'],{}).get('phase')=='failed']
                 running=[s for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status in ('active','waiting')]
                 if failed and not running and root not in self.state.setdefault('blocked',{}):
-                    if self.replan_fn and self.state.get('selection',{}).get(root)=='model_generated':
+                    outcomes=self.state.get('outcomes',{}).get(root,[])
+                    repeated_auth=len(outcomes)>1 and outcomes[-1]['error_type']=='authentication_error' and outcomes[-2]['error_type']=='authentication_error' and (outcomes[-1].get('service') or outcomes[-1]['failed_action'])==(outcomes[-2].get('service') or outcomes[-2]['failed_action'])
+                    if repeated_auth:
+                        self.state['blocked'][root]={'reason':'authorization required after failed alternative','error':outcomes[-1]['error_details']};self.r.block_task(root,'authorization required after failed alternative')
+                    elif self.replan_fn and self.state.get('selection',{}).get(root)=='model_generated':
                         previous=deepcopy(plan);completed=[s for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed']
                         self.state.setdefault('plan_history',{}).setdefault(root,[]).append(previous);self.state['plans'][root]={'steps':completed,'complete':False}
                         error=self.state['errors'][-1]['error']

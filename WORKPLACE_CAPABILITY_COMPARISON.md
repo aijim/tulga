@@ -1,0 +1,14 @@
+# Capability-matched employee-budget comparison
+
+Both conditions used the same official employee-budget task, fresh initialized containers, GPT-6.2 Sol medium, an 18-call agent budget, the same authorized ownCloud and RocketChat capabilities, and the official evaluator. NPCs used GPT-4.1-mini. The frozen implementation and source manifest are under `results/workplace_capability_comparison_v1/`; full operational traces and snapshots are ignored by Git. The history agent uses sequential high-level messaging helpers, while the skill agent has reusable skill contracts and asynchronous execution. NPC replies are independently generated and differ across runs; these are single runs rather than a controlled estimate of architecture effects.
+
+| Condition | Official | Runtime | Agent calls | Input tokens | Output tokens | Reasoning tokens | Agent elapsed | Estimated agent cost |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| History | 1/4 | Completed | 10 | 25,416 | 786 | 38 | 49.86 s | $0.0587 |
+| Skills | 1/4 | Completed | 11 | 10,544 | 3,088 | 268 | 72.02 s | $0.0520 |
+
+The illustrative cost assumes $2 per million input tokens and $10 per million output tokens. It excludes host provisioning, NPC and evaluator costs; output counts include reported reasoning tokens. Each condition used host environment provisioning and RocketChat authentication, with host-provided ownCloud credentials. No task-specific host plan was provided. Both selected `download_document`, downloaded the catalog and extracted its text. The history agent sent three individual information requests; the skill agent invoked `collect_information`, interpreted replies and catalog data, used three deterministic calculations and sent three notifications. The history run reported no errors; the skill run recorded one interpretation JSON parsing error and subsequently completed.
+
+An independent calculation from the observed manager replies and the downloaded PDF gives Marketing $11,917, Product $5,001 and HR $18,780; the respective $10,000 budgets are insufficient, sufficient and insufficient. The skill run's integer-cent calculations match those totals, and its three notification actions completed. The history trace contains all three matching totals and reports successful notifications. This check does not verify every requirement or independently establish the evaluator is wrong; both official scores remain 1/4 and the failed checkpoint causes have not been fully explained.
+
+Compared with the earlier skill run, this condition no longer has the empty-header 401 failure and reached runtime completion. That comparison also changes the available capabilities and simulator responses. The additional local encoded-path validation and grouping of repeated authorization failures were added after the evaluated source was frozen and are not evidence from this run. Complete configured workflows and broader multi-task reevaluation remain outstanding.
