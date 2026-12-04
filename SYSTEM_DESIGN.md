@@ -210,3 +210,7 @@ The reactive and skill controllers remain distinct control strategies over exist
 ### Bounded data and artifact operations
 
 The optional workplace `TableProcessingBackend` uses the existing artifact store and active-frame binding authorization for declarative filtering, projection, sorting, grouped aggregation and validated joins. It produces an artifact reference with operation provenance, not a new state store. Decimal data uses exact decimal strings and missing-value behavior is explicit. `remove_pdf_pages` creates a new PDF with explicit page-copy fidelity limitations; the source remains untouched. See [ENGINEERING_CONSOLIDATION.md](ENGINEERING_CONSOLIDATION.md) for contracts, limits, framework assessments and remaining duplication. These post-baseline capabilities have deterministic tests only, not benchmark validation.
+
+### Public facade and application boundary
+
+`TulgaAgent` in the `tulga` package delegates explicit reactive, autonomous and configured execution to the existing `WorkplaceEventAgent`. The underlying runtime remains authoritative for task state, events, bindings, capabilities and snapshots. Cancellation prevents future local continuation but cannot undo already issued external operations. The reactive path still creates hybrid task frames; a hierarchy-free SDK backend has not been adopted. See [docs/public-api.md](docs/public-api.md), [FRAMEWORK_CONSOLIDATION_REPORT.md](FRAMEWORK_CONSOLIDATION_REPORT.md) and [PROJECT_MANAGEMENT_EXAMPLE.md](PROJECT_MANAGEMENT_EXAMPLE.md) for operational limits and evidence.

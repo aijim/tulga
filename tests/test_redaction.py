@@ -24,6 +24,7 @@ class RedactionTests(unittest.TestCase):
     def test_api_key_pattern_and_non_secret_content(self):
         key = 'sk-proj-' + 'x' * 30
         self.assertNotIn(key, redact('error: ' + key))
+        self.assertNotIn('suffix', redact('error: sk-proj-' + '*' * 25 + 'suffix'))
         self.assertEqual(redact({'room': 'a', 'quantity': 3}), {'room': 'a', 'quantity': 3})
 
     def test_secret_repeated_in_free_text_is_removed(self):

@@ -46,7 +46,7 @@ class EventManager:
         current=datetime.fromisoformat(now.replace('Z','+00:00'))
         if current.tzinfo is None:raise ValueError('timestamp must include timezone')
         for tid,t in self.state['timers'].items():
-            if not t['fired'] and datetime.fromisoformat(t['due'].replace('Z','+00:00'))<=current:
+            if not t['fired'] and not t.get('cancelled') and datetime.fromisoformat(t['due'].replace('Z','+00:00'))<=current:
                 self.receive(Event('timer:'+tid,'timer',now,'scheduler',{'timer_id':tid},task_id=t['frame_id']));t['fired']=True
     def receive(self,event):
         e=asdict(event) if isinstance(event,Event) else asdict(Event(**event));inbox=self.state['inbox'];eid=e['id']

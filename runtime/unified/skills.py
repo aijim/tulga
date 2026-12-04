@@ -26,6 +26,12 @@ SKILLS={s.name:s for s in [
  Skill('native_action','Invoke a registered synchronous native action',{'name':'str','arguments':'dict'},'dict'),
  Skill('generate_artifact','Write a feedback spreadsheet',{'attendees':'list','responses':'list','path':'str'},'dict')]}
 
+def _contains_missing_response(value):
+    if isinstance(value,dict):
+        return ('value' in value and value['value'] is None) or any(_contains_missing_response(v) for v in value.values())
+    if isinstance(value,list):return any(_contains_missing_response(v) for v in value)
+    return False
+
 class Step(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
     id:str=Field(min_length=1);skill:str;goal:str;inputs:dict;output:str;depends_on:list[str]=Field(default_factory=list)
@@ -304,7 +310,7 @@ class SkillExecutor:
                                 if unit=='minor_currency' and (any(type(x) is not int for x in values) or (weights is not None and any(type(x) is not int for x in weights))):raise TypeError('currency and quantities require integers')
                                 value=sum(x*y for x,y in zip(values,weights)) if weights is not None else sum(values)
                             elif step['skill']=='interpret_information':
-                                if any(isinstance(x,dict) and 'value' in x and x['value'] is None for x in args['observations']):raise ValueError('cannot interpret an incomplete collection')
+                                if _contains_missing_response(args['observations']):raise ValueError('cannot interpret an incomplete collection')
                                 self._consume_inference(fid);proposal=self._trace(self.planner.interpret,args['observations'],self._requirement(fid,args['requirement']),args['expected_type'])
                                 if proposal.get('status')!='resolved':raise ValueError('semantic interpretation requires clarification')
                                 value=proposal.get('value');validate_value(args['expected_type'],value)

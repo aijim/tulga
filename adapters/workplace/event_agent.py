@@ -151,22 +151,35 @@ class WorkplaceEventAgent:
   self._state().setdefault('skill_contacts',{}).setdefault(root,{}).update(contacts)
   return {'contacts':names,'count':len(names)}
  @_serialized
- def submit_autonomous_task(self,instruction,session_headers,task_id=None,budget=30,constraints=None,allowed_people=None,completion_contract=None):
+ def submit_autonomous_task(self,instruction,session_headers,task_id=None,budget=30,constraints=None,allowed_people=None,completion_contract=None,initial_bindings=None):
   if type(budget) is not int or budget<1:raise ValueError('positive inference budget required')
   if not isinstance(session_headers,str) or not isinstance(json.loads(session_headers),dict):raise ValueError('authenticated session headers required')
   if allowed_people is not None and (not isinstance(allowed_people,list) or any(not isinstance(n,str) or not n for n in allowed_people)):raise ValueError('invalid contact authorization')
-  if 'discover_contacts' not in self.runtime.registry.actions:raise ValueError('contact discovery unavailable')
+  if initial_bindings is not None:
+   import re
+   from runtime.artifacts.views import binding_view
+   if not isinstance(initial_bindings,dict) or len(initial_bindings)>32 or any(not isinstance(k,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,63}',k) for k in initial_bindings):raise ValueError('invalid initial bindings')
+   encoded=json.dumps(initial_bindings,allow_nan=False)
+   if len(encoded.encode('utf-8'))>5_000_000 or json.loads(encoded)!=initial_bindings:raise ValueError('initial bindings must be bounded, lossless JSON values')
+   if self.runtime.store.artifact_store is None:raise ValueError('artifact store required for initial bindings')
+   task_id=task_id or 'skill_'+uuid.uuid4().hex
+   views=[binding_view({'id':task_id+':'+name,'name':name,'type':'json','value':value},'auto') for name,value in initial_bindings.items()]
+  else:views=[]
   error=None;attempts=0
   for _ in range(min(2,budget)):
    attempts+=1
    try:
-    plan=self.skill_runner._trace(self.skill_runner.planner.plan,instruction,{'constraints':constraints or []},self._skill_contracts(),error)
-    plan=self.skill_runner.validate_plan(plan);break
+    plan=self.skill_runner._trace(self.skill_runner.planner.plan,instruction,{'constraints':constraints or [],**({'available_bindings':views} if views else {})},self._skill_contracts(),error)
+    plan=self.skill_runner.validate_plan(plan)
+    if any(s.output in (initial_bindings or {}) for s in plan.steps):raise ValueError('plan output conflicts with caller input')
+    break
    except Exception as exc:
     from runtime.unified.redaction import redact
     error=redact(f'{type(exc).__name__}: {exc}');self.skill_runner.state['errors'].append({'phase':'planning','error':error})
   else:raise ValueError('autonomous skill planning failed: '+str(error))
   root=self.skill_runner.install(instruction,plan,task_id,constraints=constraints,completion_contract=completion_contract)
+  for name,value in (initial_bindings or {}).items():
+   bid=root+':'+name;self.runtime.create_binding(root,{'id':bid,'name':name,'data_type':'json','visibility':'descendants'});self.runtime.resolve_binding(root,bid,value,{'source':'caller input'})
   self.skill_runner.state.setdefault('budgets',{})[root]={'remaining':budget-attempts,'calls':attempts}
   self._state().setdefault('skill_contacts',{})[root]={}
   self._state().setdefault('skill_sessions',{})[root]={'headers':session_headers,'allowed_people':deepcopy(allowed_people)}

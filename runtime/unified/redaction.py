@@ -6,6 +6,7 @@ import re
 _MARK = '[REDACTED]'
 _SENSITIVE = re.compile(r'(?i)^(?:authorization|proxy-authorization|cookie|set-cookie|x-auth-token|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret|headers)$')
 _KEY = re.compile(r'\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b')
+_MASKED_KEY = re.compile(r'\bsk-(?:proj-)?\*{4,}[A-Za-z0-9_-]*')
 _BEARER = re.compile(r'(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+')
 _ASSIGN = re.compile(r'(?i)(["\']?(?:authorization|x-auth-token|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret)["\']?\s*[:=]\s*["\']?)([^\s,;"\'}]+)')
 
@@ -13,6 +14,7 @@ def _text(value, secrets):
     # Replace known values even when repeated in prose or nested serialized JSON.
     for secret in secrets:
         value = value.replace(secret, _MARK)
+    value = _MASKED_KEY.sub(_MARK, value)
     value = _KEY.sub(_MARK, value)
     value = _BEARER.sub('Bearer ' + _MARK, value)
     return _ASSIGN.sub(lambda m: m.group(1) + _MARK, value)
