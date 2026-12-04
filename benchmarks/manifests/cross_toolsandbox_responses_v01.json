@@ -1,0 +1,19 @@
+{
+  "selection_status": "predeclared_before_responses_baseline_run",
+  "scenarios": [
+    "cellular_off",
+    "get_cellular"
+  ],
+  "benchmark_commit": "c8571d7854316d2e1c5f288e59fe1e34e53f6dd1",
+  "tulga_commit": "c840ef5",
+  "agent_model": "gpt-6.2-sol",
+  "agent_effort": "medium",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "condition": "B0_official_role_responses_transport",
+  "notes": "Same model as earlier T1; official role and evaluator retained but transport differs from original B0. Preserve both failures and successes.",
+  "sha256": {
+    "experiments/cross_toolsandbox_responses.py": "1940e94961de2b427a0c9f45b547beac8ddc126b71e119962fb1e5fe86826beb",
+    "experiments/toolsandbox_responses_bridge.py": "c8f8dec77d497688dec3bd8c05e8c53d409310a90b854a49ffd1d0c733320737"
+  }
+}

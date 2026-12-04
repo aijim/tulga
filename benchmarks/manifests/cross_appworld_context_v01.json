@@ -1,0 +1,27 @@
+{
+  "selection_status": "predeclared_before_context_conditions",
+  "tasks": [
+    "50e1ac9_1",
+    "50e1ac9_2"
+  ],
+  "dataset": "dev",
+  "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+  "tulga_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "controller": "v0.1 reactive",
+  "inference_budget": 8,
+  "max_interactions": 30,
+  "conditions": [
+    "full",
+    "selected",
+    "directory_full",
+    "directory_bounded"
+  ],
+  "schedule": "sequential; preserve every attempted run; pause on authorization or rate-limit failure",
+  "selection": "same two development tasks as the prior AppWorld pilot; no evaluator information supplied to the model",
+  "sha256": {
+    "adapters/appworld/directory.py": "2908ce26507932efad80a0fd9e108925bfd444cffb52e695b73d13b619727319",
+    "experiments/cross_appworld_context.py": "bd46898a805fa6708e9c882d59920475c43de6de82727ee0ac059e48af4900b3"
+  }
+}

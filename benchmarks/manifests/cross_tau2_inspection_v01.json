@@ -1,0 +1,23 @@
+{
+  "selection_status": "predeclared_before_inspection_retest",
+  "source_pilot_commit": "3da2c83",
+  "tulga_commit": "c840ef5",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "domain": "retail",
+  "tasks": [
+    "0",
+    "1"
+  ],
+  "condition": "T1_scoped_inspection",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "user_model": "openai/gpt-4.1-mini",
+  "seed": 42,
+  "max_steps": 30,
+  "max_errors": 5,
+  "notes": "Separate retest, after inspection of failed pilot. Benchmark tools and evaluator unchanged; prior outcomes preserved.",
+  "sha256": {
+    "adapters/tau2/inspectable_reactive.py": "92f0fadffb29ba34e9bceca50c284908a457dc1bf684fcd64bb68c18a31b5195",
+    "experiments/cross_tau2_inspection.py": "2fd6f3dbe9dd2e0c7271d6d5eb094a80a5679a26e2b3d161a19a89ce9f09feb1"
+  }
+}

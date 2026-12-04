@@ -1,0 +1,24 @@
+{
+  "selection_status": "predeclared_before_semantic_runs",
+  "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+  "tulga_commit": "c840ef5",
+  "tasks": [
+    "50e1ac9_1",
+    "50e1ac9_2"
+  ],
+  "dataset": "dev",
+  "condition": "semantic_batch_cache",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "inference_budget": 20,
+  "max_interactions": 30,
+  "retrieval_model": "text-embedding-3-small",
+  "retrieval_calls": "one index call per run plus one per search, recorded separately",
+  "design": "Combination of semantic search, batched contract retrieval, and per-run contract cache; compare directory bounded at 20 calls; not an ablation",
+  "sha256": {
+    "adapters/appworld/semantic_directory.py": "1b6938736051a50d38a504f82f462a1f166ab7a7293d674e77c651c2174daa2a",
+    "experiments/cross_appworld_semantic.py": "6545a37b720bfcc4aab4a036bdad90277d599db08790bc74fbda0123f43c08ab",
+    "adapters/appworld/directory.py": "2908ce26507932efad80a0fd9e108925bfd444cffb52e695b73d13b619727319",
+    "adapters/appworld/backend.py": "9f69cce0436e8c6f2bf994ddce917a72486fcba82552b3e73c7ea62e50ce8773"
+  }
+}

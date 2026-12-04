@@ -1,0 +1,23 @@
+{
+  "selection_status": "predeclared_before_forced_view_runs",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "tulga_commit": "c840ef5",
+  "domain": "retail",
+  "tasks": [
+    "0",
+    "1"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "max_steps": 30,
+  "max_errors": 5,
+  "description": "Force partial previews of original tool-result bindings over 2048 bytes; existing scoped inspection available; inspection results retain ordinary rendering.",
+  "sha256": {
+    "adapters/tau2/forced_views.py": "1adc97d682b893d33e664d42fd4e0490cfe65789d85f0e3dbaced58fd5fb64a1",
+    "adapters/tau2/inspectable_reactive.py": "92f0fadffb29ba34e9bceca50c284908a457dc1bf684fcd64bb68c18a31b5195",
+    "experiments/cross_tau2_forced_views.py": "2c24367f0b79cef8de511496210a487eea9debf5b68181da1a99ee60f8658842",
+    "experiments/cross_tau2_pilot.py": "8d04c0639f617bbeff121c37c86fcff63eb54d5f3d2a4a32bc4928216a20b4b5"
+  }
+}
