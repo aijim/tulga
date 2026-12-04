@@ -13,7 +13,7 @@ Estimated agent cost assumes $2/M input and $10/M output; simulator, evaluator a
 
 For the interviewer retest, a file copied independently from the stopped task container matched the respondent whose reply was interpreted as affirmative. This does not establish that all evaluator checkpoints or other task requirements were met. Budget and attendance outputs have not been independently verified.
 
-Later local safety changes block repeat attempts for uncertain communication, allow reuse of resolved partial bindings in a revised plan, reject previously used or archived output names, handle incomplete plans without a planner, redact action-failure timeline entries, and skip blocked roots in the general event manager. They are covered by local tests but are not present in this frozen live build. See [the diagnosis](WORKPLACE_RECOVERY_ANALYSIS.md) for limitations.
+Later local safety changes block repeat attempts for uncertain communication, allow reuse of resolved partial bindings in a revised plan, reject previously used or archived output names, handle incomplete plans without a planner, redact action-failure timeline entries, and skip blocked roots in the general event manager. They are covered by local tests but are not present in this frozen live build. See [the diagnosis](../procedural-execution/WORKPLACE_RECOVERY_ANALYSIS.md) for limitations.
 
 In the budget retest, the 401 triggered replanning with the collected requests preserved. The planner inspected alternatives and asked for a catalog link; two clarification attempts later exhausted their limit, semantic interpretation also failed, and the 18-call budget was exhausted. The root ended blocked, rather than silently remaining active.
 

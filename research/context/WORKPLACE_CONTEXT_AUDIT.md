@@ -1,6 +1,6 @@
 # Workplace prompt context audit
 
-This offline audit reads all **93 actual saved W1 model-call prompts** from `results/workplace_five/`; it makes no model calls. `experiments/workplace_context_audit.py` writes per-invocation estimates to `results/workplace_context_audit/invocations.csv`, per-task totals to `summary.json`, and [prompt-growth plot](results/workplace_context_audit/prompt_growth.png). The renderer serialized a single JSON prompt; “instruction” below is a prompt field, not a separate system-message charge.
+This offline audit reads all **93 actual saved W1 model-call prompts** from `results/workplace_five/`; it makes no model calls. `experiments/workplace_context_audit.py` writes per-invocation estimates to `results/workplace_context_audit/invocations.csv`, per-task totals to `summary.json`, and [prompt-growth plot](../../results/workplace_context_audit/prompt_growth.png). The renderer serialized a single JSON prompt; “instruction” below is a prompt field, not a separate system-message charge.
 
 Token counts use local `o200k_base` tokenization of serialized values. Provider-reported total input was 1,854,914; tokenizing whole locally serialized prompts estimates 1,859,106. Field estimates are independently tokenized and are **not additive exact billed charges**: separators, context and token boundaries differ. Counts attributed to action types are based on binding provenance, not content inspection. Repetition is counted across successive prompts and is not automatically unnecessary.
 

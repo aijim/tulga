@@ -1,0 +1,9 @@
+# Information management
+
+A binding identifies a task-scoped value and records resolution, validity, type, provenance and visibility. Runtime actions can resolve scoped `{"$ref": {"binding": "id", "path": [...]}}` arguments before validation. This does not mean a model will select a reference correctly. Some benchmark adapters wrap arguments in JSON strings; references inside those strings require an adapter-specific bridge and are not generally expanded by the frozen runtime.
+
+Small values can remain inline. The optional [artifact store](../runtime/artifacts/store.py) stores larger JSON-compatible values by content hash; [views](../runtime/artifacts/views.py) expose identity, schema, preview, selected projection or complete value. A preview is explicitly partial. The workplace [inspection backend](../adapters/workplace/inspection.py) offers bounded fields, rows, search and selected deterministic operations subject to scope checks and size limits. `TulgaAgent.artifact` currently exposes authorized task-produced table artifacts, not arbitrary files.
+
+The [shared-information resolver](../runtime/unified/information.py) distinguishes requirements, immutable/versioned data, bindings and acquisition records. Reuse is opt-in under action contracts and freshness/authorization policies; a fresh observation is not silently equivalent to a cached value. Snapshot and source-version guarantees depend on the integration.
+
+Completed frames archive history and export declared results. Authorized archive retrieval exists, but automatically determining the information a later model decision needs remains unresolved. Prior studies found that projection can reduce serialization, while retrieval can add calls or omit relevant information. See [state management](state-management.md), [context management](context-management.md), [shared information](shared-information.md) and the [research summary](../research/RESEARCH_SUMMARY.md).

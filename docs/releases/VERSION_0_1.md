@@ -1,6 +1,6 @@
 # TULGA 0.1: installation and operational status
 
-TULGA 0.1 is a prototype hybrid execution framework, not a production-ready service or a claim of benchmark superiority. The supported import is `from tulga import TulgaAgent`; the host supplies a compatible model client and authorized capability backend. The public API is described in [docs/public-api.md](docs/public-api.md). The namespace paths used by earlier experiments remain available; they may include optional benchmark-specific dependencies.
+TULGA 0.1 is a prototype hybrid execution framework, not a production-ready service or a claim of benchmark superiority. The supported import is `from tulga import TulgaAgent`; the host supplies a compatible model client and authorized capability backend. The public API is described in [docs/public-api.md](../public-api.md). The namespace paths used by earlier experiments remain available; they may include optional benchmark-specific dependencies.
 
 ## Install
 
@@ -22,7 +22,7 @@ The built wheel and import from outside the checkout were verified locally. This
 * `reactive` makes one decision at a time in the root task, without initial decomposition, plan fragments or child frames. Synchronous actions are validated and executed by the existing runtime. Asynchronous results use its event manager and subscriptions. Model decisions and usage, action receipts, bindings and context views persist in its snapshots. It stops on model-call budget exhaustion and prevents blind repetition of an identical failed action. Semantic correctness is not mechanically proven by an answer.
 * `autonomous` and configured `execute` use the existing skill executor and task frames, and support independent waiting and event-driven continuation. Completion contracts verify their declared structural conditions, not all original semantic requirements.
 * Registered capability descriptions and both planner prompts prefer deterministic processing for exact calculation, grouping, filtering and artifact editing, and neural interpretation for semantic ambiguity. This is a preference, not enforcement or a guarantee of correct model selection.
-* Artifact-backed tables support bounded selection, filtering, grouping, sum/count/min/max, sorting and constrained joins; decimal strings or integer minor units avoid binary float arithmetic. Workbook editing and PDF page copying create separate outputs; not every document feature is preserved. Form filling and full-fidelity document editing remain unsupported. See [ENGINEERING_CONSOLIDATION.md](ENGINEERING_CONSOLIDATION.md).
+* Artifact-backed tables support bounded selection, filtering, grouping, sum/count/min/max, sorting and constrained joins; decimal strings or integer minor units avoid binary float arithmetic. Workbook editing and PDF page copying create separate outputs; not every document feature is preserved. Form filling and full-fidelity document editing remain unsupported. See [ENGINEERING_CONSOLIDATION.md](../../research/framework-integration/ENGINEERING_CONSOLIDATION.md).
 
 ## Security and deployment
 
@@ -32,7 +32,7 @@ The host must authenticate users and services, authorize capabilities and events
 
 `tests/test_flat_reactive.py` covers single-frame execution, action authorization, receipts, bounded recovery and restart after a pending reply. The full regression suite and build checks are reported in the final work summary. Two small `gpt-6.2-sol` model-driven table scenarios are recorded under ignored `results/reactive_v01_acceptance`: the general-policy case and an explicit request each selected `process_table`, used one root frame, and returned the expected decimal totals. Each used two model calls. This is a narrow synthetic result, not evidence of general reliability or a controlled benchmark improvement. Frozen earlier results remain unchanged.
 
-The [project-reporting application](PROJECT_MANAGEMENT_EXAMPLE.md) demonstrates host-operated sessions using the public API. Its separate-process tests exercise restoration, missing and late replies and delivery approval using a simulated backend. Live multi-day service operation is not established.
+The [project-reporting application](../examples/PROJECT_MANAGEMENT_EXAMPLE.md) demonstrates host-operated sessions using the public API. Its separate-process tests exercise restoration, missing and late replies and delivery approval using a simulated backend. Live multi-day service operation is not established.
 
 The voluntary grouped test used 1,791 input and 123 output tokens; the explicitly requested test used 1,801 input and 198 output tokens. Each is one run with a three-row synthetic table, and both had the general deterministic-preference instruction. The model selected a `process_table` action in each; the explicit case additionally requested deterministic processing in the user goal. Those numbers are not a matched general-performance claim.
 

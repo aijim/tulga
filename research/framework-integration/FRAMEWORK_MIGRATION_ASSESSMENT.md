@@ -1,6 +1,6 @@
 # Autonomous execution baseline and framework assessment
 
-The frozen autonomous baseline is Git commit `03da562c40bee316ad24f5d0d590398dd104ea1b`. The sanitized [manifest](benchmarks/manifests/autonomous_baseline.json) records the benchmark versions, task IDs, model settings, budgets, scores, usage and available artifact/source hashes. Sensitive operational traces remain outside Git. The initial autonomous HR failure, successful pilot, four-condition comparison and interviewer run remain distinct in [the evaluation](WORKPLACE_AUTONOMOUS_EVALUATION.md). The baseline had 200 passing tests. A hash records identity, not that an ignored artifact will remain available indefinitely.
+The frozen autonomous baseline is Git commit `03da562c40bee316ad24f5d0d590398dd104ea1b`. The sanitized [manifest](../../benchmarks/manifests/autonomous_baseline.json) records the benchmark versions, task IDs, model settings, budgets, scores, usage and available artifact/source hashes. Sensitive operational traces remain outside Git. The initial autonomous HR failure, successful pilot, four-condition comparison and interviewer run remain distinct in [the evaluation](../benchmarks/WORKPLACE_AUTONOMOUS_EVALUATION.md). The baseline had 200 passing tests. A hash records identity, not that an ignored artifact will remain available indefinitely.
 
 ## Interviewer completion
 

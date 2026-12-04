@@ -1,6 +1,6 @@
 # Persistence and operations
 
-An optional, isolated Temporal experiment is described in [FRAMEWORK_MIGRATION_ASSESSMENT.md](../FRAMEWORK_MIGRATION_ASSESSMENT.md). It is not the workplace execution backend; its workflow history contains prototype snapshots and requires appropriate access controls.
+An optional, isolated Temporal experiment is described in [FRAMEWORK_MIGRATION_ASSESSMENT.md](../research/framework-integration/FRAMEWORK_MIGRATION_ASSESSMENT.md). It is not the workplace execution backend; its workflow history contains prototype snapshots and requires appropriate access controls.
 
 ## Setup and a deterministic example
 
@@ -52,4 +52,4 @@ The inspector is read-only but prints state, binding values and event records. T
 - The workplace Docker and browser adapters are benchmark prototypes. Endpoint restrictions, caller-provided authorization labels and a restricted Python interpreter do not provide production isolation or a complete IAM system.
 - A receipt, restored browser storage or a successfully executed tool is not proof of exactly-once external delivery or semantic task completion.
 
-The bounded credential audit and its limits are documented in [SECURITY_REMEDIATION.md](../SECURITY_REMEDIATION.md).
+The bounded credential audit and its limits are documented in [SECURITY_REMEDIATION.md](operations/SECURITY_REMEDIATION.md).

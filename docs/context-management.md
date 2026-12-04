@@ -25,4 +25,4 @@ The older [`context/context_manager.py`](../context/context_manager.py), semanti
 - Measure total input tokens and extra retrieval calls, not just the size of one prompt or the amount archived.
 - A value existing in a binding does not guarantee that the model selects it correctly. A successful hash check does not establish context sufficiency.
 
-For actual measurements and limitations see [WORKPLACE_CONTEXT_AUDIT.md](../WORKPLACE_CONTEXT_AUDIT.md), [WORKPLACE_DECISION_AUDIT.md](../WORKPLACE_DECISION_AUDIT.md), [`test_state_context.py`](../tests/test_state_context.py) and [`test_artifact_bindings.py`](../tests/test_artifact_bindings.py).
+For actual measurements and limitations see [WORKPLACE_CONTEXT_AUDIT.md](../research/context/WORKPLACE_CONTEXT_AUDIT.md), [WORKPLACE_DECISION_AUDIT.md](../research/procedural-execution/WORKPLACE_DECISION_AUDIT.md), [`test_state_context.py`](../tests/test_state_context.py) and [`test_artifact_bindings.py`](../tests/test_artifact_bindings.py).

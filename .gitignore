@@ -8,6 +8,10 @@ __pycache__/
 # Benchmark traces and operational snapshots can contain service credentials.
 results/
 *.snapshot.json
+snapshot.json
+*.trace.json
+logs/
+*.log
 .pytest_cache/
 
 # Local Python build outputs.
