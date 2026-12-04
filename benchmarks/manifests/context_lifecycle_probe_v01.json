@@ -1,0 +1,23 @@
+{
+  "status": "predeclared_before_model_calls",
+  "scope": "synthetic controlled diagnostics, not official benchmark tasks",
+  "tulga_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "cases": [
+    "exported_state_sufficient",
+    "history_contains_omitted_requirement"
+  ],
+  "conditions": [
+    "D1_full_history",
+    "D2_oracle_summary",
+    "D3_state_only",
+    "D4_state_plus_history_retrieval"
+  ],
+  "budget": "one model decision, plus at most one decision after an authorized retrieval in D4",
+  "ordering": "sequential",
+  "semantic_success": "exact required fields independently checked against fixture; abstention recorded separately",
+  "sha256": {
+    "experiments/context_lifecycle_probe.py": "5362ff0e199aebd0ac3ca0e862bfcc80cb4e5c62c113451277d9248bd53f65c3"
+  }
+}
