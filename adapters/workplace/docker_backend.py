@@ -132,6 +132,7 @@ class DockerWorkspaceBackend:
             {'name':'write_file','execution_type':'external_mutation','description':'Write a UTF-8 file under /workspace','inputs':{'path':'str','content':'str'}},
             {'name':'list_files','execution_type':'mutable_read','description':'List a directory under /workspace','inputs':{'path':'str'}},
             {'name':'write_spreadsheet','execution_type':'external_mutation','description':'Write a spreadsheet from a JSON array of row arrays','inputs':{'path':'str','rows_json':'str'}},
+            {'name':'modify_workbook','execution_type':'external_mutation','description':'Edit up to 1000 explicit cells in a supported XLSX workbook and write a new file; preserves supported unmodified formulas and formatting, does not recalculate formulas, and rejects unsupported workbook features. changes_json is a list of {sheet,cell,value}.','inputs':{'path':'str','output_path':'str','changes_json':'str'}},
             {'name':'service_request','description':'HTTP request to an official workplace service. Headers are a JSON object string; redirects are not followed.','inputs':{'url':'str','method':'str','headers':'str','body':'str'}},
             {'name':'list_documents','execution_type':'mutable_read','description':'List an ownCloud directory using the host-configured authorized file-service session; remote_path is relative to the user root (empty for root).','inputs':{'remote_path':'str'}},
             {'name':'download_document','execution_type':'external_mutation','description':'Download an ownCloud file to a workspace path using the authorized file-service session.','inputs':{'remote_path':'str','path':'str'}},
@@ -154,20 +155,31 @@ class DockerWorkspaceBackend:
             if name=='download_file' and not args['path'].startswith('/workspace/'):raise ValueError('workspace path required')
             if not isinstance(json.loads(args['headers']),dict):raise ValueError('headers must be a JSON object')
         elif not args['path'].startswith('/workspace/') and args['path']!='/workspace':raise ValueError('workspace path required')
+        if name=='modify_workbook':
+            import posixpath
+            source=posixpath.normpath(args['path']);target=posixpath.normpath(args['output_path'])
+            if not source.startswith('/workspace/') or not target.startswith('/workspace/') or source==target or not source.lower().endswith('.xlsx') or not target.lower().endswith('.xlsx'):raise ValueError('distinct workspace XLSX paths required')
         return dict(args)
     def execute(self,name,arguments,execution_id):
         args=self.validate(name,arguments)
-        if name in ('inspect_workbook','write_spreadsheet'):
+        if name in ('inspect_workbook','write_spreadsheet','modify_workbook'):
             # The official task image need not contain openpyxl; use the host's
             # installed parser and transfer only bounded bytes across the broker.
             import io
             from openpyxl import Workbook,load_workbook
             from openpyxl.utils.cell import range_boundaries
             script="import pathlib,sys; p=pathlib.Path(sys.argv[1]).resolve(); r=pathlib.Path('/workspace').resolve(); assert p.is_relative_to(r); "
-            if name=='inspect_workbook':
+            if name in ('inspect_workbook','modify_workbook'):
                 script+="assert p.stat().st_size<=10000000; sys.stdout.buffer.write(p.read_bytes())"
                 proc=subprocess.run(['docker','exec','--user','nobody',self.container,'python_default','-c',script,args['path']],capture_output=True,timeout=self.timeout)
                 if proc.returncode:raise RuntimeError('workbook read failed')
+                if name=='modify_workbook':
+                    from adapters.workplace.workbook_edit import edit_workbook
+                    payload,summary=edit_workbook(proc.stdout,args['changes_json'])
+                    write_script="import pathlib,sys; p=pathlib.Path(sys.argv[1]).resolve(); r=pathlib.Path('/workspace').resolve(); assert p.is_relative_to(r); data=sys.stdin.buffer.read(10000001); assert len(data)<=10000000; p.parent.mkdir(parents=True,exist_ok=True); f=p.open('xb'); f.write(data); f.close()"
+                    out=subprocess.run(['docker','exec','-i','--user','nobody',self.container,'python_default','-c',write_script,args['output_path']],input=payload,capture_output=True,timeout=self.timeout)
+                    if out.returncode:raise RuntimeError('workbook edit output could not be created')
+                    return {'status':'completed','value':{'source_path':args['path'],'path':args['output_path'],**summary}}
                 book=load_workbook(io.BytesIO(proc.stdout),read_only=True,data_only=True)
                 try:
                     if args['mode']=='sheets':value={'path':args['path'],'sheets':book.sheetnames}

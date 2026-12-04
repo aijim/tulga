@@ -198,3 +198,11 @@ The workplace file adapter supports host-provided ownCloud credentials and opera
 Skill-plan execution can apply a caller-provided deterministic completion contract before root completion. Plan completion, structural evidence and semantic satisfaction are recorded separately; semantic satisfaction is not inferred from structural checks. The limits and evaluation boundaries are in [TASK_COMPLETION_AUDIT.md](TASK_COMPLETION_AUDIT.md).
 
 Completed skill-plan fragments are archived when later fragments are installed; the active plan retains its bounded size while outputs and dependencies remain available. Workplace execution can stop at a persisted soft deadline between operations. In-flight calls can overrun that deadline. See [ATTENDANCE_PLAN_GROWTH.md](ATTENDANCE_PLAN_GROWTH.md).
+
+The selected held-out workplace batch, including unscored environment failures and limited independent checks, is reported in [WORKPLACE_HELDOUT_EVALUATION.md](WORKPLACE_HELDOUT_EVALUATION.md). It does not establish general reliability or semantic correctness.
+
+### Execution strategies and workbook fidelity (post-held-out audit)
+
+The reactive and skill controllers remain distinct control strategies over existing runtime and capability boundaries; callers may choose an appropriate existing path. The held-out results do not establish that either is universally more efficient. The conventional history baseline is a separate loop, not a unified-runtime mode. See [ARCHITECTURE_STRATEGY_ANALYSIS.md](ARCHITECTURE_STRATEGY_ANALYSIS.md) and [HELDOUT_FAILURE_ANALYSIS.md](HELDOUT_FAILURE_ANALYSIS.md) for evidence, confounds and consolidation priorities.
+
+`write_spreadsheet` creates a workbook. The experimental `modify_workbook` instead edits explicitly specified cells in a supported XLSX and writes a distinct new file. It retains tested unrelated formulas, sheet names and basic formatting; it rejects selected unsupported workbook features and does not recalculate formulas. It does not guarantee preservation of every workbook feature. This capability was added after the frozen held-out comparison and was not used in it. Grouped processing remains a proposed bounded capability, not an implemented benchmark result.
