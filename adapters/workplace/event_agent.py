@@ -70,6 +70,7 @@ class WorkplaceEventAgent:
   state=self.runtime.agent_state.setdefault('__workplace_events__',{'pending':{},'frame_queues':{},'timeline':[],'backend_state':None,'timeout_seconds':self.timeout_seconds})
   state.setdefault('frame_actions',{});state.setdefault('observation_authorizations',deepcopy(self.observation_authorizations));state.setdefault('published',{});state.setdefault('publication_failures',{});return state
  def _attach(self):
+  if hasattr(self.backend,'attach_runtime'):self.backend.attach_runtime(self.runtime)
   self.app=StatefulAgent(lambda:LLMPlanner(self.client),runtime=self.runtime)
   self.app.manager.frame_hook=self._activate
   from runtime.unified.skills import SkillExecutor,SkillPlanner
