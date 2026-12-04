@@ -1,0 +1,28 @@
+{
+  "status": "predeclared_before_inspection_condition_runs",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "tulga_commit": "c840ef5",
+  "tasks": [
+    "10",
+    "11"
+  ],
+  "domain": "retail",
+  "conditions": [
+    "full",
+    "bounded_none",
+    "bounded_inspect",
+    "bounded_query"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "budget": "30 official max steps",
+  "selection": "first two higher-numbered retail IDs absent from current manifests; previous exposure outside manifests not excluded",
+  "size": "original result bindings over 2048 bytes explicitly previewed; may not naturally exceed 16000 bytes",
+  "sha256": {
+    "experiments/cross_tau2_inspection_comparison.py": "b6d89c7405f046014ed359d1f4abbd9126785f66cc20960217a1a9cbc149d074",
+    "adapters/tau2/inspectable_reactive.py": "92f0fadffb29ba34e9bceca50c284908a457dc1bf684fcd64bb68c18a31b5195",
+    "experiments/cross_tau2_pilot.py": "8d04c0639f617bbeff121c37c86fcff63eb54d5f3d2a4a32bc4928216a20b4b5"
+  }
+}

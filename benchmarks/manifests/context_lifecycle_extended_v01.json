@@ -1,0 +1,27 @@
+{
+  "selection_status": "predeclared_before_model_calls",
+  "scope": "synthetic controlled diagnostic, not official benchmarks",
+  "runtime_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "cases": [
+    "exported_state",
+    "archived_constraint",
+    "prior_action_failure",
+    "exact_identifier",
+    "procedure_hint"
+  ],
+  "conditions": [
+    "full_history",
+    "state_only",
+    "state_retrieval",
+    "auto_summary",
+    "ideal_summary"
+  ],
+  "budgets": "one decision; one extra decision if retrieving history; one separate summarization call for auto_summary",
+  "seed": "provider default",
+  "sample": "one run per case and condition; no formal statistical claims",
+  "sha256": {
+    "experiments/context_lifecycle_extended.py": "b91219f118d25bcac158cc1ae932c47ac06aca18f3b564e9c629a1f804a05d5b"
+  }
+}

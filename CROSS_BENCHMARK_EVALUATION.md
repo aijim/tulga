@@ -112,3 +112,5 @@ A scoped τ² result-inspection adapter, an AppWorld capability-directory protot
 The separate [discovery and inspection follow-up](DISCOVERY_AND_INSPECTION_EXPERIMENT.md) reports 20-call AppWorld tests, a combined semantic-search/batch-cache prototype and forced-bounded τ² tests. Both forced-view retail runs inspected a full binding and achieved reward 1.0; neither AppWorld discovery condition achieved official success.
 
 The [binding-transfer and context-lifecycle follow-up](BINDING_CONTEXT_LIFECYCLE_EXPERIMENT.md) records a deterministic artifact-reference transfer, an offline inspection of a large saved workplace observation, and a small synthetic four-policy model probe. None is an official benchmark success comparison.
+
+A further [information-access evaluation](INFORMATION_ACCESS_EVALUATION.md) reports model-selected τ² references with independent hydration checks, synthetic transfer and large-object inspection, an expanded lifecycle probe and a one-task AppWorld action-presentation comparison. Official scores and synthetic results are kept separate.

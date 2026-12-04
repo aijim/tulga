@@ -1,0 +1,20 @@
+{
+  "status": "predeclared_before_model_calls",
+  "scope": "synthetic >16KB fixture; no official benchmark score",
+  "runtime_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "conditions": [
+    "full",
+    "bounded_none",
+    "bounded_inspect",
+    "bounded_query"
+  ],
+  "rows": 450,
+  "budget": 6,
+  "correctness": "exact target ID and status, with separate visible-evidence check",
+  "sample": "one run per condition",
+  "sha256": {
+    "experiments/autonomous_inspection.py": "3f7213eee96a84ec12cbf131e03de6e8f87e4429d9930b6f1031bc952e33b4d7"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": "predeclared_before_full_twenty_call_run",
+  "task": "b119b1f_1",
+  "condition": "full",
+  "selection": "same dev task as eight-call full catalog attempt; additional budget to test whether it completes",
+  "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+  "tulga_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "budget": 20,
+  "max_interactions": 30,
+  "sha256": {
+    "experiments/cross_appworld_context_20.py": "c067f7ce5c939782619fc08975c63c77b889b00381c7a1b4a0a384a559317133"
+  }
+}

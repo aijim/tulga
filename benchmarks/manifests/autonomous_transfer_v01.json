@@ -1,0 +1,19 @@
+{
+  "status": "predeclared_before_model_calls",
+  "scope": "synthetic local-file transfer; no official score or external service",
+  "runtime_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "conditions": [
+    "full_history",
+    "compact_optional",
+    "reference_contract"
+  ],
+  "rows": 450,
+  "model_budget": 6,
+  "runs_per_condition": 1,
+  "correctness": "full destination content compared byte-for-byte as JSON values; snapshot restoration checked; scope checked separately",
+  "sha256": {
+    "experiments/autonomous_transfer.py": "d33940fdf72d9e49dde4c38bc662c7cc3a26ee00781b82692ff63b8dcbfad617"
+  }
+}

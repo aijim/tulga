@@ -1,0 +1,26 @@
+{
+  "status": "predeclared_after_full_catalog_success_before_alternative_conditions",
+  "task": "b119b1f_1",
+  "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+  "tulga_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "budget": 20,
+  "max_interactions": 30,
+  "conditions": [
+    "full_catalog_prior_success",
+    "compact_signatures",
+    "compact_contracts",
+    "semantic_batch_cache_full_views",
+    "directory_full"
+  ],
+  "semantics": "same official APIs and evaluator; tool interface and presentation differences are the interventions; semantic index uses additional embeddings and its own cost",
+  "comparison_limit": "one development task, stochastic runs, previously seen full-baseline outcome",
+  "sha256": {
+    "experiments/cross_appworld_context_20.py": "c067f7ce5c939782619fc08975c63c77b889b00381c7a1b4a0a384a559317133",
+    "experiments/cross_appworld_compact_20.py": "a005843de0ab5a6da6c799bd9a89d6847cca01596991b29b9d517836df60a7ea",
+    "experiments/cross_appworld_semantic_full_20.py": "b9c0fe7b8a281fec82f0b80817115f3fc5d9785696c7e53b6249a9e18889392b",
+    "adapters/appworld/directory.py": "2908ce26507932efad80a0fd9e108925bfd444cffb52e695b73d13b619727319",
+    "adapters/appworld/semantic_directory.py": "1b6938736051a50d38a504f82f462a1f166ab7a7293d674e77c651c2174daa2a"
+  }
+}

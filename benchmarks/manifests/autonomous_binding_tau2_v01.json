@@ -1,0 +1,30 @@
+{
+  "selection_status": "predeclared_before_model_runs",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "tulga_commit": "c840ef5",
+  "tasks": [
+    "0",
+    "1",
+    "10"
+  ],
+  "domain": "retail",
+  "conditions": [
+    "full_history",
+    "compact_optional",
+    "reference_contract"
+  ],
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "max_steps": 30,
+  "max_errors": 5,
+  "selection": "0 and 1 are regression cases; 10 not found in existing benchmark manifests, prior exposure outside manifests not excluded",
+  "differences": "compact views mask previous tool content and scope old results; reference condition adds explicit reference preference; all tools including inspection remain available",
+  "sha256": {
+    "experiments/cross_tau2_binding_selection.py": "cbccac70acefb1f809a75430777cfa7d419941274dc488bff57fa93eced1c473",
+    "adapters/tau2/reference_reactive.py": "f353d2201e9b044cb0d7b482dc704b1218cf18102598365e543a290f36320957",
+    "adapters/tau2/inspectable_reactive.py": "92f0fadffb29ba34e9bceca50c284908a457dc1bf684fcd64bb68c18a31b5195",
+    "experiments/cross_tau2_pilot.py": "8d04c0639f617bbeff121c37c86fcff63eb54d5f3d2a4a32bc4928216a20b4b5"
+  }
+}

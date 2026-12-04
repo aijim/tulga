@@ -1,0 +1,16 @@
+{
+  "status": "predeclared_before_full_catalog_run",
+  "source": "AppWorld dev first task by official ordering whose visible instruction is fewer than 140 characters and lacks conjunction/iteration keywords; no evaluator inspected",
+  "task": "b119b1f_1",
+  "condition": "full",
+  "tulga_commit": "c840ef5",
+  "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "budget": 8,
+  "max_interactions": 30,
+  "sha256": {
+    "experiments/cross_appworld_context.py": "bd46898a805fa6708e9c882d59920475c43de6de82727ee0ac059e48af4900b3",
+    "adapters/appworld/backend.py": "9f69cce0436e8c6f2bf994ddce917a72486fcba82552b3e73c7ea62e50ce8773"
+  }
+}
