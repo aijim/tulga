@@ -1,0 +1,28 @@
+{
+  "status": "predeclared_before_model_runs",
+  "benchmark_commit": "c8571d7854316d2e1c5f288e59fe1e34e53f6dd1",
+  "runtime_commit": "c840ef5",
+  "scenarios": [
+    "modify_contact_with_message_recency",
+    "remove_contact_by_phone"
+  ],
+  "conditions": [
+    "official",
+    "full_history",
+    "compact_optional",
+    "reference_contract"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "selection": "existing official scenarios selected by dependency-bearing task names, not by evaluator answers; prior exposure outside manifests not ruled out",
+  "limits": "same model, evaluator and user simulator, but role prompts and budget interface differ; official role uses Responses transport bridge",
+  "sha256": {
+    "adapters/toolsandbox/reference_role.py": "abdec418ee73fc134e2c72054c67de81e92e4809d55b4beb6c11f13c7551919c",
+    "experiments/cross_toolsandbox_reference.py": "4ce1ffa73da65663831629be15e4c4dce50824c06733eb24129074c6fda58377",
+    "experiments/cross_toolsandbox_pilot.py": "00dbc897fb2f2d201a3b1165bc875944e75e09fbef9e9fb2f9d97af151c2004c",
+    "experiments/cross_toolsandbox_responses.py": "1940e94961de2b427a0c9f45b547beac8ddc126b71e119962fb1e5fe86826beb",
+    "experiments/toolsandbox_responses_bridge.py": "c8f8dec77d497688dec3bd8c05e8c53d409310a90b854a49ffd1d0c733320737"
+  }
+}

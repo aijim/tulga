@@ -1,0 +1,30 @@
+{
+  "status": "predeclared_before_policy_runs",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "tulga_commit": "c840ef5",
+  "tasks": [
+    "12",
+    "13"
+  ],
+  "selection": "two official retail IDs not found in prior selection manifests; exposure outside manifests not ruled out",
+  "conditions": [
+    "full_history",
+    "compact_optional",
+    "reference_contract",
+    "reference_required"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "max_steps": 30,
+  "required_semantics": "any string of length at least four that exactly equals a value in a visible tool-result binding must be passed by scoped reference; does not require references for all values",
+  "confounds": "full vs compact presentation, simulator trajectories; required restriction is limited to exact string matches",
+  "sha256": {
+    "adapters/tau2/required_reactive.py": "39ea4f2f686c7a6538f097ef30e04f2aa7c77e7ae449c9794ae52c545b5930b3",
+    "adapters/tau2/reference_reactive.py": "f353d2201e9b044cb0d7b482dc704b1218cf18102598365e543a290f36320957",
+    "experiments/cross_tau2_required_refs.py": "e7c5f535aee6b63587360b538c5c91fe9a078d7c953e45e376d5106c6b2831c7",
+    "experiments/cross_tau2_binding_selection.py": "cbccac70acefb1f809a75430777cfa7d419941274dc488bff57fa93eced1c473",
+    "experiments/cross_tau2_pilot.py": "8d04c0639f617bbeff121c37c86fcff63eb54d5f3d2a4a32bc4928216a20b4b5"
+  }
+}

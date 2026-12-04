@@ -1,0 +1,19 @@
+{
+  "status": "predeclared_before_model_calls",
+  "scope": "live local official-workplace RocketChat service; self-chat only; not an official benchmark task",
+  "tulga_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "model_budget": 6,
+  "phases": [
+    "start",
+    "resume"
+  ],
+  "credentials": "local authorized benchmark account; never included in prompts",
+  "host_setup": "login and self-room provisioning; source data not supplied to planner",
+  "verification": "retrieve the just-created message by server ID, compare its text to the independently fetched own profile, verify self-room, record hashes only",
+  "snapshot": "stop process after first model decision and restore in a second process",
+  "sha256": {
+    "experiments/rocketchat_reference_transfer.py": "bb0a78b6efb7aed39ce19b8ae058793ef047dc84e60fbb57e1bde3bad49ab324"
+  }
+}
