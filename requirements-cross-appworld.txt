@@ -1,0 +1,5 @@
+# Isolated benchmark environment; install AppWorld at the recorded source commit separately.
+# These versions avoid observed incompatibilities in the benchmark's broad dependency ranges.
+pydantic==2.12.5
+fastapi==0.121.3
+jsonschema>=4.19,<5

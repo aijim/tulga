@@ -1,0 +1,29 @@
+{
+  "selection_status": "predeclared_before_airline_and_telecom_model_calls",
+  "tulga_commit": "c840ef5",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "tasks": {
+    "airline": [
+      "0"
+    ],
+    "telecom": [
+      "[mobile_data_issue]user_abroad_roaming_enabled_off[PERSONA:None]"
+    ]
+  },
+  "conditions": [
+    "B0",
+    "B1",
+    "T1"
+  ],
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "user_model": "openai/gpt-4.1-mini",
+  "max_steps": 30,
+  "max_errors": 5,
+  "seed": 42,
+  "selection": "first task per domain as predeclared in cross_benchmark_v01; corrected adapter selected after failed retail integration",
+  "sha256": {
+    "adapters/tau2/v01_reactive.py": "654dea32cc55ac95f9656a6a3daaa5b9111f7d22ffb04a27fa782f415d9882d5",
+    "experiments/cross_tau2_pilot.py": "8d04c0639f617bbeff121c37c86fcff63eb54d5f3d2a4a32bc4928216a20b4b5"
+  }
+}

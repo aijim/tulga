@@ -1,0 +1,60 @@
+{
+  "selection_status": "predeclared_before_second_task_model_calls",
+  "tulga_commit": "c840ef5",
+  "selection": "second task from the predeclared per-benchmark list; no new task selection",
+  "tau2": {
+    "commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+    "tasks": {
+      "retail": "1",
+      "airline": "1",
+      "telecom": "[mobile_data_issue]user_abroad_roaming_disabled_on[PERSONA:Easy]"
+    },
+    "conditions": [
+      "B0",
+      "B1",
+      "T1"
+    ],
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "user_model": "gpt-4.1-mini",
+    "max_steps": 30,
+    "max_errors": 5,
+    "seed": 42
+  },
+  "appworld": {
+    "commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+    "data": "0.2.0",
+    "dataset": "dev",
+    "task": "50e1ac9_2",
+    "conditions": [
+      "B1",
+      "T1",
+      "T2"
+    ],
+    "model": "gpt-6.2-sol",
+    "budget": 8,
+    "world_interactions": 30
+  },
+  "toolsandbox": {
+    "commit": "c8571d7854316d2e1c5f288e59fe1e34e53f6dd1",
+    "task": "get_cellular",
+    "conditions": [
+      "T1",
+      "B0 alternate model only"
+    ],
+    "T1_model": "gpt-6.2-sol",
+    "B0_model": "gpt-4.1-mini",
+    "user_model": "gpt-4.1-mini",
+    "note": "B0 is unmatched because same-model tool calls fail with the official legacy Chat Completions transport"
+  },
+  "sha256": {
+    "adapters/tau2/v01_reactive.py": "654dea32cc55ac95f9656a6a3daaa5b9111f7d22ffb04a27fa782f415d9882d5",
+    "experiments/cross_tau2_pilot.py": "8d04c0639f617bbeff121c37c86fcff63eb54d5f3d2a4a32bc4928216a20b4b5",
+    "adapters/appworld/backend.py": "9f69cce0436e8c6f2bf994ddce917a72486fcba82552b3e73c7ea62e50ce8773",
+    "experiments/cross_appworld_pilot.py": "7ccd91265e67de8032cba526a98ac3ff1525e3523d786fead32b800ae4123687",
+    "experiments/cross_appworld_history.py": "4e00751f8a3b62c794394ae8752a4f1eb2e5a96f4a7d594c606a9ff81504f50a",
+    "adapters/toolsandbox/role.py": "65889ee433ec3212968ff244ad975ee6071dcd9b2a2010387dfab5cd3757ff3d",
+    "experiments/cross_toolsandbox_pilot.py": "00dbc897fb2f2d201a3b1165bc875944e75e09fbef9e9fb2f9d97af151c2004c",
+    "experiments/isolated_model_bridge.py": "3f16182e25e1f94e9021a3dee0fc0bbba32b302a603e5f2f974a85abd25c369b"
+  }
+}

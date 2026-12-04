@@ -1,0 +1,81 @@
+{
+  "selection_status": "predeclared_before_cross_benchmark_pilot",
+  "tulga_source_commit": "c840ef5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "tau2": {
+    "repository": "https://github.com/sierra-research/tau2-bench",
+    "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+    "selection_rule": "first two task IDs in the benchmark-provided order, per domain; initial compatibility and smoke set only",
+    "tasks": {
+      "retail": [
+        "0",
+        "1"
+      ],
+      "airline": [
+        "0",
+        "1"
+      ],
+      "telecom": [
+        "[mobile_data_issue]user_abroad_roaming_enabled_off[PERSONA:None]",
+        "[mobile_data_issue]user_abroad_roaming_disabled_on[PERSONA:Easy]"
+      ]
+    },
+    "environment": "text",
+    "seed": 42,
+    "limits": {
+      "max_steps": 30,
+      "max_errors": 5
+    },
+    "user_model": "openai/gpt-4.1-mini",
+    "user_temperature": 0,
+    "initial_paid_smoke": {
+      "tasks": {
+        "retail": [
+          "0"
+        ]
+      },
+      "conditions": [
+        "B0",
+        "B1",
+        "T1"
+      ]
+    }
+  },
+  "appworld": {
+    "repository": "https://github.com/StonyBrookNLP/appworld",
+    "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+    "dataset": "dev",
+    "selection_rule": "first two official dev task IDs in dataset order, resolved and frozen before any model calls",
+    "tasks": [
+      "50e1ac9_1",
+      "50e1ac9_2"
+    ],
+    "data_version": "0.2.0"
+  },
+  "toolsandbox": {
+    "repository": "https://github.com/apple-aiml-research/ToolSandbox",
+    "benchmark_commit": "c8571d7854316d2e1c5f288e59fe1e34e53f6dd1",
+    "selection_rule": "first two official named scenarios in deterministic scenario registry order, resolved before any model calls",
+    "tasks": [
+      "cellular_off",
+      "get_cellular"
+    ],
+    "registry_seed": 42,
+    "python_version": "3.11"
+  },
+  "conditions": [
+    "B0: official benchmark agent",
+    "B1: history-based",
+    "T1: v0.1 lightweight reactive",
+    "T2: v0.1 autonomous procedural"
+  ],
+  "constraints": "No evaluator or hidden ground truth is supplied to the agent. Initialization failures are not scored. Framework source frozen; adapters must be frozen before model evaluation.",
+  "limits_note": "Task count and conditions are an initial target, not claims that implementations or matching are available. AppWorld test subsets are excluded from manual error analysis per benchmark restrictions.",
+  "adapter_hashes_sha256": {
+    "adapters/tau2/v01_reactive.py": "723863f7ff918c4e7a6b269272ccb40e12f0a36a31d657318ef3b150d24b68e2",
+    "adapters/appworld/backend.py": "9f69cce0436e8c6f2bf994ddce917a72486fcba82552b3e73c7ea62e50ce8773",
+    "adapters/toolsandbox/role.py": "d90a6e6496fd35c7aedcc531c172d89f0210137a1d0ea5fd6ec9a68b90a1d51c",
+    "experiments/cross_tau2_pilot.py": "8d04c0639f617bbeff121c37c86fcff63eb54d5f3d2a4a32bc4928216a20b4b5"
+  }
+}

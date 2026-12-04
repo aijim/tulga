@@ -1,0 +1,23 @@
+{
+  "selection_status": "predeclared_after_provider_rate_limit",
+  "rationale": "sequential provider-rate recovery retest; original concurrent failures are retained separately",
+  "tulga_commit": "c840ef5",
+  "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+  "task": "50e1ac9_2",
+  "dataset": "dev",
+  "conditions": [
+    "B1",
+    "T1",
+    "T2"
+  ],
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "inference_budget": 8,
+  "max_interactions": 30,
+  "minimum_delay_seconds_between_conditions": 60,
+  "sha256": {
+    "adapters/appworld/backend.py": "9f69cce0436e8c6f2bf994ddce917a72486fcba82552b3e73c7ea62e50ce8773",
+    "experiments/cross_appworld_pilot.py": "7ccd91265e67de8032cba526a98ac3ff1525e3523d786fead32b800ae4123687",
+    "experiments/cross_appworld_history.py": "4e00751f8a3b62c794394ae8752a4f1eb2e5a96f4a7d594c606a9ff81504f50a"
+  }
+}

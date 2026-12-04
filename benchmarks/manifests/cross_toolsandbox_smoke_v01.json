@@ -1,0 +1,19 @@
+{
+  "selection_status": "predeclared_before_toolsandbox_model_calls",
+  "tulga_commit": "c840ef5",
+  "benchmark_commit": "c8571d7854316d2e1c5f288e59fe1e34e53f6dd1",
+  "scenario": "cellular_off",
+  "conditions": [
+    "B0",
+    "T1"
+  ],
+  "model": "gpt-6.2-sol",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "limitations": "B0 official chat-completions default reasoning; T1 Responses medium via isolated model bridge; ToolSandbox and TULGA dependencies differ and metrics are not perfectly matched",
+  "sha256": {
+    "adapters/toolsandbox/role.py": "65889ee433ec3212968ff244ad975ee6071dcd9b2a2010387dfab5cd3757ff3d",
+    "experiments/cross_toolsandbox_pilot.py": "0e6f1173246feec62538da6bcdceac18872292d790a3fb5ecdc346b05bcd9ba7",
+    "experiments/isolated_model_bridge.py": "3f16182e25e1f94e9021a3dee0fc0bbba32b302a603e5f2f974a85abd25c369b"
+  }
+}

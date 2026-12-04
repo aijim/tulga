@@ -1,0 +1,14 @@
+{
+  "selection_status": "predeclared_after_B0_provider_incompatibility",
+  "initial_failure": "official legacy Chat Completions tool call rejected model default reasoning",
+  "change": "explicit reasoning_effort none in official agent Chat Completions; T1 uses Responses medium and is not a matched model setting",
+  "benchmark_commit": "c8571d7854316d2e1c5f288e59fe1e34e53f6dd1",
+  "scenario": "cellular_off",
+  "condition": "B0",
+  "model": "gpt-6.2-sol",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "sha256": {
+    "experiments/cross_toolsandbox_pilot.py": "747c23af8c46af3e2d971351950479a2bcca26bddb45713ec36ba14e86efeabe"
+  }
+}

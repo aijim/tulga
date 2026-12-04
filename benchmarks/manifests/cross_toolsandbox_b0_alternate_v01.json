@@ -1,0 +1,12 @@
+{
+  "selection_status": "predeclared_after_two_official_B0_same_model_transport_failures",
+  "benchmark_commit": "c8571d7854316d2e1c5f288e59fe1e34e53f6dd1",
+  "tulga_commit": "c840ef5",
+  "scenario": "cellular_off",
+  "condition": "B0",
+  "agent_model": "gpt-4.1-mini",
+  "user_model": "gpt-4.1-mini",
+  "seed": 42,
+  "reason": "official legacy chat client cannot use Sol function tools on available provider; alternate model is an unmatched capability diagnostic, not a matched comparison",
+  "runner_sha256": "00dbc897fb2f2d201a3b1165bc875944e75e09fbef9e9fb2f9d97af151c2004c"
+}
