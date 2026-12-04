@@ -22,7 +22,7 @@ from runtime.unified.redaction import redact
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--phase',choices=['start','resume'],required=True);p.add_argument('--container',required=True);p.add_argument('--output',required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--phase',choices=['start','resume'],required=True);p.add_argument('--container',required=True);p.add_argument('--output',required=True);p.add_argument('--budget',type=int,default=12);a=p.parse_args()
     root=Path(a.output);root.mkdir(parents=True,exist_ok=True);snapshot=root/'snapshot.json';trace=root/(a.phase+'.json')
     if trace.exists():raise ValueError('refusing to overwrite trace')
     client=OpenAIResponsesClient(os.getenv('OPENAI_BASE_URL','https://api.openai.com/v1'),'gpt-6.2-sol',os.environ['OPENAI_API_KEY'],reasoning_effort='medium')
@@ -62,7 +62,7 @@ def main():
                             'output':'review','depends_on':['collect']},
                            {'id':'send','skill':'notify','goal':'Deliver the review',
                             'inputs':{'recipient':recipient,'text':{'$output':'review'}},'output':'delivered','depends_on':['review']}]}
-            agent=WorkplaceEventAgent(client,backend,timeout_seconds=180);agent.runtime.enable_artifacts(root/'artifacts');agent.submit_skill_plan(instruction,plan,contacts,'workplace_skill',budget=12);agent.save(snapshot)
+            agent=WorkplaceEventAgent(client,backend,timeout_seconds=180);agent.runtime.enable_artifacts(root/'artifacts');agent.submit_skill_plan(instruction,plan,contacts,'workplace_skill',budget=a.budget);agent.save(snapshot)
         else:agent=WorkplaceEventAgent.restore(snapshot,client,backend)
         deadline=time.monotonic()+(240 if a.phase=='resume' else 90)
         while True:

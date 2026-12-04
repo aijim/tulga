@@ -60,6 +60,11 @@ class WorkplaceEventAgent:
    if asynchronous:description+=' This action waits for a future reply: supply intention_binding for an unresolved local binding. Its immediate result is a correlation record; the reply is a later observation.'
    classification=spec.get('execution_type','communication' if asynchronous else 'unknown')
    self.runtime.registry.register(Action(name,execute,inputs,'dict',kind='external',description=description,reply_event_type='tool_result' if asynchronous else None,reply_id_field='message_id',async_requires_intention=asynchronous,execution_type=classification))
+  if 'service_request' in self.runtime.registry.actions:
+   self.runtime.registry.register(Action('discover_contacts',self._discover_contacts,{'names':'list'},'dict',kind='external',description='Find uniquely named workplace users and prepare direct-message contacts for later information requests.'))
+   if 'request_reply' in self.runtime.registry.actions:
+    self.runtime.registry.register(Action('request_information',self._request_information,{'recipient':'str','question':'str'},'dict',kind='external',description='Ask a previously discovered contact for information and await their reply.',reply_event_type='tool_result',async_requires_intention=True))
+    self.runtime.registry.register(Action('notify_contact',self._notify_contact,{'recipient':'str','text':'str'},'dict',kind='external',description='Send a message to a previously discovered contact without awaiting a reply.'))
  def _state(self):
   state=self.runtime.agent_state.setdefault('__workplace_events__',{'pending':{},'frame_queues':{},'timeline':[],'backend_state':None,'timeout_seconds':self.timeout_seconds})
   state.setdefault('frame_actions',{});state.setdefault('observation_authorizations',deepcopy(self.observation_authorizations));state.setdefault('published',{});state.setdefault('publication_failures',{});return state
@@ -67,10 +72,10 @@ class WorkplaceEventAgent:
   self.app=StatefulAgent(lambda:LLMPlanner(self.client),runtime=self.runtime)
   self.app.manager.frame_hook=self._activate
   from runtime.unified.skills import SkillExecutor,SkillPlanner
-  self.skill_runner=SkillExecutor(self.runtime,SkillPlanner(self.client),send_fn=self._skill_send,notify_fn=self._skill_notify)
+  self.skill_runner=SkillExecutor(self.runtime,SkillPlanner(self.client),send_fn=self._skill_send,notify_fn=self._skill_notify,native_fn=self._skill_native,replan_fn=self._skill_replan)
   self._state()
  def _skill_send(self,frame,recipient,question,key):
-  roots=[x for x in [frame]+self.runtime.ancestors(frame) if x in self.skill_runner.state['plans']]
+  roots=[x for x in [frame]+self.runtime.ancestors(frame) if x in self._state().get('skill_contacts',{})]
   if len(roots)!=1:raise ValueError('skill root not found')
   contacts=self._state().get('skill_contacts',{}).get(roots[0],{})
   contact=contacts.get(recipient)
@@ -80,8 +85,14 @@ class WorkplaceEventAgent:
   args={'room_id':contact['room_id'],'sender':contact['sender'],'headers':contact['headers'],'text':text.replace('{recipient}',recipient)}
   result=self.runtime.execute_action(frame,'request_reply',args,idempotency_key=key)
   return {'message_id':result['message_id'],'reply_event_type':'tool_result'}
+ def _request_information(self,recipient,question):
+  if not self.active_frame:raise ValueError('active frame required')
+  return self._skill_send(self.active_frame,recipient,question,self.active_frame+':request:'+uuid.uuid4().hex)
+ def _notify_contact(self,recipient,text):
+  if not self.active_frame:raise ValueError('active frame required')
+  return self._skill_notify(self.active_frame,recipient,text,self.active_frame+':notify:'+uuid.uuid4().hex)
  def _skill_notify(self,frame,recipient,text,key):
-  roots=[x for x in [frame]+self.runtime.ancestors(frame) if x in self.skill_runner.state['plans']]
+  roots=[x for x in [frame]+self.runtime.ancestors(frame) if x in self._state().get('skill_contacts',{})]
   if len(roots)!=1:raise ValueError('skill root not found')
   contact=self._state().get('skill_contacts',{}).get(roots[0],{}).get(recipient)
   if not isinstance(contact,dict):raise ValueError('recipient is not authorized for this skill')
@@ -94,6 +105,75 @@ class WorkplaceEventAgent:
   except (ValueError,TypeError):raise ValueError('invalid notification response')
   if value.get('status_code')!=200 or not body.get('success'):raise ValueError('notification rejected')
   return {'message_id':body.get('message',{}).get('_id'),'status':'sent'}
+ def _skill_native(self,frame,name,arguments,key):
+  action=self.runtime.registry.actions.get(name)
+  if action is None or action.reply_event_type:raise ValueError('registered synchronous action required')
+  self._activate(frame);return self.runtime.execute_action(frame,name,arguments,idempotency_key=key)
+ def _skill_contracts(self):
+  return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
+ def _skill_replan(self,root,error):
+  context=self.runtime.build_context(root,'skill_plan_extension');context.pop('available_actions',None)
+  context['prior_steps']=[{'id':s['id'],'output':s['output']} for s in self.skill_runner.state['plans'][root]['steps']]
+  return self.skill_runner._trace(self.skill_runner.planner.plan,self.runtime.frames[root].goal,context,self._skill_contracts(),error)
+ def _discover_contacts(self,names):
+  from urllib.parse import urlencode
+  frame=self.active_frame
+  if not frame or not isinstance(names,list) or not names or len(names)>50 or any(not isinstance(n,str) or not n for n in names) or len(set(names))!=len(names):raise ValueError('unique contact names required')
+  roots=[x for x in [frame]+self.runtime.ancestors(frame) if x in self._state().get('skill_sessions',{})]
+  if len(roots)!=1:raise ValueError('skill root not found')
+  root=roots[0];session=self._state().get('skill_sessions',{}).get(root)
+  if not session:raise PermissionError('workplace session unavailable')
+  allowed=session.get('allowed_people')
+  if allowed is not None and not set(names)<=set(allowed):raise PermissionError('contact outside authorized scope')
+  headers=json.loads(session['headers']);headers['Content-Type']='application/json'
+  def request(path,method,body,key):
+   args={'url':'http://the-agent-company.com:3000/api/v1/'+path,'method':method,'headers':json.dumps(headers),'body':json.dumps(body) if body is not None else ''}
+   result=self.runtime.execute_action(frame,'service_request',args,idempotency_key=key);value=result.get('value') or {}
+   try:payload=json.loads(value.get('body',''))
+   except (ValueError,TypeError):raise ValueError('invalid workplace discovery response')
+   if value.get('status_code')!=200 or payload.get('success') is False:raise ValueError('workplace contact discovery failed')
+   return payload
+  query=urlencode({'query':json.dumps({'name':{'$in':names}}),'fields':json.dumps({'_id':1,'name':1,'username':1,'active':1})})
+  users=request('users.list?'+query,'GET',None,frame+':users')['users'];selected={}
+  for name in names:
+   found=[u for u in users if u.get('name')==name and u.get('active') is not False]
+   if len(found)!=1:raise ValueError('contact name is missing or ambiguous')
+   selected[name]=found[0]
+  contacts={}
+  for index,name in enumerate(names):
+   user=selected[name];room=request('im.create','POST',{'username':user['username']},frame+':room:'+str(index))['room']
+   contacts[name]={'room_id':room.get('rid') or room['_id'],'sender':user['_id'],'headers':session['headers']}
+  self._state().setdefault('skill_contacts',{}).setdefault(root,{}).update(contacts)
+  return {'contacts':names,'count':len(names)}
+ @_serialized
+ def submit_autonomous_task(self,instruction,session_headers,task_id=None,budget=30,constraints=None,allowed_people=None):
+  if type(budget) is not int or budget<1:raise ValueError('positive inference budget required')
+  if not isinstance(session_headers,str) or not isinstance(json.loads(session_headers),dict):raise ValueError('authenticated session headers required')
+  if allowed_people is not None and (not isinstance(allowed_people,list) or any(not isinstance(n,str) or not n for n in allowed_people)):raise ValueError('invalid contact authorization')
+  if 'discover_contacts' not in self.runtime.registry.actions:raise ValueError('contact discovery unavailable')
+  error=None;attempts=0
+  for _ in range(min(2,budget)):
+   attempts+=1
+   try:
+    plan=self.skill_runner._trace(self.skill_runner.planner.plan,instruction,{'constraints':constraints or []},self._skill_contracts(),error)
+    plan=self.skill_runner.validate_plan(plan);break
+   except Exception as exc:
+    from runtime.unified.redaction import redact
+    error=redact(f'{type(exc).__name__}: {exc}');self.skill_runner.state['errors'].append({'phase':'planning','error':error})
+  else:raise ValueError('autonomous skill planning failed: '+str(error))
+  root=self.skill_runner.install(instruction,plan,task_id,constraints=constraints)
+  self.skill_runner.state.setdefault('budgets',{})[root]={'remaining':budget-attempts,'calls':attempts}
+  self._state().setdefault('skill_contacts',{})[root]={}
+  self._state().setdefault('skill_sessions',{})[root]={'headers':session_headers,'allowed_people':deepcopy(allowed_people)}
+  self.skill_runner.state.setdefault('selection',{})[root]='model_generated'
+  return root
+ @_serialized
+ def submit_reactive_task(self,instruction,session_headers,task_id=None,budget=30,constraints=None,allowed_people=None):
+  if not isinstance(session_headers,str) or not isinstance(json.loads(session_headers),dict):raise ValueError('authenticated session headers required')
+  if allowed_people is not None and (not isinstance(allowed_people,list) or any(not isinstance(n,str) or not n for n in allowed_people)):raise ValueError('invalid contact authorization')
+  root=self.app.submit_task(instruction,constraints,task_id,budget);self.runtime.agent_state[root]['require_event_subscription']=True
+  self._state().setdefault('skill_contacts',{})[root]={};self._state().setdefault('skill_sessions',{})[root]={'headers':session_headers,'allowed_people':deepcopy(allowed_people)}
+  return root
  @_serialized
  def submit_skill_plan(self,instruction,plan,contacts,task_id=None,budget=30,constraints=None):
   if type(budget) is not int or budget<0:raise ValueError('invalid skill inference budget')

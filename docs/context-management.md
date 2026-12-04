@@ -8,7 +8,7 @@ The runtime can retain more information than an inference needs. A context is a 
 
 [`HybridAgent.context`](../runtime/unified/agent.py) applies additional task-level selection: it limits bindings to inputs, outputs and local values by default for a child frame, includes unresolved bindings and a bounded active-history slice, and adds recent referenced observations and the task contract. The observation-interpretation context removes the action list. Context retrieval requested from an archive is separately recorded. Actual inclusion depends on the adapter and inference purpose.
 
-The skill interpreter has a narrower prompt consisting of the semantic requirement, expected type and observation. Applicable task constraints are incorporated into that requirement. Explicit skill plans can therefore avoid repeating the complete action registry for each interpretation. The ordinary hybrid planner continues to have the authorized registered actions available.
+The skill interpreter has a narrower prompt consisting of the semantic requirement, expected type and observation. Applicable task constraints are incorporated into that requirement. Skill execution can therefore avoid repeating the complete action registry for each interpretation, whether its plan was configured or model-generated. The ordinary hybrid planner continues to have the authorized registered actions available.
 
 ## Binding views and inspection
 

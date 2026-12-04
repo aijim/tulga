@@ -8,7 +8,7 @@ Workflow control decides what can run and when a frame can finish. It is distinc
 
 [`TaskPlan`](../runtime/unified/planner.py) describes tasks, their dependencies, information requirements and output specifications. [`HybridAgent`](../runtime/unified/agent.py) validates unique IDs, dependency topology, output producers and input visibility before installing a plan. It creates tasks when dependencies are completed. Plans may be revised, but already-started tasks cannot be silently changed by a revision.
 
-The `LLMPlanner` proposes a structured plan or a `Decision`; the runtime validates and executes it. The planner does not directly mutate the binding store. `StatefulAgent.submit_task` creates the root and requests a plan. `WorkplaceEventAgent.install_plan` installs a caller-provided plan, while `submit_skill_plan` installs an explicitly configured skill composition. These are different entry points; the latter does not demonstrate autonomous skill selection.
+The `LLMPlanner` proposes a structured plan or a `Decision`; the runtime validates and executes it. The planner does not directly mutate the binding store. `StatefulAgent.submit_task` creates the root and requests a plan. `WorkplaceEventAgent.install_plan` installs a caller-provided plan, while `submit_skill_plan` installs an explicitly configured skill composition. `submit_autonomous_task` uses the existing skill planner to create JSON skill/native fragments; these are distinct execution paths.
 
 ## Scheduling and lifecycle
 

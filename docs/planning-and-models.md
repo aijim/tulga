@@ -14,7 +14,7 @@ Immediate action outputs are derived from registered action contracts. A future 
 
 [`agent/model_client.py`](../agent/model_client.py) includes an OpenAI-compatible Chat Completions client and a Responses client. The Responses client accepts a model name and optional reasoning effort, records provider usage and has a bounded image-input method. Runtime logic receives a client object; changing the model configuration does not itself change the task state or action contracts. Provider availability, model identifiers and rates must be verified for the actual deployment.
 
-[`SkillPlanner`](../runtime/unified/skills.py) can propose skill compositions or interpret information. The workplace skill path in the recorded live run used a caller-provided plan, not `SkillPlanner.plan`; the model was called to interpret replies and compose the final semantic review. Skill inference budgets and constraints are managed by the skill executor and workplace bridge. See [actions and skills](actions-and-skills.md).
+[`SkillPlanner`](../runtime/unified/skills.py) proposes JSON skill/native-action plan fragments or interprets information. `WorkplaceEventAgent.submit_autonomous_task` supplies the user instruction and registered contracts; a model may select the collection skill and the registered contact-discovery action. The runtime validates the plan before execution. A `complete=false` fragment can be extended after its outputs are available, with bounded retries and a persisted inference budget. An earlier live run used a caller-provided plan, while a later run actually used a model-generated plan; see [WORKPLACE_AUTONOMOUS_EVALUATION.md](../WORKPLACE_AUTONOMOUS_EVALUATION.md).
 
 ## Context, traces and limitations
 
