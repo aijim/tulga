@@ -90,7 +90,7 @@ class TaskRuntime:
     def create_task(self, goal, constraints=None, task_id=None):
         return self.create_subtask(None, goal, constraints=constraints, task_id=task_id)
     def create_subtask(self, parent, goal, inputs=None, outputs=None, constraints=None, task_id=None):
-        if parent is not None and (parent not in self.frames or self.frames[parent].status in ('completed','cancelled')): raise ValueError('invalid parent')
+        if parent is not None and (parent not in self.frames or self.frames[parent].status in ('completed','cancelled','blocked')): raise ValueError('invalid parent')
         fid = task_id or uuid.uuid4().hex
         if fid in self.frames or not goal: raise ValueError('duplicate task or empty goal')
         if parent:
@@ -104,7 +104,7 @@ class TaskRuntime:
         while parent is not None: result.append(parent); parent=self.frames[parent].parent
         return result
     def _active(self,fid):
-        if self.frames[fid].status in ('completed','cancelled'): raise ValueError('task is not active')
+        if self.frames[fid].status in ('completed','cancelled','blocked'): raise ValueError('task is not active')
     def _event(self,fid,kind,data):
         event={'kind':kind,'frame':fid,'data':deepcopy(data)};self.events.append(event)
         if fid in self.frames:self.frames[fid].history.append(event)
@@ -208,6 +208,10 @@ class TaskRuntime:
             if child.parent==task_id and child.status not in ('completed','cancelled'):self.cancel_task(child.id,reason)
         f=self.frames[task_id];self._event(task_id,'cancelled',{'reason':reason});f.archived_history.extend(f.history);f.history=[];f.status='cancelled';f.wait=None
         for b in self.store.find_bindings(scope=task_id):self.store.archive_binding(b.id)
+    def block_task(self,task_id,reason):
+        self._active(task_id)
+        if any(x.parent==task_id and x.status not in ('completed','cancelled','blocked') for x in self.frames.values()):raise ValueError('active children remain')
+        self._event(task_id,'blocked',{'reason':reason});self.frames[task_id].status='blocked';self.frames[task_id].wait=None
     def _resolve(self,frame_id,value):
         if isinstance(value,dict):
             if set(value)=={'$ref'}:return resolve_reference(ScopedStore(self,frame_id),value['$ref'])

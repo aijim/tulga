@@ -30,7 +30,7 @@ def main():
   deadline=time.monotonic()+(240 if a.phase=='resume' else 90)
   while True:
    outcome=agent.run_until_idle(max_steps=60,snapshot_path=snapshot)
-   if agent.runtime.frames['autonomous'].status in ('completed','cancelled') or time.monotonic()>=deadline:break
+   if agent.runtime.frames['autonomous'].status in ('completed','cancelled','blocked') or time.monotonic()>=deadline:break
    if outcome['waiting']:
     if a.phase=='start':break
     time.sleep(2);continue

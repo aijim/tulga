@@ -17,6 +17,9 @@ class BindingStore:
         self._bindings[binding.id] = deepcopy(binding)
         return self.get_binding(binding.id)
 
+    def contains(self,binding_id):
+        return binding_id in self._bindings or binding_id in self._archived
+
     def get_binding(self, binding_id):
         binding=deepcopy(self._bindings[binding_id])
         if binding.storage=='artifact':

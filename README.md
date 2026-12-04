@@ -4,6 +4,8 @@ The project now includes an integrated task runtime with scoped bindings, task l
 
 For a current component-by-component guide, start with the [system documentation index](docs/README.md), including architecture, workflow control, state, context, events, actions, persistence and integrations.
 
+The frozen autonomous benchmark and the SDK and optional Temporal experiments are described in [FRAMEWORK_MIGRATION_ASSESSMENT.md](FRAMEWORK_MIGRATION_ASSESSMENT.md). The Temporal experiment requires `pip install -r requirements-temporal.txt` and a compatible test server; it is not the workplace runtime.
+
 ```sh
 .venv/bin/pip install -r requirements-runtime.txt
 .venv/bin/python -m workflows.demo_feedback

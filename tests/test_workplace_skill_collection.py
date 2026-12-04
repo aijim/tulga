@@ -114,3 +114,23 @@ class WorkplaceCollectionTests(unittest.TestCase):
         self.assertNotEqual(agent.runtime.frames['collection'].status,'completed')
         self.assertEqual(agent.skill_runner.state['budgets']['collection']['calls'],0)
         self.assertTrue(any('budget exhausted' in item['error'] for item in agent.skill_runner.state['errors']))
+
+    def test_partial_collection_preserved_when_other_reply_is_ambiguous(self):
+        client=FakeClient([{'status':'resolved','value':100},
+                           {'status':'clarify','question':'Can you clarify?'},
+                           {'status':'clarify','question':'Still unclear?'}])
+        agent=WorkplaceEventAgent(client,Backend(),timeout_seconds=None)
+        workflow=plan();workflow['steps']=workflow['steps'][:1];workflow['steps'][0]['inputs']['recipients']=['A','B']
+        agent.submit_skill_plan('Collect',workflow,contacts(),'collection',budget=3);agent.run_until_idle()
+        pending={v['arguments']['sender'][-1]:k for k,v in agent._state()['pending'].items()}
+        agent.receive_result(pending['A'],{'status':'completed','value':{'msg':'100'}});agent.run_until_idle()
+        agent.receive_result(pending['B'],{'status':'completed','value':{'msg':'maybe'}});agent.run_until_idle()
+        again=[k for k,v in agent._state()['pending'].items() if v['arguments']['sender']=='user-B' and v['status']=='waiting'][0]
+        agent.receive_result(again,{'status':'completed','value':{'msg':'still uncertain'}});agent.run_until_idle()
+        self.assertEqual(agent.runtime.frames['collection'].status,'blocked')
+        self.assertEqual(agent.runtime.retrieve_binding('collection','collection:values:partial').value,[{'name':'A','value':100}])
+        self.assertEqual(len(agent._state()['pending']),3)
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'state';agent.save(path);restored=WorkplaceEventAgent.restore(path,client,Backend())
+            self.assertEqual(restored.runtime.frames['collection'].status,'blocked')
+            self.assertEqual(restored.runtime.retrieve_binding('collection','collection:values:partial').value,[{'name':'A','value':100}])

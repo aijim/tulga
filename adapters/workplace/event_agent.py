@@ -38,7 +38,8 @@ class WorkplaceEventAgent:
     self._state()['resource_lease']={'frame':self.active_frame,'execution_id':eid,'action':_name}
     try:result=self.backend.execute(_name,args,eid)
     except Exception as exc:
-     self._state()['timeline'].append({'frame':self.active_frame,'event':'action_failed','action':_name,'execution_id':eid,'error':f'{type(exc).__name__}: {exc}','time':datetime.now(timezone.utc).isoformat()})
+     from runtime.unified.redaction import redact
+     self._state()['timeline'].append({'frame':self.active_frame,'event':'action_failed','action':_name,'execution_id':eid,'error':redact(f'{type(exc).__name__}: {exc}'),'time':datetime.now(timezone.utc).isoformat()})
      raise
     finally:self._state()['resource_lease']=None
     if result.get('status')=='waiting':
@@ -114,6 +115,7 @@ class WorkplaceEventAgent:
  def _skill_replan(self,root,error):
   context=self.runtime.build_context(root,'skill_plan_extension');context.pop('available_actions',None)
   context['prior_steps']=[{'id':s['id'],'output':s['output']} for s in self.skill_runner.state['plans'][root]['steps']]
+  context['execution_outcomes']=deepcopy(self.skill_runner.state.get('outcomes',{}).get(root,[]))
   return self.skill_runner._trace(self.skill_runner.planner.plan,self.runtime.frames[root].goal,context,self._skill_contracts(),error)
  def _discover_contacts(self,names):
   from urllib.parse import urlencode

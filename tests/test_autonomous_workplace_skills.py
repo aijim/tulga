@@ -124,5 +124,84 @@ class AutonomousWorkplaceTests(unittest.TestCase):
                    'inputs':{'name':'discover_contacts','arguments':{'names':['B']}},'output':'found'}]}
         client=FakeClient([workflow]);backend=WorkplaceBackend();agent=WorkplaceEventAgent(client,backend)
         agent.submit_autonomous_task('Find','{}',task_id='auto',budget=4,allowed_people=['A']);agent.run_until_idle()
-        self.assertEqual(len(client.prompts),1);self.assertEqual(backend.actions,[])
+        self.assertEqual(len(client.prompts),3);self.assertEqual(backend.actions,[])
         self.assertIn('auto',agent.skill_runner.state['blocked'])
+        self.assertEqual(agent.runtime.frames['auto'].status,'blocked')
+
+    def test_unsupported_nested_type_rejected_before_action(self):
+        bad={'steps':[{'id':'ask','skill':'request_information','goal':'ask',
+             'inputs':{'recipient':'A','requirement':'feedback','expected_type':'list[imaginary]','question':'Question?'},'output':'answer'}]}
+        client=FakeClient([bad,initial()]);backend=WorkplaceBackend();agent=WorkplaceEventAgent(client,backend)
+        agent.submit_autonomous_task('Find contacts','{}',task_id='auto',budget=2)
+        self.assertEqual(backend.actions,[]);self.assertIn('unsupported data type',client.prompts[1]['validation_error'])
+        self.assertIn('list[TYPE]',client.prompts[0]['instruction'])
+
+    def test_native_failure_replans_without_losing_completed_output(self):
+        from runtime.unified import TaskRuntime,Action,ActionRegistry
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        registry=ActionRegistry();calls=[]
+        def fail():calls.append('fail');raise PermissionError('HTTP 401')
+        registry.register(Action('lookup',fail,{},'dict',execution_type='mutable_read'))
+        runtime=TaskRuntime(registry);client=FakeClient([]);prompts=[]
+        def replan(root,error):
+            prompts.append((error,runtime.retrieve_binding(root,root+':total').value))
+            return {'steps':[{'id':'alternative','skill':'calculate','goal':'finish','inputs':{'values':[4,5]},'output':'answer'}]}
+        runner=SkillExecutor(runtime,SkillPlanner(client),native_fn=lambda f,n,a,k:runtime.execute_action(f,n,a,idempotency_key=k),replan_fn=replan)
+        plan={'steps':[{'id':'first','skill':'calculate','goal':'sum','inputs':{'values':[1,2]},'output':'total'},
+                       {'id':'failed','skill':'native_action','goal':'lookup','inputs':{'name':'lookup','arguments':{}},'output':'data','depends_on':['first']}]}
+        runner.install('test',plan,'root');runner.state.setdefault('selection',{})['root']='model_generated';runner.state.setdefault('budgets',{})['root']={'remaining':2,'calls':0}
+        runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'completed');self.assertEqual(prompts[0][1],3)
+        self.assertEqual(calls,['fail']);self.assertEqual(runner.state['outcomes']['root'][0]['error_type'],'authentication_error')
+
+    def test_uncertain_external_side_effect_not_repeated_by_replan(self):
+        from runtime.unified import TaskRuntime,Action,ActionRegistry
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        registry=ActionRegistry();calls=[]
+        def mutation():calls.append('send');raise RuntimeError('connection lost after send')
+        registry.register(Action('mutate',mutation,{},'dict',execution_type='external_mutation'))
+        runtime=TaskRuntime(registry);step=lambda ident:{'id':ident,'skill':'native_action','goal':'send','inputs':{'name':'mutate','arguments':{}},'output':ident}
+        runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),native_fn=lambda f,n,a,k:runtime.execute_action(f,n,a,idempotency_key=k),replan_fn=lambda root,error:{'steps':[step('again')]})
+        runner.install('test',{'steps':[step('first')]},'root');runner.state.setdefault('selection',{})['root']='model_generated';runner.state.setdefault('budgets',{})['root']={'remaining':2,'calls':0}
+        runner.run_until_idle();self.assertEqual(calls,['send']);self.assertEqual(runtime.frames['root'].status,'blocked')
+        self.assertTrue(runner.state['outcomes']['root'][0]['uncertain_side_effect'])
+
+    def test_transient_read_retries_once_without_planner_call(self):
+        from runtime.unified import TaskRuntime,Action,ActionRegistry
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        calls=[]
+        def read():
+            calls.append(1)
+            if len(calls)==1:raise TimeoutError('temporary network failure')
+            return {'value':42}
+        registry=ActionRegistry();registry.register(Action('read',read,{},'dict',execution_type='mutable_read'))
+        runtime=TaskRuntime(registry);runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),native_fn=lambda f,n,a,k:runtime.execute_action(f,n,a,idempotency_key=k))
+        runner.install('read',{'steps':[{'id':'read','skill':'native_action','goal':'read','inputs':{'name':'read','arguments':{}},'output':'result'}]},'root')
+        runner.run_until_idle();self.assertEqual(calls,[1,1]);self.assertEqual(runtime.frames['root'].status,'completed')
+        self.assertEqual(runtime.retrieve_binding('root','root:result').value,{'value':42})
+
+    def test_replan_can_consume_resolved_partial_output(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'complete':False,'steps':[{'id':'first','skill':'calculate','goal':'first','inputs':{'values':[1]},'output':'first'}]},'root')
+        runtime.create_binding('root',{'id':'root:partial','name':'partial','data_type':'list'})
+        runtime.resolve_binding('root','root:partial',[{'value':2},{'value':3}],{'source':'partial collection'})
+        runner.extend('root',{'steps':[{'id':'sum','skill':'calculate','goal':'sum partial','inputs':{'values':{'$output':'partial'},'field':'value'},'output':'total'}]})
+        runner.run_until_idle();self.assertEqual(runtime.retrieve_binding('root','root:total').value,5)
+
+    def test_incomplete_plan_without_planner_becomes_blocked(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'complete':False,'steps':[{'id':'first','skill':'calculate','goal':'first','inputs':{'values':[1]},'output':'first'}]},'root')
+        runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'blocked')
+
+    def test_replan_rejects_archived_output_before_creating_frame(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        runner.install('sum',{'complete':False,'steps':[{'id':'first','skill':'calculate','goal':'first','inputs':{'values':[1]},'output':'first'}]},'root')
+        runtime.create_binding('root',{'id':'root:old','name':'old','data_type':'json'});runtime.store.archive_binding('root:old')
+        with self.assertRaisesRegex(ValueError,'output binding already exists'):
+            runner.extend('root',{'steps':[{'id':'new','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'old'}]})
+        self.assertNotIn('root:new',runtime.frames)

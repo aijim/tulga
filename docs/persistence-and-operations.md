@@ -1,5 +1,7 @@
 # Persistence and operations
 
+An optional, isolated Temporal experiment is described in [FRAMEWORK_MIGRATION_ASSESSMENT.md](../FRAMEWORK_MIGRATION_ASSESSMENT.md). It is not the workplace execution backend; its workflow history contains prototype snapshots and requires appropriate access controls.
+
 ## Setup and a deterministic example
 
 Create a Python 3.12 environment and install the core dependencies:

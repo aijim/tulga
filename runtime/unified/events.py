@@ -76,7 +76,7 @@ class EventManager:
             progressed=False
             for root,planner in self.planners.items():
                 agent=HybridAgent(self.runtime,planner,root)
-                if self.runtime.frames[root].status in ('completed','cancelled'):continue
+                if self.runtime.frames[root].status in ('completed','cancelled','blocked'):continue
                 agent.schedule();state=agent.state
                 if state['plan'] and agent.complete_root_if_ready():progressed=True;continue
                 for fid in list(state['task_frames'].values()):

@@ -1,0 +1,29 @@
+# Autonomous execution baseline and framework assessment
+
+The frozen autonomous baseline is Git commit `03da562c40bee316ad24f5d0d590398dd104ea1b`. The sanitized [manifest](benchmarks/manifests/autonomous_baseline.json) records the benchmark versions, task IDs, model settings, budgets, scores, usage and available artifact/source hashes. Sensitive operational traces remain outside Git. The initial autonomous HR failure, successful pilot, four-condition comparison and interviewer run remain distinct in [the evaluation](WORKPLACE_AUTONOMOUS_EVALUATION.md). The baseline had 200 passing tests. A hash records identity, not that an ignored artifact will remain available indefinitely.
+
+## Interviewer completion
+
+The instruction says to obtain a list, chat with interviewers one by one, identify an agreeing interviewer and write that name to a local file. The agent stopped at the first agreement. The evaluator also checks that all four people were contacted and awarded 4/6. “One by one” does not explicitly say that every person must be contacted; stopping on success is a plausible reading, while the evaluator applies the stronger requirement. Preserve the score and ambiguity rather than tailoring the agent to the hidden check.
+
+The existing collection skill waits for all responses or its deadline and represents missing replies; incremental `request_information` can implement sequential first-success behavior. It does not expose general minimum-success or ranked-best policies. Those require an explicit definition of success or ranking, not just a nonempty response. No evaluator-specific completion policy has been added without a demonstrated general contract requirement.
+
+## SDK migration
+
+The existing model-client interface now uses the [official OpenAI Python SDK](https://developers.openai.com/api/reference/python) for Responses and Chat Completions. Configuration, base URL, reasoning effort, text/image inputs, usage and latency remain at the interface. SDK automatic retries are disabled; exceptions can nevertheless differ from the former HTTP client. No native structured-output mode was introduced. Mock HTTP transport tests cover request shapes and unauthenticated compatible endpoints.
+
+An official HR infrastructure regression used the configured skill workflow, the same Sol medium settings and 18-call limit, and the same skill and workplace implementation as the frozen configured comparison. It scored 5/5 with four agent calls, 871 input and 318 output tokens, against 5/5, four calls, 863 input and 335 output tokens previously. The independent check found three replies and the exact delivered review. NPC responses are generated independently and differ, so this checks compatibility rather than exact deterministic equivalence. Results and sanitized traces are under ignored `results/workplace_sdk_hr_v1/`. Simulator and evaluator costs are excluded.
+
+## Execution ownership
+
+`TaskRuntime` owns frames, bindings and persisted task state; `HybridAgent` plans and advances frame-level work; `EventManager` handles event delivery and scheduling. `SkillExecutor` owns execution of validated skill plans on that same runtime, including asynchronous continuations. `WorkplaceEventAgent` bridges workplace actions, subscriptions and observations into it. The sequential `CompositeExecution` is not on that workplace path, but is used by the τ² adapters for delegated external action continuations. Removing it now would break those integrations. Consolidation should follow demonstrated parity for delegated actions, error handling, snapshot restoration and both adapters; adding a second scheduler or wiring the primitive into workplace execution merely to use it would not achieve that.
+
+## Isolated Temporal prototype
+
+The optional [Temporal SDK](https://github.com/temporalio/sdk-python) prototype is under `experiments/temporal_prototype/`, with dependencies in `requirements-temporal.txt`. Temporal owns a durable workflow, child waits, signals and timers; activities restore and operate existing TULGA task and skill state. It uses a simulated messenger and scripted interpretation, not the official workplace services or an actual model. The tests exercise worker shutdown and restart, a signal sent while workers are down, out-of-order replies, duplicate handling, timeouts and a failed activity with automatic retries disabled. A test also terminates one worker OS process and starts a second. These tests do not establish workplace behavioral parity or exactly-once delivery.
+
+There remains a crash window between a side effect and recording its completion. Production use needs service idempotency or reconciliation, secure history/snapshot storage, authorization, operational deployment and a migration of real broker integration. Workflow history currently contains prototype snapshots. Test workers disable sticky caching to simplify worker replacement; that is a test choice, not a production configuration recommendation. The downloaded test server warned that it does not advertise the newer activity-failure heartbeat capability. Do not replace the existing runtime based on this prototype alone.
+
+## Failure recovery evidence
+
+Existing deterministic coverage exercises invalid decisions, skill parameters, missing information, timeouts, action errors, event correlation, snapshots and bounded replanning. The live HR scenario demonstrates independent waiting and process restoration; it does not by itself demonstrate recovery from an unexpected native action failure or exactly-once external actions. The Temporal failure test verifies that a simulated uncertain start failure is not automatically repeated. Ambiguous replies and failed side effects still need live, safely controlled end-to-end recovery evidence before stronger reliability claims.

@@ -2,9 +2,9 @@
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime,timedelta,timezone
-import json,uuid
+import json,uuid,hashlib
 from pydantic import BaseModel,ConfigDict,Field
-from agent.validator import validate_value
+from agent.validator import validate_value,validate_type
 from runtime.unified.events import EventManager
 from runtime.unified.redaction import redact
 from workflows.meeting_feedback import report
@@ -38,7 +38,7 @@ class SkillPlanner:
     def __init__(self,client):self.client=client;self.traces=[]
     def plan(self,instruction,context=None,native_actions=None,validation_error=None):
         contracts=[{**s.__dict__,'preconditions':'Inputs must satisfy the declared types and authorized capability contracts.','asynchronous':s.name in ('request_information','collect_information')} for s in SKILLS.values()]
-        prompt={'instruction':'Compose registered skills and synchronous native actions. Return JSON matching schema. Inputs may refer to prior step outputs as {"$output":"name"}; use explicit dependencies. For native_action use name and arguments; never put credentials in arguments. Discovery must precede messaging. Omit collection deadline to use the runtime default. Use calculate for numerical totals and integer minor units for money. Set complete=false only if a further plan fragment requires information not yet available. Do not invent observations, runtime IDs or message IDs.','user_task':instruction,'skills':contracts,'native_actions':native_actions or [],'context':context or {},'validation_error':validation_error,'schema':SkillPlan.model_json_schema()}
+        prompt={'instruction':'Compose registered skills and synchronous native actions. Return JSON matching schema. expected_type must be one of str, int, number, bool, dict, list, json, entityref, or list[TYPE]; put semantic field requirements in requirement, not in the type. Inputs may refer to prior step outputs as {"$output":"name"}; use explicit dependencies. For native_action use name and arguments; never put credentials in arguments. Discovery must precede messaging. Omit collection deadline to use the runtime default. Use calculate for numerical totals and integer minor units for money. Set complete=false only if a further plan fragment requires information not yet available. Do not invent observations, runtime IDs or message IDs.','user_task':instruction,'skills':contracts,'native_actions':native_actions or [],'context':context or {},'validation_error':validation_error,'schema':SkillPlan.model_json_schema()}
         try:reply=self.client.complete(json.dumps(prompt,ensure_ascii=False))
         except Exception as exc:
             self.traces.append({'purpose':'skill_plan','prompt':redact(prompt),'error':redact(f'{type(exc).__name__}: {exc}')});raise
@@ -94,7 +94,7 @@ class SkillExecutor:
         try:return self.install(instruction,plan,task_id)
         except Exception as exc:
             self.state['errors'].append({'phase':'plan_validation','plan':plan.model_dump(mode='json'),'error':f'{type(exc).__name__}: {exc}'});raise
-    def validate_plan(self,plan):
+    def validate_plan(self,plan,root=None):
         plan=SkillPlan.model_validate(plan) if isinstance(plan,dict) else plan
         ids=[s.id for s in plan.steps];outputs=[s.output for s in plan.steps]
         if len(set(ids))!=len(ids) or len(set(outputs))!=len(outputs):raise ValueError('duplicate step or output')
@@ -116,13 +116,16 @@ class SkillExecutor:
             ancestors[s.id]=inherited
             for ref in self._references(s.inputs):
                     producer=next((x for x in plan.steps if x.output==ref),None)
-                    if producer is None or producer.id not in inherited:raise ValueError('output producer must be a dependency')
+                    if producer is None:
+                        try:b=self.r.retrieve_binding(root,root+':'+ref) if root else None
+                        except (KeyError,PermissionError):b=None
+                        if b is None or b.resolution!='resolved' or b.validity!='valid':raise ValueError('output reference must name a prior producer or resolved partial output')
+                    elif producer.id not in inherited:raise ValueError('output producer must be a dependency')
             for key,value in s.inputs.items():
                 if not list(self._references(value)):validate_value(SKILLS[s.skill].inputs.get(key,{'deadline':'str','constraints':'list','field':'str','weight_field':'str','unit':'str'}.get(key,'json')),value)
             expected=s.inputs.get('expected_type')
             if isinstance(expected,str):
-                kind=expected.lower();sample=[] if kind.startswith('list[') else '' if kind.startswith('entityref[') else {'str':'','string':'','int':0,'integer':0,'float':0,'number':0,'bool':False,'boolean':False,'dict':{},'object':{},'list':[],'entityref':'','json':None,'any':None}.get(kind)
-                validate_value(expected,sample)
+                validate_type(expected)
             recipients=s.inputs.get('recipients')
             if isinstance(recipients,list) and not list(self._references(recipients)) and (not recipients or len(recipients)>50 or any(not isinstance(n,str) or not n for n in recipients) or len(set(recipients))!=len(recipients)):raise ValueError('invalid recipients')
             done.add(s.id)
@@ -134,9 +137,19 @@ class SkillExecutor:
     def extend(self,root,fragment):
         if root not in self.state['plans'] or self.r.frames[root].status!='active':raise ValueError('active skill plan required')
         fragment=SkillPlan.model_validate(fragment) if isinstance(fragment,dict) else fragment
+        for step in fragment.steps:
+            if self.r.store.contains(root+':'+step.output):raise ValueError('output binding already exists or is archived; choose a new output name')
+        for outcome in self.state.get('outcomes',{}).get(root,[]):
+            for step in fragment.steps:
+                if outcome.get('uncertain_side_effect') and step.skill==outcome.get('failed_action') and step.skill in ('notify','request_information','collect_information'):
+                    raise ValueError('uncertain communication requires reconciliation; do not repeat it')
+                if step.skill=='native_action' and step.inputs.get('name')==outcome.get('failed_action'):
+                    signature=hashlib.sha256(json.dumps(step.inputs.get('arguments'),sort_keys=True,default=str).encode()).hexdigest()
+                    if outcome.get('uncertain_side_effect') or signature==outcome.get('argument_hash'):
+                        raise ValueError('failed external action requires a changed authorized procedure or reconciliation; do not repeat it')
         if any(root+':'+s.id in self.r.frames for s in fragment.steps):raise ValueError('new plan step IDs must not reuse existing frames')
         prior=self.state['plans'][root];combined={'steps':prior['steps']+[s.model_dump(mode='json') for s in fragment.steps],'complete':fragment.complete}
-        validated=self.validate_plan(combined);self.state['plans'][root]=validated.model_dump(mode='json')
+        validated=self.validate_plan(combined,root=root);self.state['plans'][root]=validated.model_dump(mode='json')
     @staticmethod
     def _references(value):
         if isinstance(value,dict):
@@ -214,10 +227,11 @@ class SkillExecutor:
                     fid=root+':'+step['id'];bid=root+':'+step['output']
                     if fid not in self.r.frames:
                         if any(root+':'+x not in self.r.frames or self.r.frames[root+':'+x].status!='completed' for x in step['depends_on']):continue
-                        args=self._resolve_inputs(root,step);self.r.create_subtask(root,step['goal'],outputs=[bid],task_id=fid);self.r.create_binding(fid,{'id':bid,'name':step['output'],'data_type':SKILLS[step['skill']].output_type,'visibility':'descendants'});self.state['steps'][fid]={'phase':'new','args':args,'source_bindings':[root+':'+v for v in self._references(step['inputs'])]}
+                        self.r.create_subtask(root,step['goal'],outputs=[bid],task_id=fid);self.r.create_binding(fid,{'id':bid,'name':step['output'],'data_type':SKILLS[step['skill']].output_type,'visibility':'descendants'});self.state['steps'][fid]={'phase':'new','args':None,'source_bindings':[root+':'+v for v in self._references(step['inputs'])]}
                     f=self.r.frames[fid];st=self.state['steps'][fid];args=st['args']
                     if f.status in ('completed','cancelled') or st['phase']=='failed':continue
                     try:
+                        if args is None:args=self._resolve_inputs(root,step);st['args']=args
                         if step['skill']=='request_information':
                             if st.get('timer') and self.events.state['timers'][st['timer']]['fired']:
                                 self.r.cancel_task(fid,'information deadline reached');st['phase']='failed';self.state['errors'].append({'frame':fid,'error':'information deadline reached'});progress=True
@@ -288,18 +302,35 @@ class SkillExecutor:
                                 value=report(args['path'],rows)
                             self.r.resolve_binding(fid,bid,value,{'skill':step['skill'],'source_bindings':deepcopy(st.get('source_bindings',[]))});self.r.complete_task(fid);progress=True
                     except Exception as exc:
-                        self.state['errors'].append({'frame':fid,'error':redact(f'{type(exc).__name__}: {exc}')});st['phase']='failed'
+                        error=redact(f'{type(exc).__name__}: {exc}')
+                        action_definition=self.r.registry.actions.get((args or {}).get('name')) if step['skill']=='native_action' else None
+                        if isinstance(exc,(TimeoutError,ConnectionError)) and action_definition and action_definition.execution_type in ('immutable_read','mutable_read','pure_computation') and st.get('safe_retries',0)<1:
+                            st['safe_retries']=st.get('safe_retries',0)+1;self.state['errors'].append({'frame':fid,'phase':'safe_retry','error':error});progress=True;steps+=1;continue
+                        self.state['errors'].append({'frame':fid,'error':error});st['phase']='failed'
+                        partial=[]
                         if step['skill']=='collect_information':
                             for child in st.get('children',[]):
+                                if self.r.frames[child['frame']].status=='completed':partial.append({'name':child['name'],'value':self.r.retrieve_binding(fid,child['binding']).value})
                                 if self.r.frames[child['frame']].status not in ('completed','cancelled'):self.r.cancel_task(child['frame'],'collection failed')
+                            if partial:
+                                partial_id=bid+':partial';self.r.create_binding(fid,{'id':partial_id,'name':step['output']+' partial results','data_type':'list','visibility':'descendants'});self.r.resolve_binding(fid,partial_id,partial,{'skill':'collect_information','partial':True});self.r.export_binding(fid,partial_id,root)
+                        action=(args or step['inputs']).get('name') if step['skill']=='native_action' else step['skill']
+                        definition=self.r.registry.actions.get(action);classification=definition.execution_type if definition else 'unknown'
+                        uncertain=step['skill'] in ('notify','request_information','collect_information') or (step['skill']=='native_action' and classification not in ('pure_computation','immutable_read','mutable_read'))
+                        if 'HTTP 401' in error:category='authentication_error';uncertain=False
+                        elif 'clarification limit' in error:category='clarification_exhausted';uncertain=False
+                        elif isinstance(exc,(ValueError,TypeError)):category='invalid_or_missing_information'
+                        else:category='external_failure' if step['skill'] in ('native_action','notify','request_information') else 'execution_failure'
+                        outcome={'status':'recovery_required','frame':fid,'failed_action':action,'error_type':category,'error_details':error,'retryable':False,'uncertain_side_effect':uncertain,'partial_outputs':[bid+':partial'] if partial else [],'completed_outputs':[root+':'+s['output'] for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed'],'available_capabilities':sorted([a.name for a in self.r.registry.actions.values() if not a.reply_event_type])}
+                        if step['skill']=='native_action':outcome['argument_hash']=hashlib.sha256(json.dumps((args or step['inputs']).get('arguments'),sort_keys=True,default=str).encode()).hexdigest()
+                        self.state.setdefault('outcomes',{}).setdefault(root,[]).append(outcome)
                         if self.r.frames[fid].status not in ('completed','cancelled'):self.r.cancel_task(fid,'skill failed')
                     steps+=1
                     if steps>=max_steps:break
                 failed=[s for s in plan['steps'] if self.state['steps'].get(root+':'+s['id'],{}).get('phase')=='failed']
                 running=[s for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status in ('active','waiting')]
                 if failed and not running and root not in self.state.setdefault('blocked',{}):
-                    safe=all(s['skill'] in ('calculate','interpret_information') for s in failed)
-                    if self.replan_fn and self.state.get('selection',{}).get(root)=='model_generated' and safe:
+                    if self.replan_fn and self.state.get('selection',{}).get(root)=='model_generated':
                         previous=deepcopy(plan);completed=[s for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed']
                         self.state.setdefault('plan_history',{}).setdefault(root,[]).append(previous);self.state['plans'][root]={'steps':completed,'complete':False}
                         error=self.state['errors'][-1]['error']
@@ -308,8 +339,8 @@ class SkillExecutor:
                                 self._consume_inference(root);fragment=self.replan_fn(root,error);self.extend(root,fragment);progress=True;break
                             except Exception as exc:
                                 error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'replan','error':error})
-                        else:self.state['blocked'][root]={'reason':'replanning failed','error':error}
-                    else:self.state['blocked'][root]={'reason':'skill failure requires inspection','error':self.state['errors'][-1]['error']}
+                        else:self.state['blocked'][root]={'reason':'replanning failed','error':error};self.r.block_task(root,'replanning failed')
+                    else:self.state['blocked'][root]={'reason':'skill failure requires inspection','error':self.state['errors'][-1]['error']};self.r.block_task(root,'skill failure requires inspection')
                 elif not failed and all(root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed' for s in plan['steps']):
                     if plan.get('complete',True):
                         outputs=[root+':'+plan['steps'][-1]['output']];self.r.complete_task(root,outputs);progress=True
@@ -320,6 +351,8 @@ class SkillExecutor:
                                 self._consume_inference(root);fragment=self.replan_fn(root,error);self.extend(root,fragment);progress=True;break
                             except Exception as exc:
                                 error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'replan','error':error})
-                        else:self.state['blocked'][root]={'reason':'replanning failed','error':error}
+                        else:self.state['blocked'][root]={'reason':'replanning failed','error':error};self.r.block_task(root,'replanning failed')
+                    elif not self.replan_fn:
+                        self.state.setdefault('blocked',{})[root]={'reason':'plan requires an extension but no planner is available'};self.r.block_task(root,'plan requires an extension but no planner is available')
             if not progress:break
         return {'steps':steps,'errors':deepcopy(self.state['errors'])}

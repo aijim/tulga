@@ -17,6 +17,7 @@ if req['op']=='download_file':
  root=pathlib.Path('/workspace').resolve(); path=pathlib.Path(req['path']).resolve()
  if not path.is_relative_to(root):raise ValueError('path outside workspace')
  response=requests.get(req['url'],headers=json.loads(req['headers']),timeout=20,allow_redirects=False,stream=True)
+ if response.status_code==401:raise PermissionError('download failed with HTTP 401: authorization for this file service is required; verify its own session or choose another authorized source')
  if not 200 <= response.status_code < 300:raise ValueError('download failed with HTTP '+str(response.status_code))
  data=bytearray()
  for chunk in response.iter_content(65536):

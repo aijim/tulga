@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "03da562c40bee316ad24f5d0d590398dd104ea1b",
+  "benchmark_commit": "98b68ef82a47690c316f42fddb05baafaab56851",
+  "benchmark_images": {
+    "hr-collect-feedbacks": "sha256:feea1e450586282b55fcd96b44eb94b75fab506476d044e242cc2e7124e34a25",
+    "hr-pick-interviewer-2": "sha256:7b350c0a59a42f52122f8aeac8ae7d5b1f2500b884f50370f5762f280fdf08f0"
+  },
+  "npc_model": "gpt-4.1-mini",
+  "caveats": [
+    "Single-run comparisons; configured plan and host setup differ.",
+    "Raw traces and operational snapshots remain local and may contain sensitive data.",
+    "Hashes identify local artifacts, not semantic correctness."
+  ],
+  "runs": [
+    {
+      "condition": "history",
+      "task": "hr-collect-feedbacks",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "budget": 18,
+      "official_score": {
+        "total": 5,
+        "result": 5
+      },
+      "agent_calls": 7,
+      "input_tokens": 12787,
+      "output_tokens": 440,
+      "reported_reasoning_tokens": 0,
+      "missing_usage_records": 0,
+      "host_setup_calls": 1,
+      "elapsed_seconds": 32.92,
+      "source_manifest_hash": "sha256:9930460ff3da6704dd1bcd8f6a0668c66fd9988cf8cad38e6d50a6eb65b1f171",
+      "evidence_hashes": {
+        "evaluation.json": "sha256:bd29abee1d9039c3ae67a5ee50a14f123a93461444b620647808e18c14843c8f",
+        "trace.json": "sha256:50dd860f8d190135d2688662502b099528fbdb9c57e3ee7b23a43e5f7826666b"
+      }
+    },
+    {
+      "condition": "reactive",
+      "task": "hr-collect-feedbacks",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "budget": 18,
+      "official_score": {
+        "total": 5,
+        "result": 5
+      },
+      "agent_calls": 16,
+      "input_tokens": 56747,
+      "output_tokens": 2405,
+      "reported_reasoning_tokens": 0,
+      "missing_usage_records": 0,
+      "host_setup_calls": 1,
+      "elapsed_seconds": 71.38,
+      "source_manifest_hash": "sha256:9930460ff3da6704dd1bcd8f6a0668c66fd9988cf8cad38e6d50a6eb65b1f171",
+      "evidence_hashes": {
+        "evaluation.json": "sha256:bd29abee1d9039c3ae67a5ee50a14f123a93461444b620647808e18c14843c8f",
+        "start.json": "sha256:9bb0ec14dd7751cbc2f6e038ec5a090f8730d3436b4fdeb1d0fe106aa9e775f2",
+        "resume.json": "sha256:5c9db03878c4b442d8d54bc170c73971799926a9197aeb781a98ff900b63ec0e"
+      }
+    },
+    {
+      "condition": "configured",
+      "task": "hr-collect-feedbacks",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "budget": 18,
+      "official_score": {
+        "total": 5,
+        "result": 5
+      },
+      "agent_calls": 4,
+      "input_tokens": 863,
+      "output_tokens": 335,
+      "reported_reasoning_tokens": 0,
+      "missing_usage_records": 0,
+      "host_setup_calls": 6,
+      "elapsed_seconds": 19.98,
+      "source_manifest_hash": "sha256:9930460ff3da6704dd1bcd8f6a0668c66fd9988cf8cad38e6d50a6eb65b1f171",
+      "evidence_hashes": {
+        "evaluation.json": "sha256:bd29abee1d9039c3ae67a5ee50a14f123a93461444b620647808e18c14843c8f",
+        "start.json": "sha256:9508398193ed23c36de4de8e05d36ce2453e87045136b0700bd4b93fafc90fe0",
+        "resume.json": "sha256:6035ca672cd11a5d165da2b4f9866cf622ff00c774cadc80b4caa0ebf994ea5c"
+      }
+    },
+    {
+      "condition": "skill",
+      "task": "hr-collect-feedbacks",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "budget": 18,
+      "official_score": {
+        "total": 5,
+        "result": 5
+      },
+      "agent_calls": 6,
+      "input_tokens": 5540,
+      "output_tokens": 1139,
+      "reported_reasoning_tokens": 85,
+      "missing_usage_records": 0,
+      "host_setup_calls": 1,
+      "elapsed_seconds": 33.76,
+      "source_manifest_hash": "sha256:9930460ff3da6704dd1bcd8f6a0668c66fd9988cf8cad38e6d50a6eb65b1f171",
+      "evidence_hashes": {
+        "evaluation.json": "sha256:bd29abee1d9039c3ae67a5ee50a14f123a93461444b620647808e18c14843c8f",
+        "start.json": "sha256:6cb8ea3c74dd4cd5f4f27b683d7a2446662d331545ac4e66ac0bf6742d7f0df3",
+        "resume.json": "sha256:45170dbe60eab2c7b9259012259ed7bbb396a72d4a0110a0fe7ab17059e110f3"
+      }
+    },
+    {
+      "condition": "pilot_v1",
+      "task": "hr-collect-feedbacks",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "budget": 18,
+      "official_score": {
+        "total": 5,
+        "result": 3
+      },
+      "agent_calls": 6,
+      "input_tokens": 2691,
+      "output_tokens": 1243,
+      "reported_reasoning_tokens": 147,
+      "missing_usage_records": 0,
+      "host_setup_calls": 1,
+      "elapsed_seconds": 43.63,
+      "source_manifest_hash": "sha256:6d43c6c8a33d2a32ef1cfdc8763465bc6cd926abb6f464b75ae0d2804c23b85d",
+      "evidence_hashes": {
+        "evaluation.json": "sha256:0b30339d667fa204401cd63319157ccb8b957d01e51e3277c66a0285f7d30fbc",
+        "start.json": "sha256:a5ff5ef560b90f7d10a401f01b8ab0061dfcf773ae041da4b86485a7033d10ce",
+        "resume.json": "sha256:7fedf49e7401341ae08806d9a258d7fc9388455e18c1c50c221e1bffc35affc2"
+      }
+    },
+    {
+      "condition": "pilot_v2",
+      "task": "hr-collect-feedbacks",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "budget": 18,
+      "official_score": {
+        "total": 5,
+        "result": 5
+      },
+      "agent_calls": 6,
+      "input_tokens": 5379,
+      "output_tokens": 1139,
+      "reported_reasoning_tokens": 141,
+      "missing_usage_records": 0,
+      "host_setup_calls": 1,
+      "elapsed_seconds": 35.81,
+      "source_manifest_hash": "sha256:289073be018daa74fe72de439869ae1fe22a19151d5ec3c4f8aa8d753cb17218",
+      "evidence_hashes": {
+        "evaluation.json": "sha256:bd29abee1d9039c3ae67a5ee50a14f123a93461444b620647808e18c14843c8f",
+        "start.json": "sha256:9960eab59868e1d46d996b2a93062af617c7143ec6edbc0137db872137a2bc32",
+        "resume.json": "sha256:848ecfeca8c62c60f1e418040aa08ae7a76a102c5b81f6ebd0b9c01700f647c3",
+        "independent_check.json": "sha256:d893bcec4d2b18a70b12dc541a83ff8d8da57acbe8fb0c8d97ecb8b76102d8b2"
+      }
+    },
+    {
+      "condition": "interviewer",
+      "task": "hr-pick-interviewer-2",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "budget": 18,
+      "official_score": {
+        "total": 6,
+        "result": 4
+      },
+      "agent_calls": 10,
+      "input_tokens": 11910,
+      "output_tokens": 1445,
+      "reported_reasoning_tokens": 112,
+      "missing_usage_records": 0,
+      "host_setup_calls": 1,
+      "elapsed_seconds": 58.88,
+      "source_manifest_hash": "sha256:dfc9a998a9f0136afbd277d47f612be4d40717589061e198bd1b208ed7e48ec3",
+      "evidence_hashes": {
+        "evaluation.json": "sha256:bd95210700460724de3cc73d2472b60791d1780203ec3d6a555b52d08b9427e0",
+        "start.json": "sha256:a155577e37c4841520a4d54fcde581c8a84beff789fee89aedeb49778becbc70",
+        "resume.json": "sha256:db51658f5cb28cfd260142860f7ae8ae1da1c1bbc62dc2fa1ad9aac7dc0599b1",
+        "independent_check.json": "sha256:2a727e98582b090a161f88a50db40eaa9c3745843b19a8aa7543aec755d6ce62",
+        "observed_result.txt": "sha256:8a3f177b1641b08b6d8e8ab48c4130f8c25a1779c8340a16a20a0f8b2df3ea29"
+      }
+    }
+  ]
+}
