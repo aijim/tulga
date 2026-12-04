@@ -94,11 +94,16 @@ class SkillExecutor:
         try:return self.install(instruction,plan,task_id)
         except Exception as exc:
             self.state['errors'].append({'phase':'plan_validation','plan':plan.model_dump(mode='json'),'error':f'{type(exc).__name__}: {exc}'});raise
-    def validate_plan(self,plan,root=None):
+    def validate_plan(self,plan,root=None,archived=None):
         plan=SkillPlan.model_validate(plan) if isinstance(plan,dict) else plan
         ids=[s.id for s in plan.steps];outputs=[s.output for s in plan.steps]
         if len(set(ids))!=len(ids) or len(set(outputs))!=len(outputs):raise ValueError('duplicate step or output')
-        done=set();ancestors={}
+        archived=archived or [];done=set();ancestors={}
+        for old in archived:
+            inherited=set(old.get('depends_on',[]))
+            for dep in old.get('depends_on',[]):inherited.update(ancestors.get(dep,set()))
+            ancestors[old['id']]=inherited;done.add(old['id'])
+        if set(ids)&done:raise ValueError('step ID already exists in completed history')
         for s in plan.steps:
             if s.skill not in SKILLS or not set(s.depends_on)<=done:raise ValueError('unknown skill or non-topological dependency')
             required=set(SKILLS[s.skill].inputs);optional={'deadline','constraints'} if s.skill=='request_information' else {'field','weight_field','unit'} if s.skill=='calculate' else set()
@@ -116,7 +121,9 @@ class SkillExecutor:
             ancestors[s.id]=inherited
             for ref in self._references(s.inputs):
                     producer=next((x for x in plan.steps if x.output==ref),None)
+                    prior_producer=next((x for x in archived if x['output']==ref),None)
                     if producer is None:
+                        if prior_producer and prior_producer['id'] not in inherited:raise ValueError('output producer must be a dependency')
                         try:b=self.r.retrieve_binding(root,root+':'+ref) if root else None
                         except (KeyError,PermissionError):b=None
                         if b is None or b.resolution!='resolved' or b.validity!='valid':raise ValueError('output reference must name a prior producer or resolved partial output')
@@ -134,7 +141,7 @@ class SkillExecutor:
         plan=self.validate_plan(plan)
         if completion_contract is not None and (not isinstance(completion_contract,dict) or set(completion_contract)-{'outputs','checks'} or not isinstance(completion_contract.get('outputs',[]),list) or not isinstance(completion_contract.get('checks',[]),list)):raise ValueError('invalid completion contract')
         root=self.r.create_task(instruction,constraints=constraints,task_id=task_id or 'skill_'+uuid.uuid4().hex)
-        self.state['plans'][root]=plan.model_dump(mode='json');self.state.setdefault('completion_contracts',{})[root]=deepcopy(completion_contract);return root
+        self.state['plans'][root]=plan.model_dump(mode='json');self.state.setdefault('completion_contracts',{})[root]=deepcopy(completion_contract);self.state.setdefault('plan_metrics',{})[root]={'max_active_steps':len(plan.steps),'fragments':1};return root
     def extend(self,root,fragment):
         if root not in self.state['plans'] or self.r.frames[root].status!='active':raise ValueError('active skill plan required')
         fragment=SkillPlan.model_validate(fragment) if isinstance(fragment,dict) else fragment
@@ -149,8 +156,14 @@ class SkillExecutor:
                     if outcome.get('uncertain_side_effect') or signature==outcome.get('argument_hash'):
                         raise ValueError('failed external action requires a changed authorized procedure or reconciliation; do not repeat it')
         if any(root+':'+s.id in self.r.frames for s in fragment.steps):raise ValueError('new plan step IDs must not reuse existing frames')
-        prior=self.state['plans'][root];combined={'steps':prior['steps']+[s.model_dump(mode='json') for s in fragment.steps],'complete':fragment.complete}
-        validated=self.validate_plan(combined,root=root);self.state['plans'][root]=validated.model_dump(mode='json')
+        prior=self.state['plans'][root]
+        completed=[s for s in prior['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed']
+        active=[s for s in prior['steps'] if s not in completed]
+        history=self.state.setdefault('archived_steps',{}).get(root,[])+deepcopy(completed)
+        combined={'steps':active+[s.model_dump(mode='json') for s in fragment.steps],'complete':fragment.complete}
+        validated=self.validate_plan(combined,root=root,archived=history)
+        self.state.setdefault('archived_steps',{})[root]=history;self.state['plans'][root]=validated.model_dump(mode='json')
+        metrics=self.state.setdefault('plan_metrics',{}).setdefault(root,{'max_active_steps':0,'fragments':0});metrics['max_active_steps']=max(metrics['max_active_steps'],len(validated.steps));metrics['fragments']+=1
     @staticmethod
     def _references(value):
         if isinstance(value,dict):
@@ -216,15 +229,23 @@ class SkillExecutor:
             if proposal.get('status')=='clarify':state['phase']='new';state['question']=proposal.get('question') or question;return
             value=proposal.get('value');validate_value(expected,value)
             self.r.resolve_binding(fid,output,value,{'observation_id':obs['id']});self.r.complete_task(fid);state['phase']='completed'
-    def run_until_idle(self,now=None,max_steps=100):
+    def run_until_idle(self,now=None,max_steps=100,deadline_at=None):
+        if deadline_at is not None:
+            deadline=datetime.fromisoformat(deadline_at.replace('Z','+00:00'))
+            if deadline.tzinfo is None:raise ValueError('deadline must include timezone')
+        def expired():return deadline_at is not None and datetime.now(timezone.utc)>=deadline
+        def result(steps):return {'steps':steps,'errors':deepcopy(self.state['errors']),'completion_assessments':deepcopy(self.state.get('completion_assessments',{})),'deadline_reached':expired()}
+        if expired():return result(0)
         if now:self.events.fire_due(now)
         self.events.process_pending();steps=0
         while steps<max_steps:
             if now:self.events.fire_due(now)
             progress=False
             for root,plan in self.state['plans'].items():
+                if expired():return result(steps)
                 if self.r.frames[root].status!='active':continue
                 for step in plan['steps']:
+                    if expired():return result(steps)
                     fid=root+':'+step['id'];bid=root+':'+step['output']
                     if fid not in self.r.frames:
                         if any(root+':'+x not in self.r.frames or self.r.frames[root+':'+x].status!='completed' for x in step['depends_on']):continue
@@ -251,6 +272,7 @@ class SkillExecutor:
                                     child=fid+':'+str(i);out=child+':value';self.r.create_subtask(fid,'Collect '+args['requirement'],outputs=[out],task_id=child);self.r.create_binding(child,{'id':out,'name':'response','data_type':args['expected_type']});self.state['steps'][child]={'phase':'new'};st['children'].append({'frame':child,'binding':out,'name':name})
                                 st['timer']=fid+':deadline';self.events.add_timer(st['timer'],fid,args['deadline']);progress=True
                             for child in st['children']:
+                                if expired():return result(steps)
                                 cf=self.r.frames[child['frame']]
                                 if cf.status=='active' and self.state['steps'][child['frame']]['phase']!='failed':self._request(child['frame'],child['name'],self.state['steps'][child['frame']].get('question',args['question']),args['requirement'],args['expected_type'],child['binding']);progress=True
                             if any(self.state['steps'][c['frame']]['phase']=='failed' for c in st['children']):raise ValueError('collection child failed')
@@ -330,6 +352,7 @@ class SkillExecutor:
                     steps+=1
                     if steps>=max_steps:break
                 failed=[s for s in plan['steps'] if self.state['steps'].get(root+':'+s['id'],{}).get('phase')=='failed']
+                if expired():return result(steps)
                 running=[s for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status in ('active','waiting')]
                 if failed and not running and root not in self.state.setdefault('blocked',{}):
                     outcomes=self.state.get('outcomes',{}).get(root,[])
@@ -341,6 +364,7 @@ class SkillExecutor:
                         self.state.setdefault('plan_history',{}).setdefault(root,[]).append(previous);self.state['plans'][root]={'steps':completed,'complete':False}
                         error=self.state['errors'][-1]['error']
                         for _ in range(2):
+                            if expired():return result(steps)
                             try:
                                 self._consume_inference(root);fragment=self.replan_fn(root,error);self.extend(root,fragment);progress=True;break
                             except Exception as exc:
@@ -365,6 +389,7 @@ class SkillExecutor:
                             self.state['errors'].append({'frame':root,'phase':'completion_contract','error':error})
                             if self.replan_fn and self.state.get('selection',{}).get(root)=='model_generated':
                                 for _ in range(2):
+                                    if expired():return result(steps)
                                     try:self._consume_inference(root);fragment=self.replan_fn(root,'Completion requirement not satisfied: '+error);self.extend(root,fragment);progress=True;break
                                     except Exception as exc:error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'completion_replan','error':error})
                                 else:self.state.setdefault('blocked',{})[root]={'reason':'completion requirements unmet','error':error};self.r.block_task(root,'completion requirements unmet')
@@ -374,6 +399,7 @@ class SkillExecutor:
                     elif self.replan_fn and root not in self.state.setdefault('blocked',{}):
                         error=None
                         for _ in range(2):
+                            if expired():return result(steps)
                             try:
                                 self._consume_inference(root);fragment=self.replan_fn(root,error);self.extend(root,fragment);progress=True;break
                             except Exception as exc:
@@ -382,4 +408,4 @@ class SkillExecutor:
                     elif not self.replan_fn:
                         self.state.setdefault('blocked',{})[root]={'reason':'plan requires an extension but no planner is available'};self.r.block_task(root,'plan requires an extension but no planner is available')
             if not progress:break
-        return {'steps':steps,'errors':deepcopy(self.state['errors']),'completion_assessments':deepcopy(self.state.get('completion_assessments',{}))}
+        return result(steps)

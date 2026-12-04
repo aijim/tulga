@@ -36,6 +36,15 @@ def contacts():
 
 
 class WorkplaceCollectionTests(unittest.TestCase):
+    def test_expired_deadline_persists_and_does_not_send(self):
+        from datetime import datetime,timedelta,timezone
+        backend=Backend();agent=WorkplaceEventAgent(FakeClient([]),backend,timeout_seconds=None)
+        agent.submit_skill_plan('Collect',plan(),contacts(),'collection',budget=4)
+        deadline=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat()
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'state';out=agent.run_until_idle(deadline_at=deadline,snapshot_path=path)
+            self.assertTrue(out['deadline_reached']);self.assertEqual(backend.actions,[])
+            restored=WorkplaceEventAgent.restore(path,FakeClient([]),Backend());self.assertTrue(restored.run_until_idle()['deadline_reached']);self.assertEqual(restored._state()['execution_deadline'],deadline)
     def test_unauthorized_static_recipient_rejected_before_any_send(self):
         backend=Backend();agent=WorkplaceEventAgent(FakeClient([]),backend,timeout_seconds=None)
         limited=contacts();del limited['D']

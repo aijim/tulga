@@ -69,17 +69,23 @@ class EventManager:
             if entry['status'] in ('pending','unmatched','ambiguous'):self.route(eid)
     def unblock(self,frame_id):
         self.state['blocked'].pop(frame_id,None)
-    def run(self,max_steps=50):
+    def run(self,max_steps=50,deadline_at=None):
         """Round-robin active frames; waiting and clarification do not spin."""
+        deadline=datetime.fromisoformat(deadline_at.replace('Z','+00:00')) if deadline_at is not None else None
+        if deadline is not None and deadline.tzinfo is None:raise ValueError('deadline must include timezone')
+        def expired():return deadline is not None and datetime.now(timezone.utc)>=deadline
+        if expired():return {'steps':0,'blocked':[],'deadline_reached':True}
         self.process_pending();blocked=set();steps=0;failures_by_frame={}
         while steps<max_steps:
             progressed=False
             for root,planner in self.planners.items():
+                if expired():return {'steps':steps,'blocked':sorted(blocked),'deadline_reached':True}
                 agent=HybridAgent(self.runtime,planner,root)
                 if self.runtime.frames[root].status in ('completed','cancelled','blocked'):continue
                 agent.schedule();state=agent.state
                 if state['plan'] and agent.complete_root_if_ready():progressed=True;continue
                 for fid in list(state['task_frames'].values()):
+                    if expired():return {'steps':steps,'blocked':sorted(blocked),'deadline_reached':True}
                     if steps>=max_steps:break
                     if fid in blocked or fid in self.state['blocked'] or self.runtime.frames[fid].status!='active':continue
                     try:
@@ -120,4 +126,4 @@ class EventManager:
                     steps+=1;progressed=True
                     if self.on_step:self.on_step()
             if not progressed:break
-        return {'steps':steps,'blocked':sorted(blocked)}
+        return {'steps':steps,'blocked':sorted(blocked),'deadline_reached':expired()}

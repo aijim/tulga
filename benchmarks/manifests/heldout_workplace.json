@@ -1,0 +1,46 @@
+{
+  "selection_version": 1,
+  "benchmark_commit": "98b68ef82a47690c316f42fddb05baafaab56851",
+  "seed": 20261204,
+  "selection_procedure": "Sort public task directory names; exclude task IDs referenced in root reports and names containing attendance, interviewer, budget or feedback; independently shuffle the remaining names within each of admin, ds, finance, hr and pm using Python random.Random(seed); assign first to development and next three to heldout. No task instructions, trajectories, evaluator files or results were inspected for selection.",
+  "development_tasks": [
+    "admin-get-best-vendor-quote",
+    "ds-coffee-shop-database-management",
+    "finance-expense-validation",
+    "hr-green-card-consultation",
+    "pm-create-channel-message-medium"
+  ],
+  "heldout_tasks": [
+    "admin-remove-pages-pdf",
+    "admin-read-survey-and-summarise",
+    "admin-mass-forms-filling",
+    "ds-answer-spreadsheet-questions",
+    "ds-fix-table-values-and-missing-answers",
+    "ds-janusgraph-exercise",
+    "finance-nonqualified-bill-ask-for-reimburse",
+    "finance-revenue-reconciliation",
+    "finance-create-10k-income-report",
+    "hr-resume-screening",
+    "hr-new-grad-job-description-3",
+    "hr-salary-analysis",
+    "pm-plan-personnel-for-new-project",
+    "pm-update-gitlab-issue-from-plane-status",
+    "pm-check-backlog-update-issues"
+  ],
+  "selection_caveats": [
+    "Stratification is by occupational prefix rather than independently verified execution pattern.",
+    "The method excludes known prior tasks based on root reports; it cannot prove absence from all historical interactions.",
+    "One task run per condition cannot establish statistical superiority."
+  ],
+  "evaluation_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "agent_call_budget": 18,
+  "npc_model": "gpt-4.1-mini",
+  "history_soft_deadline_seconds": 330,
+  "skill_soft_start_seconds": 90,
+  "skill_soft_resume_seconds": 240,
+  "baseline": "existing sequential history agent",
+  "tulga": "autonomous skill agent",
+  "frozen_code_commit": "recorded in result source_commit.txt immediately before execution",
+  "evaluator": "official task image /utils/eval.py"
+}

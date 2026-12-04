@@ -115,7 +115,8 @@ class WorkplaceEventAgent:
   return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description,**({'availability':readiness.get('owncloud',{'status':'unknown'})} if a.name in ('list_documents','download_document','upload_document') else {})} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
  def _skill_replan(self,root,error):
   context=self.runtime.build_context(root,'skill_plan_extension');context.pop('available_actions',None)
-  context['prior_steps']=[{'id':s['id'],'output':s['output']} for s in self.skill_runner.state['plans'][root]['steps']]
+  history=self.skill_runner.state.get('archived_steps',{}).get(root,[])
+  context['prior_steps']=[{'id':s['id'],'output':s['output']} for s in history+self.skill_runner.state['plans'][root]['steps']]
   context['execution_outcomes']=deepcopy(self.skill_runner.state.get('outcomes',{}).get(root,[]))
   return self.skill_runner._trace(self.skill_runner.planner.plan,self.runtime.frames[root].goal,context,self._skill_contracts(),error)
  def _discover_contacts(self,names):
@@ -235,8 +236,9 @@ class WorkplaceEventAgent:
  def bind_existing_information(self,frame_id,requirement_id,data_ref,binding_id,authorization):
   from runtime.unified import InformationResolver
   return InformationResolver(self.runtime).bind_existing(frame_id,requirement_id,data_ref,binding_id,authorization)
- def _poll(self):
+ def _poll(self,deadline_at=None):
   for eid,p in list(self._state()['pending'].items()):
+   if deadline_at and datetime.now(timezone.utc)>=datetime.fromisoformat(deadline_at.replace('Z','+00:00')):return
    if p['status']!='waiting':continue
    if self.runtime.frames[p['frame']].status in ('completed','cancelled'):
     p['status']='cancelled';continue
@@ -279,17 +281,23 @@ class WorkplaceEventAgent:
    except Exception as exc:state['publication_failures'][key]=f'{type(exc).__name__}: {exc}'
   if snapshot_path:self.save(snapshot_path)
  @_serialized
- def run_until_idle(self,max_steps=50,snapshot_path=None):
-  self._poll();self._route()
+ def run_until_idle(self,max_steps=50,snapshot_path=None,deadline_at=None):
+  if deadline_at is not None:
+   due=datetime.fromisoformat(deadline_at.replace('Z','+00:00'))
+   if due.tzinfo is None:raise ValueError('deadline must include timezone')
+   self._state()['execution_deadline']=deadline_at
+  deadline_at=self._state().get('execution_deadline')
+  expired=lambda:bool(deadline_at and datetime.now(timezone.utc)>=datetime.fromisoformat(deadline_at.replace('Z','+00:00')))
+  if not expired():self._poll(deadline_at);self._route()
   if snapshot_path:self.save(snapshot_path)
-  skill=self.skill_runner.run_until_idle(now=datetime.now(timezone.utc).isoformat(),max_steps=max_steps)
+  skill=self.skill_runner.run_until_idle(now=datetime.now(timezone.utc).isoformat(),max_steps=max_steps,deadline_at=deadline_at)
   self.app.manager.on_step=lambda:self._after_step(snapshot_path)
-  try:out=self.app.manager.run(max_steps)
+  try:out=self.app.manager.run(max_steps,deadline_at=deadline_at)
   finally:self.app.manager.on_step=None
-  self._route()
+  if not expired():self._route()
   if snapshot_path:self.save(snapshot_path)
   assessments=self.skill_runner.state.get('completion_assessments',{})
-  return {'scheduler':out,'skills':skill,'waiting':sum(f.status=='waiting' for f in self.runtime.frames.values()),'pending_actions':sum(p['status']=='waiting' for p in self._state()['pending'].values()),'tasks':{k:f.status for k,f in self.runtime.frames.items()},'goal_satisfaction':{k:v.get('semantic','unverified') for k,v in assessments.items()}}
+  return {'scheduler':out,'skills':skill,'waiting':sum(f.status=='waiting' for f in self.runtime.frames.values()),'pending_actions':sum(p['status']=='waiting' for p in self._state()['pending'].values()),'tasks':{k:f.status for k,f in self.runtime.frames.items()},'goal_satisfaction':{k:v.get('semantic','unverified') for k,v in assessments.items()},'deadline_reached':expired()}
  @_serialized
  def inspect(self):return {'runtime':self.app.inspect(),'workplace':deepcopy(self._state())}
  @_serialized

@@ -1,5 +1,6 @@
 """Run a model-generated skill/native plan on an official workplace task."""
 import argparse,json,os,subprocess,time,traceback
+from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from agent.model_client import OpenAIResponsesClient
 from adapters.workplace.browser_backend import BrowserBackend,CombinedBackend
@@ -27,10 +28,10 @@ def main():
    else:agent.submit_reactive_task(instruction,headers,task_id='autonomous',budget=18,constraints=['Use only available workplace capabilities; do not access evaluator or grading files.'])
    agent.save(snapshot)
   else:agent=WorkplaceEventAgent.restore(snapshot,client,backend)
-  deadline=time.monotonic()+(240 if a.phase=='resume' else 90)
+  seconds=240 if a.phase=='resume' else 90;deadline=time.monotonic()+seconds;deadline_at=(datetime.now(timezone.utc)+timedelta(seconds=seconds)).isoformat()
   while True:
-   outcome=agent.run_until_idle(max_steps=60,snapshot_path=snapshot)
-   if agent.runtime.frames['autonomous'].status in ('completed','cancelled','blocked') or time.monotonic()>=deadline:break
+   outcome=agent.run_until_idle(max_steps=60,snapshot_path=snapshot,deadline_at=deadline_at)
+   if outcome.get('deadline_reached') or agent.runtime.frames['autonomous'].status in ('completed','cancelled','blocked') or time.monotonic()>=deadline:break
    if outcome['waiting']:
     if a.phase=='start':break
     time.sleep(2);continue

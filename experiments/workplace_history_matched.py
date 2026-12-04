@@ -9,7 +9,8 @@ from adapters.workplace.replies import RocketChatReplies
 from runtime.unified.redaction import redact
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--container',required=True);p.add_argument('--output',required=True);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--container',required=True);p.add_argument('--output',required=True);p.add_argument('--deadline-seconds',type=float,default=330);a=p.parse_args()
+ if not 0<a.deadline_seconds<=86400:raise ValueError('invalid deadline')
  root=Path(a.output);root.mkdir(parents=True,exist_ok=True);path=root/'trace.json'
  if path.exists():raise ValueError('refusing to overwrite trace')
  client=OpenAIResponsesClient(os.getenv('OPENAI_BASE_URL','https://api.openai.com/v1'),'gpt-6.2-sol',os.environ['OPENAI_API_KEY'],reasoning_effort='medium');browser=BrowserBackend();service=DockerWorkspaceBackend(a.container);replies=RocketChatReplies(service);backend=CombinedBackend(service,browser,replies)
@@ -29,7 +30,9 @@ def main():
    {'name':'request_information','description':'Ask a discovered contact and wait for a reply.','inputs':{'recipient':'str','question':'str'}},
    {'name':'notify_contact','description':'Send a message to a discovered contact without awaiting a reply.','inputs':{'recipient':'str','text':'str'}}]
   record['history']=[{'role':'user','content':instruction}]
+  deadline=time.monotonic()+a.deadline_seconds
   for index in range(18):
+   if time.monotonic()>=deadline:record['outcome']={'status':'blocked','reason':'execution deadline reached'};break
    prompt={'instruction':'Follow the user instruction and constraints. Return JSON {"kind":"tool","name":"...","arguments":{...}} or {"kind":"respond","text":"..."}. Discover contacts before messaging. Do not access evaluator files or invent observations.','available_actions':capabilities,'history':record['history']}
    reply=client.complete(json.dumps(prompt,ensure_ascii=False,default=str));record['calls'].append({'purpose':'decision','prompt':prompt,'output':reply.text,'usage':{'input_tokens':reply.input_tokens,'output_tokens':reply.output_tokens,'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'latency_seconds':reply.latency_seconds})
    try:
@@ -38,6 +41,7 @@ def main():
     d=json.loads(text);record['history'].append({'role':'assistant','decision':d})
     if d.get('kind')=='respond' and isinstance(d.get('text'),str):record['outcome']={'status':'completed','text':d['text']};break
     if d.get('kind')!='tool' or not isinstance(d.get('arguments'),dict):raise ValueError('invalid decision')
+    if time.monotonic()>=deadline:record['outcome']={'status':'blocked','reason':'execution deadline reached before action'};break
     name=d.get('name');args=d['arguments'];eid='history-'+uuid.uuid4().hex
     if name=='discover_contacts':
      if set(args)!={'names'} or not isinstance(args['names'],list) or not args['names'] or len(args['names'])>50 or any(not isinstance(n,str) or not n for n in args['names']) or len(set(args['names']))!=len(args['names']):raise ValueError('unique contact names required')
@@ -58,7 +62,7 @@ def main():
      else:
       request_args={**contact,'text':args['question']};first=replies.execute('request_reply',request_args,eid)
       if first.get('status')!='waiting':raise ValueError('request failed')
-      pending={'action':'request_reply','arguments':request_args,'continuation':first.get('continuation',{})};end=time.monotonic()+90;result={'status':'waiting'}
+      pending={'action':'request_reply','arguments':request_args,'continuation':first.get('continuation',{})};end=min(time.monotonic()+90,deadline);result={'status':'waiting'}
       while time.monotonic()<end and result.get('status')=='waiting':
        result=replies.poll_pending(eid,pending);record['polls']=record.get('polls',0)+1
        if result.get('status')=='waiting':time.sleep(2)

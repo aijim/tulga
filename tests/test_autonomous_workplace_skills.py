@@ -284,3 +284,60 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'semantic_magic','binding':'root:total'}]})
         result=runner.run_until_idle();self.assertEqual(result['completion_assessments']['root']['structural'],'unverifiable');self.assertEqual(runtime.frames['root'].status,'blocked')
+
+    def test_completed_fragment_does_not_consume_active_plan_limit(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),replan_fn=lambda root,error:None)
+        first={'complete':False,'steps':[{'id':'old'+str(i),'skill':'calculate','goal':'sum','inputs':{'values':[i]},'output':'old'+str(i)} for i in range(10)]}
+        runner.install('test',first,'root')
+        # Execute the first fragment without requesting an extension.
+        runner.replan_fn=None
+        for i,step in enumerate(first['steps']):
+            fid='root:'+step['id'];bid='root:'+step['output'];runtime.create_subtask('root','sum',outputs=[bid],task_id=fid);runtime.create_binding(fid,{'id':bid,'name':step['output'],'data_type':'number','visibility':'descendants'});runtime.resolve_binding(fid,bid,i,{'test':True});runtime.complete_task(fid)
+        fragment={'steps':[{'id':'new'+str(i),'skill':'calculate','goal':'sum','inputs':{'values':[i]},'output':'new'+str(i)} for i in range(24)]}
+        runner.extend('root',fragment);self.assertEqual(len(runner.state['plans']['root']['steps']),24);self.assertEqual(len(runner.state['archived_steps']['root']),10)
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'state';runtime.save(path);runtime=TaskRuntime.load(path);runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])));runner.run_until_idle()
+            self.assertEqual(runtime.frames['root'].status,'completed');self.assertEqual(len(runner.state['archived_steps']['root']),10)
+
+    def test_archived_dependency_stays_enforced(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
+        first={'complete':False,'steps':[{'id':'old','skill':'calculate','goal':'sum','inputs':{'values':[2]},'output':'old'}]}
+        runner.install('test',first,'root');runtime.create_subtask('root','sum',outputs=['root:old'],task_id='root:old');runtime.create_binding('root:old',{'id':'root:old','name':'old','data_type':'number','visibility':'descendants'});runtime.resolve_binding('root:old','root:old',2,{'test':True});runtime.complete_task('root:old')
+        step={'id':'new','skill':'calculate','goal':'sum','inputs':{'values':[{'$output':'old'}]},'output':'new'}
+        with self.assertRaisesRegex(ValueError,'producer must be a dependency'):runner.extend('root',{'steps':[step]})
+        self.assertEqual(len(runner.state['plans']['root']['steps']),1)
+        step['depends_on']=['old'];runner.extend('root',{'steps':[step]});runner.run_until_idle();self.assertEqual(runtime.retrieve_binding('root','root:new').value,2)
+
+    def test_deadline_stops_before_next_action_and_snapshot_resumes(self):
+        import time
+        from datetime import datetime,timedelta,timezone
+        from runtime.unified import TaskRuntime,Action,ActionRegistry
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        calls=[]
+        def action(value):
+            calls.append(value)
+            if value==1:time.sleep(.08)
+            return {'value':value}
+        registry=ActionRegistry();registry.register(Action('op',action,{'value':'int'},'dict',execution_type='mutable_read'))
+        runtime=TaskRuntime(registry)
+        def executor(r):return SkillExecutor(r,SkillPlanner(FakeClient([])),native_fn=lambda f,n,a,k:r.execute_action(f,n,a,idempotency_key=k))
+        runner=executor(runtime);plan={'steps':[{'id':'a','skill':'native_action','goal':'first','inputs':{'name':'op','arguments':{'value':1}},'output':'a'},{'id':'b','skill':'native_action','goal':'second','inputs':{'name':'op','arguments':{'value':2}},'output':'b','depends_on':['a']}]}
+        runner.install('test',plan,'root');deadline=(datetime.now(timezone.utc)+timedelta(seconds=.03)).isoformat()
+        result=runner.run_until_idle(deadline_at=deadline);self.assertTrue(result['deadline_reached']);self.assertEqual(calls,[1]);self.assertEqual(runtime.frames['root'].status,'active')
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'state';runtime.save(path);restored=TaskRuntime.load(path,registry=registry);runner=executor(restored)
+            runner.run_until_idle(deadline_at=(datetime.now(timezone.utc)+timedelta(seconds=10)).isoformat())
+            self.assertEqual(calls,[1,2]);self.assertEqual(restored.frames['root'].status,'completed')
+
+    def test_extension_keeps_waiting_frame_active(self):
+        from runtime.unified import TaskRuntime
+        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),send_fn=lambda f,r,q,k:{'message_id':'message-1'})
+        plan={'complete':False,'steps':[{'id':'done','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'done'},{'id':'ask','skill':'request_information','goal':'ask','inputs':{'recipient':'A','requirement':'answer','expected_type':'str','question':'Question?'},'output':'answer'}]}
+        runner.install('test',plan,'root');runner.run_until_idle();self.assertEqual(runtime.frames['root:ask'].status,'waiting')
+        runner.extend('root',{'steps':[{'id':'next','skill':'calculate','goal':'next','inputs':{'values':[2]},'output':'next'}]})
+        self.assertEqual([x['id'] for x in runner.state['plans']['root']['steps']],['ask','next']);self.assertEqual([x['id'] for x in runner.state['archived_steps']['root']],['done']);self.assertEqual(runtime.frames['root:ask'].status,'waiting')
