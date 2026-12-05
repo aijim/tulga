@@ -1,0 +1,31 @@
+{
+  "baseline_commit": "825573d246f0fa4ed5b619608892cb8587dbeea4",
+  "description": "Shared table output migration; hashes identify a dirty working tree and private fixtures; prior historical results retain their own frozen sources.",
+  "network": "socket connections disabled; no live services or paid inference",
+  "sha256": {
+    "adapters/tau2/agents.py": "d71b4708ca9175d62af8406986dd1283865a4acc85c970f63aa1959f355aa3ef",
+    "adapters/tau2/execution_agent.py": "27e5c54f8eabd7221644caf40a01ad0a294c3b0ef675352638131cdb493a94d0",
+    "adapters/workplace/event_agent.py": "1ad6abcb51f624a82668050f6fc901c61009117615ddf2e78beb61cb594eabb2",
+    "adapters/workplace/table_processing.py": "d738cc0bcab479b4fd2ea2eb47f2795402f2974f1b846c23a1904a8081897d03",
+    "context/semantic_selector.py": "dfe970bd116a05fea461e4af184ccb79f7a21e27193aef7f44684476111bbde0",
+    "docs/information-management.md": "bb0d628611e96b2883ff321f841fbd5245d7d5f41a376d745fa7715adf70d747",
+    "experiments/focused_capability_acceptance.py": "ca1d5e7c45116e197217f6215474a5848b0394b5846d19e93a430d0fb526af95",
+    "experiments/offline_workflow_evaluation.py": "6986b46056e2d782bcd93935d3f1dc0bf4edd31fc2360dff1297b8498d46066c",
+    "experiments/reactive_table_acceptance.py": "c8cd4c47d4a40b6301f0d3ee0a2a0d6782fc65b058bd0889911b32c091c439d1",
+    "runtime/binding.py": "7fc3ed401221243ce3a862ba5f5c5e5af4b6a4d990ac9f01fb9d91feed7a3564",
+    "runtime/binding_store.py": "6207771e4768ff257be6517e391019727a144a932af0117ba8e7f91fbfceb56c",
+    "runtime/execution_binding/store.py": "90591af8a7e165ac52a8ffa3ddad56beca1201fa85537b59ac0bd4d3f9f090c5",
+    "runtime/unified/agent.py": "89344c2cb31d240f512ed27166d5c9bf46ac6845a56b2d6a479bd10b4e050a2b",
+    "runtime/unified/core.py": "c19a460172aeff8a61cb6208af8e7b09b55ccdc23c70a0ebac17008b58b7bb71",
+    "runtime/unified/information.py": "4fcd320c74293d06d0a9c9615fc5db23355309d0a89b54734349bba20532eb62",
+    "runtime/unified/skills.py": "2f211c7e8e647cebfcb2a8f3aa62c9780db2b07aa840654ce5f141f21d813830",
+    "tests/test_flat_reactive.py": "1a70d49338587433711141de2c0c49b08fdcbd3ee1cfa1af4fd5934a15451aa8",
+    "tests/test_public_api.py": "9ea39a230642e7a409d1be9c28096c9e2a9cfc21bee8621bc11416b12ba6c20b",
+    "tests/test_table_processing.py": "48f78a5d8cc4f174e3a06065a0544d11ce2ca31aa06062a04897f3378428c8f8",
+    "tulga/agent.py": "d7d6d85b5ffce88f778b2c6f7488d6146405673975ce6f7eb58b15039ba834d4",
+    "tests/test_shared_table_objects.py": "6252cb8713e3f53031ed7c1ac60e742a39e60cf061f79d032e9f891c2f26c1e3",
+    "results/workplace_regression_20261205/readiness/attendance_source.csv": "9e82c6d57dbde59cee85afce3f4a79b074520fb4d029702866bb336dac376ffa",
+    "results/offline_architecture_20261205/attendance_rosters.json": "3b89851c8203e47d8a79e755d5fec167eb8703160b59586b719e78099f25ee12",
+    "results/workplace_regression_20261205/runs/hr-check-attendance-multiple-days-department-with-chat/H/independent_attendance_check.json": "b011aa0d2a22425648c8df3e0523a410c420ff1082960f1dd2bc92a49d463e34"
+  }
+}

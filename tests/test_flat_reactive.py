@@ -71,6 +71,6 @@ class FlatReactiveTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    agent=TulgaAgent(FakeClient([plan,{'kind':'respond','text':'done'}]),CombinedBackend(TableProcessingBackend()),artifact_root=tmp,artifact_threshold=1)
    task=agent.submit('group',execution_mode='reactive',task_id='t',inputs={'table':table});agent.advance()
-   action=agent._controller.runtime.agent_state['__table_processing__'][0]
+   action=next(o['provenance'][0] for o in agent._controller.runtime.agent_state['__information__']['objects'].values() if o.get('provenance') and o['provenance'][0].get('action')=='process_table')
    self.assertEqual(agent.artifact(task,action['output_ref'])['rows'],[{'employee':'A','cost':'0.30'}])
    self.assertEqual(action['input_bindings'],['t:table'])

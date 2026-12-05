@@ -19,7 +19,7 @@ class ExactArithmeticTests(unittest.TestCase):
    with self.assertRaises(ValueError):calculate_exact(data)
  def test_same_contract_reactive_and_procedural(self):
   args={'spec_json':spec('mean',['35.3','41.8','35.9'])}
-  r=TulgaAgent(FakeClient([{'kind':'tool','name':'calculate_exact','arguments':args},{'kind':'respond','text':'done'}]),Echo());task=r.submit('Calculate');r.advance();self.assertEqual(r._controller.runtime.receipts[task+':reactive:1']['result']['value'],'37.67')
+  r=TulgaAgent(FakeClient([{'kind':'tool','name':'calculate_exact','arguments':args},{'kind':'respond','text':'done'}]),Echo());task=r.submit('Calculate');r.advance();self.assertEqual(r._controller.runtime.retrieve_archived_binding(task,task+':action_1').value['value'],'37.67')
   plan={'steps':[{'id':'calc','skill':'native_action','goal':'mean','inputs':{'name':'calculate_exact','arguments':args},'output':'mean'}]};p=TulgaAgent(FakeClient([plan]),Echo());task=p.submit('Calculate',execution_mode='autonomous',budget=1);p.advance();self.assertEqual(p._controller.runtime.frames[task].status,'completed')
  def test_static_invalid_arithmetic_rejected_before_other_actions(self):
   backend=Echo();bad={'steps':[{'id':'echo','skill':'native_action','goal':'echo','inputs':{'name':'echo','arguments':{'value':'x'}},'output':'echoed'},{'id':'calc','skill':'native_action','goal':'bad arithmetic','inputs':{'name':'calculate_exact','arguments':{'spec_json':spec('unknown',[1])}},'output':'value'}]}

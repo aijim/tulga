@@ -163,4 +163,4 @@ class InformationTests(unittest.TestCase):
   self.r.create_binding('one',{'id':'write_result','name':'write','data_type':'dict'})
   self.r.execute_action('one','write',{},'write_result',idempotency_key='write-1')
   with self.assertRaisesRegex(ValueError,'observation action'):self.resolver.publish_observed_binding('one','write_result',AUTH)
-  self.assertEqual(self.r.store._bindings['write_result'].storage,'artifact')
+  self.assertEqual(self.r.store._bindings['write_result'].storage,'shared')

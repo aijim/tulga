@@ -53,6 +53,7 @@ class Action:
     source_version: Callable | None = None
     revalidate: Callable | None = None
     async_requires_intention: bool = False
+    shared_output: bool = False
     def __post_init__(self):
         if self.kind not in {'deterministic','external','llm'}: raise ValueError('invalid action kind')
         if self.execution_type not in {'unknown','pure_computation','immutable_read','mutable_read','external_mutation','communication','neural_inference'}:raise ValueError('invalid execution type')
@@ -60,6 +61,7 @@ class Action:
         if self.cache_enabled and (self.execution_type not in {'pure_computation','immutable_read','mutable_read','neural_inference'} or not isinstance(self.implementation_version,str) or not self.implementation_version or self.effect is not None):raise ValueError('cacheable action requires safe semantics, implementation version, and no effect')
         if self.cache_enabled and self.execution_type=='neural_inference' and (not isinstance(self.model_version,str) or not self.model_version or not isinstance(self.prompt_version,str) or not self.prompt_version):raise ValueError('cacheable inference requires model and prompt versions')
         if type(self.async_requires_intention) is not bool or (self.async_requires_intention and not self.reply_event_type):raise ValueError('asynchronous intention contract requires a reply event')
+        if type(self.shared_output) is not bool or (self.shared_output and self.reply_event_type):raise ValueError('shared output requires a synchronous action')
 
 class ActionRegistry:
     def __init__(self): self.actions = {}
@@ -88,9 +90,13 @@ class TaskRuntime:
         self.registry = registry or ActionRegistry(); self.store = BindingStore(); self.frames = {}
         self.observations = {}; self.receipts = {}; self.beliefs = {}; self.events = []; self.agent_state = {}
         self.store.data_loader=self._load_shared_data
+        self.store.data_provenance_loader=self._load_shared_provenance
     def _load_shared_data(self,data_ref):
         from runtime.unified.information import InformationResolver
         return InformationResolver(self)._load_value(data_ref)
+    def _load_shared_provenance(self,data_ref):
+        from runtime.unified.information import InformationResolver
+        return deepcopy(InformationResolver(self).state['objects'][data_ref]['provenance'])
     def enable_artifacts(self,root,threshold=4096):
         from runtime.artifacts import FileArtifactStore
         if not isinstance(threshold,int) or threshold<0:raise ValueError('invalid artifact threshold')
@@ -121,17 +127,38 @@ class TaskRuntime:
         self._active(frame_id);spec=deepcopy(specification);spec['scope']=frame_id
         spec.setdefault('visibility','local');return self.store.create_binding(spec)
     def retrieve_binding(self,frame_id,binding_id):
-        b=self.store.get_binding(binding_id);ancestors=self.ancestors(frame_id)
+        b=self.store._bindings[binding_id];ancestors=self.ancestors(frame_id)
         if b.scope != frame_id and not (b.visibility=='descendants' and b.scope in ancestors) and b.visibility!='global': raise PermissionError('binding not visible in task scope')
-        return b
+        return self.store.get_binding(binding_id)
     def resolve_binding(self,frame_id,binding_id,value,source):
-        self._active(frame_id);b=self.retrieve_binding(frame_id,binding_id)
-        if b.scope != frame_id or b.resolution!='unresolved' or b.validity!='valid': raise ValueError('binding must be unresolved and local')
-        result=self.store.resolve_binding(binding_id,value,source);self._event(frame_id,'binding_resolved',{'binding':binding_id});return result
+        from runtime.unified.information import InformationResolver,_lock
+        with _lock(self):
+            self._active(frame_id);b=self.retrieve_binding(frame_id,binding_id)
+            if b.scope != frame_id or b.resolution!='unresolved' or b.validity!='valid': raise ValueError('binding must be unresolved and local')
+            validate_value(b.data_type,value)
+            resolver=InformationResolver(self);auth=resolver.workspace_authorization()
+            ref=resolver.register_derived(value,b.data_type,b.meaning or b.name,[deepcopy(source)],auth)
+            resolver.bind_object(frame_id,ref,binding_id,auth)
+            return self.retrieve_binding(frame_id,binding_id)
+    def resolve_action_output(self,frame_id,binding_id,action_name,result,source):
+        action=self.registry.actions[action_name]
+        if not action.shared_output:return self.resolve_binding(frame_id,binding_id,result,source)
+        from runtime.unified.information import InformationResolver
+        descriptor=result.get('value') if isinstance(result,dict) else None
+        if not isinstance(descriptor,dict) or not isinstance(descriptor.get('data_ref'),str):raise ValueError('shared action output requires an object reference')
+        return InformationResolver(self).bind_object(frame_id,descriptor['data_ref'],binding_id,self.agent_state['__information_workspace_auth__'])
     def update_binding(self,frame_id,binding_id,value,source,expected_version=None):
-        self._active(frame_id);b=self.retrieve_binding(frame_id,binding_id)
-        if b.scope != frame_id or b.resolution!='resolved' or b.validity!='valid' or (expected_version is not None and b.version!=expected_version): raise ValueError('binding update conflict or scope mismatch')
-        result=self.store.update_binding(binding_id,value,source);self._event(frame_id,'binding_updated',{'binding':binding_id});return result
+        from runtime.unified.information import InformationResolver,_lock
+        with _lock(self):
+            self._active(frame_id);b=self.retrieve_binding(frame_id,binding_id)
+            if b.scope != frame_id or b.resolution!='resolved' or b.validity!='valid' or (expected_version is not None and b.version!=expected_version): raise ValueError('binding update conflict or scope mismatch')
+            validate_value(b.data_type,value)
+            resolver=InformationResolver(self);auth=resolver.workspace_authorization()
+            if b.storage!='shared':raise ValueError('binding must reference an information object')
+            resolver.get_data(b.data_ref,auth)
+            ref=resolver.register_derived(value,b.data_type,b.meaning or b.name,[deepcopy(source)],auth)
+            resolver.rebind_object(frame_id,binding_id,ref,auth,b.version if expected_version is None else expected_version)
+            return self.retrieve_binding(frame_id,binding_id)
     def invalidate_binding(self,frame_id,binding_id,reason):
         self._active(frame_id);b=self.retrieve_binding(frame_id,binding_id)
         if b.scope!=frame_id:raise PermissionError('cannot invalidate another scope')
@@ -260,15 +287,18 @@ class TaskRuntime:
             if not output_binding or authorization is None:raise ValueError('shared acquisition requires an output binding and authorization')
             from runtime.unified.information import InformationResolver
             result=InformationResolver(self).resolve(frame_id,information_requirement,action_name,arguments,output_binding,authorization)
-            if idempotency_key:self.receipts[idempotency_key]={'signature':deepcopy(signature),'result':deepcopy(result)}
+            if idempotency_key:self.receipts[idempotency_key]={'signature':deepcopy(signature),'result_ref':self.store._bindings[output_binding].data_ref}
             self._event(frame_id,'action_executed',{'action':action_name,'idempotency_key':idempotency_key,'shared_information':True})
             return deepcopy(result)
         result=action.function(**args);validate_action_value(action.output_type,result)
-        if output_binding:self.resolve_binding(frame_id,output_binding,result,{'action':action_name,'idempotency_key':idempotency_key})
+        if output_binding:self.resolve_action_output(frame_id,output_binding,action_name,result,{'action':action_name,'idempotency_key':idempotency_key})
         if action.effect:action.effect(self,frame_id,args,result)
         if idempotency_key:
             from datetime import datetime,timezone
-            self.receipts[idempotency_key]={'signature':deepcopy(signature),'result':deepcopy(result),'completed_at':datetime.now(timezone.utc).isoformat()}
+            receipt={'signature':deepcopy(signature),'completed_at':datetime.now(timezone.utc).isoformat()}
+            if output_binding and not action.shared_output:receipt['result_ref']=self.store._bindings[output_binding].data_ref
+            else:receipt['result']=deepcopy(result)
+            self.receipts[idempotency_key]=receipt
         self._event(frame_id,'action_executed',{'action':action_name,'idempotency_key':idempotency_key});return deepcopy(result)
     def build_context(self,frame_id,inference_purpose='',belief_keys=None,information_access=None):
         f=self.frames[frame_id];self._active(frame_id)

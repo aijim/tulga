@@ -54,18 +54,19 @@ class TableProcessingTests(unittest.TestCase):
    r.create_subtask('root','sibling',task_id='sibling');backend.activate_frame('sibling')
    args={'binding':'table','right_binding':'','spec_json':json.dumps(self.op('select',columns=['employee','days']))}
    with self.assertRaises(PermissionError):backend.execute('process_table',args,'denied')
-   backend.activate_frame('root');v=backend.execute('process_table',args,'first')['value'];self.assertEqual(v['provenance']['input_refs'],[r.store._bindings['table'].artifact_ref]);self.assertEqual(len(r.store.artifact_store.get(v['artifact_ref'])['rows']),4)
+   backend.activate_frame('root');v=backend.execute('process_table',args,'first')['value'];self.assertEqual(v['provenance']['input_refs'],[r.agent_state['__information__']['objects'][r.store._bindings['table'].data_ref]['artifact_ref']]);self.assertEqual(len(r.store.artifact_store.get(v['artifact_ref'])['rows']),4)
    r.create_binding('root',{'id':'delegated','name':'delegated','data_type':'dict'})
    agent._activate('root');delegated=r.execute_action('root','process_table',args,'delegated',idempotency_key='test:table')
    self.assertEqual(delegated['value']['artifact_ref'],v['artifact_ref'])
    self.assertEqual(r.receipts['test:table']['signature']['action'],'process_table')
    self.assertEqual(backend._input('delegated')[1],v['artifact_ref'])
-   r.create_binding('root',{'id':'output','name':'output','data_type':'dict'});r.resolve_binding('root','output',v,{'source':'first'})
+   from runtime.unified.information import InformationResolver
+   r.create_binding('root',{'id':'output','name':'output','data_type':'dict'});InformationResolver(r).bind_object('root',v['data_ref'],'output',backend._authorization())
    args.update(binding='output',spec_json=json.dumps(self.op('group_aggregate',group_by=['employee'],aggregates=[{'column':'days','function':'sum','as':'days'}])))
    second=backend.execute('process_table',args,'second')['value'];self.assertEqual(r.store.artifact_store.get(second['artifact_ref'])['rows'][0]['days'],5)
    snapshot=Path(tmp)/'state.json';agent.save(snapshot);new_backend=TableProcessingBackend();restored=WorkplaceEventAgent.restore(snapshot,None,CombinedBackend(new_backend));new_backend.activate_frame('root')
-   self.assertEqual(new_backend.execute('process_table',args,'third')['value']['artifact_ref'],second['artifact_ref'])
-   self.assertEqual(restored.runtime.agent_state['__table_processing__'][2]['input_refs'],[v['artifact_ref']])
+   third=new_backend.execute('process_table',args,'third')['value'];self.assertEqual(third['artifact_ref'],second['artifact_ref'])
+   self.assertEqual(restored.runtime.agent_state['__information__']['objects'][third['data_ref']]['provenance'][0]['input_refs'],[v['artifact_ref']])
  def test_no_forged_reference_access(self):
   with tempfile.TemporaryDirectory() as tmp:
    r=TaskRuntime();r.enable_artifacts(tmp,1);r.create_task('x',task_id='x');ref,_=r.store.artifact_store.put(self.table);r.create_binding('x',{'id':'fake','name':'fake','data_type':'dict'});r.resolve_binding('x','fake',{'artifact_ref':ref},{})

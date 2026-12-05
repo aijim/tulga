@@ -6,9 +6,10 @@ from runtime.data_processing.table import MAX_BYTES, transform
 
 
 class TableProcessingBackend:
-    def __init__(self, runtime=None):
+    def __init__(self, runtime=None, authorization=None):
         self.runtime = runtime
         self.active_frame = None
+        self.authorization = deepcopy(authorization)
 
     def attach_runtime(self, runtime):
         self.runtime = runtime
@@ -16,8 +17,12 @@ class TableProcessingBackend:
     def activate_frame(self, frame_id):
         self.active_frame = frame_id
 
+    def _authorization(self):
+        from runtime.unified.information import InformationResolver
+        return InformationResolver(self.runtime).workspace_authorization(self.authorization)
+
     def list_capabilities(self):
-        return [{'name':'process_table', 'execution_type':'pure_computation',
+        return [{'name':'process_table', 'execution_type':'pure_computation', 'shared_output':True,
                  'description':('Transform an authorized artifact-backed table binding. spec_json is a JSON object: operation plus missing (reject or drop); select uses columns; filter uses filters [{column,operator,value}] with eq/ne/lt/le/gt/ge; sort uses sort [{column,ascending}]; group_aggregate uses group_by and aggregates [{column,function,as}] with sum/count/min/max; join uses join {keys,how,cardinality} (inner/left; one_to_one/one_to_many/many_to_one). Tables have schema and rows, with decimal values as strings. Join requires right_binding, otherwise use an empty string. Output is an artifact reference and metadata, not a full table.'),
                  'inputs':{'binding':'str','right_binding':'str','spec_json':'str'}}]
 
@@ -40,6 +45,9 @@ class TableProcessingBackend:
         if physical.storage=='shared':
             obj=r.agent_state.get('__information__',{}).get('objects',{}).get(physical.data_ref,{})
             if obj.get('storage')=='artifact':ref=obj.get('artifact_ref')
+            if any(isinstance(x,dict) and x.get('action')=='process_table' for x in obj.get('provenance',[])):
+                from runtime.unified.information import InformationResolver
+                InformationResolver(r).get_data(physical.data_ref,self._authorization())
         if ref:
             if not re.fullmatch(r'sha256:[0-9a-f]{64}',ref):raise ValueError('invalid artifact reference')
             if (store.root/(ref[7:]+'.json')).stat().st_size>MAX_BYTES:raise ValueError('input artifact exceeds size limit')
@@ -47,19 +55,8 @@ class TableProcessingBackend:
         if b.resolution!='resolved' or b.validity!='valid':raise ValueError('binding unavailable')
         if ref and isinstance(b.value,dict) and set(b.value)=={'schema','rows'}:
             return b.value, ref
-        # A previous operation's descriptor is reusable only when its producing
-        # frame is this frame or an ancestor and the descriptor binding is visible.
-        value=b.value
-        if isinstance(value,dict) and value.get('status')=='completed' and isinstance(value.get('value'),dict):
-            value=value['value']
-        if isinstance(value,dict) and isinstance(value.get('artifact_ref'),str):
-            ref=value['artifact_ref']; grants=r.agent_state.get('__table_processing__',[])
-            if not any(x['output_ref']==ref and x['frame'] in [frame]+r.ancestors(frame) for x in grants):raise PermissionError('table artifact not authorized')
-            if not re.fullmatch(r'sha256:[0-9a-f]{64}',ref):raise ValueError('invalid artifact reference')
-            path=store.root/(ref[7:]+'.json')
-            if path.stat().st_size>MAX_BYTES:raise ValueError('input artifact exceeds size limit')
-            return store.get(ref),ref
-        raise ValueError('binding must contain an artifact-backed table or authorized table result')
+        if isinstance(b.value,dict) and 'artifact_ref' in b.value:raise PermissionError('artifact descriptors are not authorized bindings')
+        raise ValueError('binding must contain an artifact-backed table')
 
     def execute(self,name,args,execution_id):
         args=self.validate(name,args)
@@ -69,8 +66,10 @@ class TableProcessingBackend:
             right,right_ref=self._input(args['right_binding']);refs.append(right_ref)
         spec=json.loads(args['spec_json']);output,meta=transform(left,spec,right)
         ref,size=self.runtime.store.artifact_store.put(output)
-        record={'execution_id':execution_id,'frame':self.active_frame,'input_refs':refs,'input_bindings':[args['binding']]+([args['right_binding']] if args['right_binding'] else []),'specification':deepcopy(spec),'output_ref':ref}
-        self.runtime.agent_state.setdefault('__table_processing__',[]).append(record)
-        return {'status':'completed','value':{'artifact_ref':ref,'schema':output['schema'],'size_bytes':size,**meta,'provenance':record}}
+        record={'action':'process_table','execution_id':execution_id,'frame':self.active_frame,'input_refs':refs,'input_bindings':[args['binding']]+([args['right_binding']] if args['right_binding'] else []),'specification':deepcopy(spec),'output_ref':ref}
+        from runtime.unified.information import InformationResolver
+        data_ref=InformationResolver(self.runtime).register_derived(output,'dict','Derived table', [record],self._authorization())
+        record['data_ref']=data_ref
+        return {'status':'completed','value':{'data_ref':data_ref,'artifact_ref':ref,'schema':output['schema'],'size_bytes':size,**meta,'provenance':record}}
 
     def poll(self,execution_id):raise KeyError('table operation completes synchronously')

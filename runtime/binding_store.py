@@ -8,6 +8,7 @@ class BindingStore:
         self._bindings = {}
         self._archived = {}
         self.data_loader = None
+        self.data_provenance_loader = None
 
     def create_binding(self, binding):
         if isinstance(binding, dict):
@@ -28,6 +29,7 @@ class BindingStore:
         elif binding.storage=='shared':
             if self.data_loader is None:raise ValueError('shared data store unavailable')
             binding.value=self.data_loader(binding.data_ref)
+            if self.data_provenance_loader is not None:binding.provenance=self.data_provenance_loader(binding.data_ref)
         return binding
 
     def resolve_binding(self, binding_id, value, evidence=None):
@@ -76,7 +78,7 @@ class BindingStore:
     def find_bindings(self, requirement='', scope=None):
         term = requirement.casefold()
         return [self.get_binding(b.id) for b in self._bindings.values()
-                if (scope is None or b.scope == scope) and term in ' '.join((b.id, b.name, b.meaning, b.intention)).casefold()]
+                if (scope is None or b.scope == scope) and term in ' '.join((b.id, b.name, b.meaning)).casefold()]
 
     def archive_binding(self, binding_id):
         self._archived[binding_id] = self._bindings.pop(binding_id)
@@ -89,4 +91,5 @@ class BindingStore:
         elif b.storage=='shared':
             if self.data_loader is None:raise ValueError('shared data store unavailable')
             b.value=self.data_loader(b.data_ref)
+            if self.data_provenance_loader is not None:b.provenance=self.data_provenance_loader(b.data_ref)
         return b

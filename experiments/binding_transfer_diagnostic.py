@@ -23,6 +23,6 @@ def exercise():
   r.create_binding('root',{'id':'written','name':'write result','data_type':'dict'})
   r.execute_action('root','write_table',{'payload':{'$ref':{'binding':'table','path':[]}}},'written',idempotency_key='write')
   exact=len(consumed)==1 and consumed[0]==data and r.retrieve_binding('root','written').value['sha256']==digest(data)
-  return {'kind':'synthetic deterministic integration, no model','source_rows':len(data['rows']),'source_bytes':len(json.dumps(data,ensure_ascii=False).encode()),'source_sha256':digest(data),'binding_view':view,'artifact_backed':b.storage=='artifact','scope_denied':denied,'snapshot_restored':True,'exact_destination_value':exact,'successful_sink_calls':len(consumed),'planner_calls':0}
+  return {'kind':'synthetic deterministic integration, no model','source_rows':len(data['rows']),'source_bytes':len(json.dumps(data,ensure_ascii=False).encode()),'source_sha256':digest(data),'binding_view':view,'artifact_backed':r.agent_state['__information__']['objects'][b.data_ref]['storage']=='artifact','scope_denied':denied,'snapshot_restored':True,'exact_destination_value':exact,'successful_sink_calls':len(consumed),'planner_calls':0}
 if __name__=='__main__':
  result=exercise();assert result['exact_destination_value'] and result['scope_denied'] and result['artifact_backed'];print(json.dumps(result,indent=2))

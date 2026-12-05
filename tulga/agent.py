@@ -13,22 +13,42 @@ class TulgaAgent:
     to this object and its snapshots. No additional scheduler or state is created.
     """
     def __init__(self, model, tools, *, artifact_root=None, artifact_threshold=4096, session_headers=None,
-                 allowed_people=None, timeout_seconds=120):
+                 allowed_people=None, timeout_seconds=120, information_authorization=None):
         self._model, self._tools = model, tools
         self._session_headers = json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         self._allowed_people = deepcopy(allowed_people)
         self._controller = WorkplaceEventAgent(model, tools, timeout_seconds=timeout_seconds)
+        if information_authorization is not None:
+            from runtime.unified.information import InformationResolver
+            InformationResolver(self._controller.runtime).workspace_authorization(information_authorization)
         if artifact_root is not None:
             self._controller.runtime.enable_artifacts(artifact_root,threshold=artifact_threshold)
 
     @classmethod
-    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None):
+    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None):
         instance=cls.__new__(cls)
         instance._model,instance._tools=model,tools
         instance._session_headers=json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         instance._allowed_people=deepcopy(allowed_people)
         instance._controller=WorkplaceEventAgent.restore(snapshot,model,tools)
+        if information_authorization is not None:
+            from runtime.unified.information import InformationResolver
+            InformationResolver(instance._controller.runtime).workspace_authorization(information_authorization)
         return instance
+
+    def bind_information(self, task_id, name, data_ref, *, authorization=None):
+        """Bind an existing authorized object into an active root task (trusted host)."""
+        import re
+        if not isinstance(name,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,63}',name):raise ValueError('invalid local binding name')
+        with self._controller._mutex:
+            from runtime.unified.information import InformationResolver
+            r=self._controller.runtime
+            if task_id not in r.frames or r.frames[task_id].parent is not None or r.frames[task_id].status!='active':raise ValueError('active root task required')
+            resolver=InformationResolver(r);auth=resolver.workspace_authorization() if authorization is None else authorization;resolver.get_data(data_ref,auth)
+            obj=resolver.state['objects'][data_ref];bid=task_id+':'+name
+            r.create_binding(task_id,{'id':bid,'name':name,'data_type':obj['data_type'],'visibility':'descendants'})
+            resolver.bind_object(task_id,data_ref,bid,auth)
+            return bid
 
     def submit(self, goal, *, execution_mode='reactive', constraints=None, task_id=None, budget=30, completion_contract=None, inputs=None, conversational=False, semantic_verification=False):
         if not isinstance(goal,str) or not goal.strip():raise ValueError('nonempty goal required')
@@ -121,20 +141,16 @@ class TulgaAgent:
             return result
 
     def artifact(self,task_id,reference):
-        """Read a table artifact produced by this task and referenced by its output."""
-        def contains(value):
-            if isinstance(value,dict):return value.get('artifact_ref')==reference or any(contains(v) for v in value.values())
-            if isinstance(value,list):return any(contains(v) for v in value)
-            return False
+        """Read an authorized table object referenced by this task's bindings."""
         with self._controller._mutex:
-            if not any(contains(b.get('value')) for b in self.outputs(task_id,include_intermediate=True)):
-                raise PermissionError('artifact is not referenced by a task output')
             runtime=self._controller.runtime
-            if not any(x.get('output_ref')==reference and (x.get('frame')==task_id or task_id in runtime.ancestors(x.get('frame'))) for x in runtime.agent_state.get('__table_processing__',[])):
-                raise PermissionError('table artifact was not produced by this task')
-            store=runtime.store.artifact_store
-            if store is None:raise ValueError('artifact store unavailable')
-            return store.get(reference)
+            from runtime.unified.information import InformationResolver
+            resolver=InformationResolver(runtime)
+            for binding in self.outputs(task_id,include_intermediate=True):
+                data_ref=binding.get('data_ref');obj=resolver.state['objects'].get(data_ref)
+                if obj and reference in (data_ref,obj.get('artifact_ref')):
+                    return resolver.get_data(data_ref,runtime.agent_state['__information_workspace_auth__'])
+            raise PermissionError('object is not referenced by a task output')
 
     def evidence(self,task_id):
         r=self._controller.runtime

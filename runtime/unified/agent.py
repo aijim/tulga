@@ -159,7 +159,7 @@ class HybridAgent:
             updated=deepcopy(self.state['plan']);updated['tasks'].append(d.task.model_dump(mode='json'))
             return self.revise_plan(updated)
         if kind=='create_binding':
-            if set(d.binding)-{'id','name','data_type','meaning','intention','visibility'}:raise ValueError('invalid binding proposal')
+            if set(d.binding)-{'id','name','data_type','meaning','visibility'}:raise ValueError('invalid binding proposal')
             if d.binding.get('visibility','local') not in ('local','descendants'):raise ValueError('binding visibility not allowed')
             return rt.create_binding(frame_id,d.binding).as_dict()
         if kind=='resolve_binding':

@@ -23,3 +23,5 @@ restored = TulgaAgent.resume("private/task.snapshot.json", model, tools)
 - `save`, `resume`, and `cancel` operate on existing runtime state. Restoring requires compatible capabilities and accessible artifact paths. Cancellation cannot undo external side effects.
 
 The [project-reporting example](examples/PROJECT_MANAGEMENT_EXAMPLE.md) demonstrates configured procedures, approvals and host-operated continuation. See [execution](execution.md) for lifecycle semantics and [limitations](limitations.md) for security boundaries.
+
+For trusted application code, `TulgaAgent.bind_information(task_id, name, data_ref)` binds an existing authorized workspace object into an active root task without acquiring fresh data. Object references are available in task output bindings. The host may supply `information_authorization` when constructing or resuming an agent, and may supply a trusted `authorization` for a separately published service object. Never take those contexts from the model or an unauthenticated caller; the runtime does not authenticate users or enforce external-service permissions. See [shared information](shared-information-migration.md).

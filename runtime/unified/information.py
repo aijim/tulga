@@ -26,8 +26,12 @@ def _request_lock(runtime,key):
         return request_lock
 
 def _canonical(value):
-    text=json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(',',':'),allow_nan=False)
-    if json.loads(text)!=value:raise ValueError('information must be losslessly JSON serializable')
+    from runtime.unified.core import encode_json,decode_json
+    options={'sort_keys':True,'ensure_ascii':False,'separators':(',',':'),'allow_nan':False}
+    try:text=json.dumps(value,**options);restored=json.loads(text)
+    except TypeError:
+        text=json.dumps(value,**options,default=encode_json);restored=json.loads(text,object_hook=decode_json)
+    if restored!=value:raise ValueError('information must be losslessly JSON serializable')
     return text
 
 def _hash(value):return hashlib.sha256(_canonical(value).encode()).hexdigest()
@@ -81,6 +85,7 @@ class DataObject:
     provenance:list
     content_hash:str
     authorization_hash:str
+    description:str=''
 
 @dataclass(frozen=True)
 class AcquisitionRecord:
@@ -101,6 +106,16 @@ class InformationResolver:
     def __init__(self,runtime,clock=None):
         self.runtime=runtime;self.clock=clock or _now
         self.state=runtime.agent_state.setdefault('__information__',{'requirements':{},'objects':{},'acquisitions':[],'decisions':[],'snapshots':{}})
+    def workspace_authorization(self,authorization=None):
+        """Return the host-controlled authorization boundary for this runtime."""
+        with _lock(self.runtime):
+            state=self.runtime.agent_state
+            if '__information_workspace_auth__' not in state:
+                ident=uuid.uuid4().hex
+                state['__information_workspace_auth__']=_authorization(authorization or {'environment':'local','tenant':ident,'account':ident,'principal':ident,'permissions':['information.read'],'source':'workspace'})
+            current=state['__information_workspace_auth__']
+            if authorization is not None and _authorization(authorization)!=current:raise PermissionError('workspace authorization mismatch')
+            return deepcopy(current)
     def create_requirement(self,requirement):
         if not isinstance(requirement,InformationRequirement) or not requirement.id or not requirement.description or not requirement.data_type:raise ValueError('invalid requirement')
         if requirement.owner_task not in self.runtime.frames or self.runtime.frames[requirement.owner_task].status!='active':raise ValueError('active requirement owner required')
@@ -129,29 +144,68 @@ class InformationResolver:
             obj=self.state['objects'][data_ref]
             if obj['authorization_hash']!=_hash(auth):raise PermissionError('data authorization boundary mismatch')
             return self._load_value(data_ref)
+    def register_derived(self,value,data_type,description,provenance,authorization):
+        """Register one immutable derived observation; caller is trusted host code."""
+        auth=_authorization(authorization);validate_value(data_type,value)
+        if not isinstance(description,str) or not description or not isinstance(provenance,list):raise ValueError('description and provenance required')
+        digest=_hash(value);store=self.runtime.store.artifact_store;ref=None;inline=deepcopy(value);storage='inline'
+        # FileArtifactStore supports exact ordinary JSON, not tagged Decimal values.
+        if store is not None and len(_canonical(value).encode())>self.runtime.store.artifact_threshold:
+            try:ref,_=store.put(value)
+            except TypeError:pass
+            else:storage='artifact';inline=None
+        did='data_'+uuid.uuid4().hex
+        obj=asdict(DataObject(did,data_type,storage,inline,ref,auth['source'],_now().isoformat(),None,deepcopy(provenance),digest,_hash(auth),description))
+        with _lock(self.runtime):self.state['objects'][did]=obj
+        return did
+    def bind_object(self,frame,data_ref,output_binding,authorization):
+        """Bind a previously authorized immutable object without an acquisition requirement."""
+        with _lock(self.runtime):
+            self.runtime._active(frame);binding=self.runtime.retrieve_binding(frame,output_binding)
+            if binding.scope!=frame or binding.resolution!='unresolved' or binding.validity!='valid':raise ValueError('output binding must be unresolved and local')
+            value=self.get_data(data_ref,authorization);validate_value(binding.data_type,value)
+            self.runtime.store.bind_shared(output_binding,data_ref,value,None,{'data_ref':data_ref})
+            self.runtime._event(frame,'binding_resolved',{'binding':output_binding})
+            return deepcopy(value)
+    def rebind_object(self,frame,binding_id,data_ref,authorization,expected_version):
+        """Explicitly move a local name to another immutable version."""
+        with _lock(self.runtime):
+            self.runtime._active(frame);binding=self.runtime.retrieve_binding(frame,binding_id)
+            if (binding.scope!=frame or binding.storage!='shared' or binding.resolution!='resolved'
+                or binding.validity!='valid' or type(expected_version) is not int or binding.version!=expected_version):
+                raise ValueError('binding version or scope mismatch')
+            # Authorization applies to both the currently bound and replacement object.
+            self.get_data(binding.data_ref,authorization)
+            value=self.get_data(data_ref,authorization);validate_value(binding.data_type,value)
+            self.runtime.store.bind_shared(binding_id,data_ref,value,None,{'data_ref':data_ref,'rebound_from':binding.data_ref})
+            self.runtime._event(frame,'binding_updated',{'binding':binding_id})
+            return deepcopy(value)
     def publish_observed_binding(self,frame,binding_id,authorization):
         """Share an exact recorded read; never execute or cache an acquisition."""
         auth=_authorization(authorization)
         with _lock(self.runtime):
             self.runtime._active(frame);binding=self.runtime.retrieve_binding(frame,binding_id)
             if binding.scope!=frame or binding.resolution!='resolved' or binding.validity!='valid':raise ValueError('resolved local observation binding required')
-            if binding.storage=='shared':raise ValueError('binding already references shared information')
-            evidence=next((p for p in reversed(binding.provenance) if isinstance(p,dict) and p.get('idempotency_key')),None)
+            physical=self.runtime.store._bindings[binding_id]
+            if physical.storage!='shared':raise ValueError('observation must reference an information object')
+            previous=self.state['objects'][physical.data_ref]
+            evidence=next((p for p in reversed(previous['provenance']) if isinstance(p,dict) and p.get('idempotency_key')),None)
             receipt=self.runtime.receipts.get(evidence['idempotency_key']) if evidence else None
             if not receipt or not receipt.get('completed_at'):raise ValueError('recorded acquisition receipt required')
             sig=receipt['signature'];action=self.runtime.registry.actions.get(sig['action'])
-            if sig['frame']!=frame or sig.get('output_binding')!=binding_id or receipt['result']!=binding.value:raise ValueError('receipt does not match binding')
+            receipt_value=self._load_value(receipt['result_ref']) if 'result_ref' in receipt else receipt['result']
+            if sig['frame']!=frame or sig.get('output_binding')!=binding_id or receipt_value!=binding.value:raise ValueError('receipt does not match binding')
             if action is None or action.execution_type not in ('immutable_read','mutable_read') or action.effect is not None:raise ValueError('registered observation action required')
             value=deepcopy(binding.value);digest=_hash(value);version=action.source_version(deepcopy(value)) if action.source_version else None
             if version is not None and (not isinstance(version,str) or not version):raise ValueError('invalid source version')
-            physical=self.runtime.store._bindings[binding_id];storage=physical.storage;artifact_ref=physical.artifact_ref
+            storage=previous['storage'];artifact_ref=previous['artifact_ref']
             if storage not in ('inline','artifact'):raise ValueError('unsupported observation storage')
             eid='acq_'+uuid.uuid4().hex;did='data_'+uuid.uuid4().hex;stamp=receipt['completed_at'];_parse(stamp)
-            obj=asdict(DataObject(did,binding.data_type,storage,deepcopy(value) if storage=='inline' else None,artifact_ref,auth['source'],stamp,version,[eid],digest,_hash(auth)))
+            obj=asdict(DataObject(did,binding.data_type,storage,deepcopy(value) if storage=='inline' else None,artifact_ref,auth['source'],stamp,version,[eid],digest,_hash(auth),binding.meaning or binding.name))
             rec=asdict(AcquisitionRecord(eid,action.name,_hash({'observed_execution':evidence['idempotency_key']}),auth['source'],stamp,did,evidence['idempotency_key'],'completed',_hash(auth),action.implementation_version or 'unversioned',json.loads(_canonical(sig['arguments'])),None))
             self.state['objects'][did]=obj;self.state['acquisitions'].append(rec)
             self.runtime.store.bind_shared(binding_id,did,value,None,{'data_ref':did,'acquisition':[eid],'reuse':'published_observation'})
-            receipt['result_ref']=did;del receipt['result']
+            receipt['result_ref']=did;receipt.pop('result',None)
             self.runtime._event(frame,'information_published',{'binding':binding_id,'data_ref':did})
             self.state['decisions'].append({'action':action.name,'data_ref':did,'outcome':'published_observation'})
             return did
@@ -259,7 +313,7 @@ class InformationResolver:
                 acquired_at=self.clock()
                 if not isinstance(acquired_at,datetime) or acquired_at.tzinfo is None:raise ValueError('clock must return timezone-aware datetime')
                 eid='acq_'+uuid.uuid4().hex;did='data_'+uuid.uuid4().hex;stamp=acquired_at.astimezone(timezone.utc).isoformat()
-                obj=asdict(DataObject(did,req['data_type'],storage,inline,ref,auth['source'],stamp,source_version,[eid],digest,_hash(auth)))
+                obj=asdict(DataObject(did,req['data_type'],storage,inline,ref,auth['source'],stamp,source_version,[eid],digest,_hash(auth),req['description']))
                 rec=asdict(AcquisitionRecord(eid,action.name,key,auth['source'],stamp,did,'exec_'+uuid.uuid4().hex,'completed',_hash(auth),action.implementation_version,json.loads(_canonical(args)),time.perf_counter()-started))
                 outcome='acquired'
                 with _lock(self.runtime):self.state['objects'][did]=obj;self.state['acquisitions'].append(rec)

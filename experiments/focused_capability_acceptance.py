@@ -49,7 +49,7 @@ def run():
                 record['status']=agent.inspect(task);record['outputs']=agent.outputs(task);record['evidence']=agent.evidence(task)
                 r=agent._controller.runtime;record['traces']=agent._controller.skill_runner.state.get('traces',[]);record['errors']=agent._controller.skill_runner.state.get('errors',[])
                 if name=='attendance':
-                    entries=r.agent_state.get('__table_processing__',[]);record['processing']=entries
+                    entries=[x['provenance'][0] for x in r.agent_state.get('__information__',{}).get('objects',{}).values() if x.get('provenance') and x['provenance'][0].get('action')=='process_table'];record['processing']=entries
                     if entries:
                         tables=[r.store.artifact_store.get(entry['output_ref']) for entry in entries];record['actual_tables']=tables
                         rows=[row for table in tables for row in table['rows']]

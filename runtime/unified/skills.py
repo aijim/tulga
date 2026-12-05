@@ -192,8 +192,17 @@ class SkillExecutor:
                 return {k:resolve(v) for k,v in value.items()}
             if isinstance(value,list):return [resolve(v) for v in value]
             return value
+        inputs=deepcopy(step['inputs'])
+        # Table operations take a binding identifier rather than a serialized
+        # table. Preserve normal $output hydration for every other argument.
+        if step['skill']=='native_action' and inputs.get('name')=='process_table':
+            for key in ('binding','right_binding'):
+                value=inputs.get('arguments',{}).get(key)
+                if isinstance(value,dict) and set(value)=={'$output'}:
+                    self.r.retrieve_binding(root,root+':'+value['$output'])
+                    inputs['arguments'][key]=root+':'+value['$output']
         result={}
-        for k,v in step['inputs'].items():
+        for k,v in inputs.items():
             v=resolve(v)
             validate_value(SKILLS[step['skill']].inputs.get(k,{'deadline':'str','constraints':'list','field':'str','weight_field':'str','unit':'str'}.get(k,'json')),v);result[k]=deepcopy(v)
         if step['skill']=='collect_information' and 'deadline' not in result:result['deadline']=(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()
@@ -336,7 +345,10 @@ class SkillExecutor:
                                     if v and (not isinstance(v.get('feedback'),str) or type(v.get('score')) is not int or not 1<=v['score']<=5):raise ValueError('invalid feedback record')
                                     rows.append({'name':n,'feedback':v.get('feedback'),'score':v.get('score')})
                                 value=report(args['path'],rows)
-                            self.r.resolve_binding(fid,bid,value,{'skill':step['skill'],'source_bindings':deepcopy(st.get('source_bindings',[]))});self.r.complete_task(fid);progress=True
+                            source={'skill':step['skill'],'source_bindings':deepcopy(st.get('source_bindings',[]))}
+                            if step['skill']=='native_action':self.r.resolve_action_output(fid,bid,args['name'],value,source)
+                            else:self.r.resolve_binding(fid,bid,value,source)
+                            self.r.complete_task(fid);progress=True
                     except Exception as exc:
                         error=redact(f'{type(exc).__name__}: {exc}')
                         action_definition=self.r.registry.actions.get((args or {}).get('name')) if step['skill']=='native_action' else None

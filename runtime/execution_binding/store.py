@@ -9,7 +9,6 @@ class ExecutionBinding:
     name: str
     data_type: str = 'json'
     meaning: str = ''
-    intention: str = ''
     value: Any = None
     resolution: str = 'unresolved'
     validity: str = 'valid'
@@ -29,7 +28,7 @@ class ExecutionBindings:
         return [asdict(b) for b in self._items.values()]
 
     def create(self, spec, provenance=None):
-        allowed = {'id', 'name', 'data_type', 'meaning', 'intention'}
+        allowed = {'id', 'name', 'data_type', 'meaning'}
         if not isinstance(spec, dict) or set(spec) - allowed:
             raise ValueError('invalid binding specification')
         b = ExecutionBinding(**spec)

@@ -60,7 +60,7 @@ class ExecutionAgent(HalfDuplexAgent):
                        'To message the user use {"kind":"respond","text":"..."}. '
                        'To call a native tool use {"kind":"tool","name":"...","arguments":{...}, '
                        '"output_binding":{"id":"unique_id","name":"descriptive name","data_type":"json",'
-                       '"meaning":"what the result represents","intention":"why it is needed"}}. '
+                       '"meaning":"what the result represents"}}. '
                        'The output binding is optional; when present the exact tool return is stored by the runtime. '
                        'Choose a new unique id for each tool call. Do not invent user confirmations or observations. '
                        'Follow the policy; do not expose JSON to the user. Use exactly the tool argument schema. ')

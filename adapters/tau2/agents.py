@@ -50,7 +50,7 @@ class ResearchAgent(HalfDuplexAgent):
             state.summary = self._call([UserMessage(role='user', content=instruction)], kind='summary').content or ''
         else:
             existing = [b.as_dict() for b in state.store.find_bindings()]
-            fields = 'id, name, data_type, value, resolution' + (', meaning, semantic_definition, intention, producer, provenance, scope, validity' if self.mode == 'semantic' else '')
+            fields = 'id, name, data_type, value, resolution' + (', meaning, provenance, scope, validity' if self.mode == 'semantic' else '')
             instruction = (f'Update the persistent task information using only these visible messages. Return a JSON object with a bindings array. '
                            f'Each binding must have {fields}. Use data_type json, stable unique ids, resolution resolved or unresolved; '
                            'keep useful existing bindings; validity must be exactly valid, stale, or invalid. Never invent facts. '
@@ -67,9 +67,6 @@ class ResearchAgent(HalfDuplexAgent):
                         raise ValueError('binding must be an object')
                     b = Binding(id=str(item['id']), name=str(item['name']), data_type='json', value=item.get('value'),
                                 resolution=item.get('resolution', 'resolved'), meaning=str(item.get('meaning', '')) if self.mode == 'semantic' else '',
-                                semantic_definition=item.get('semantic_definition', {}) if self.mode == 'semantic' and isinstance(item.get('semantic_definition', {}), dict) else {},
-                                intention=str(item.get('intention', '')) if self.mode == 'semantic' else '',
-                                producer=str(item.get('producer', '')) if self.mode == 'semantic' else '',
                                 provenance=item.get('provenance', []) if self.mode == 'semantic' and isinstance(item.get('provenance', []), list) else [],
                                 scope=str(item.get('scope', 'root')) if self.mode == 'semantic' else 'root',
                                 validity=item.get('validity', 'valid') if self.mode == 'semantic' else 'valid')
@@ -101,7 +98,7 @@ class ResearchAgent(HalfDuplexAgent):
             else:
                 fields = ('id', 'name', 'data_type', 'value', 'resolution')
                 if self.mode == 'semantic':
-                    fields += ('meaning', 'semantic_definition', 'intention', 'producer', 'provenance', 'scope', 'validity')
+                    fields += ('meaning', 'provenance', 'scope', 'validity')
                 context = json.dumps([{k: b.as_dict()[k] for k in fields} for b in state.store.find_bindings() if b.validity == 'valid'], ensure_ascii=False)
             prompt = [system, SystemMessage(role='system', content='Prior execution state (may be incomplete):\n' + context)] + state.messages[cut:]
         response = self._call(prompt, tools=self.tools)

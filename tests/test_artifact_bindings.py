@@ -13,28 +13,28 @@ class ArtifactBindingTests(unittest.TestCase):
    registry=ActionRegistry();registry.register(Action('count',lambda data:len(data),{'data':'list'},'int'))
    r=TaskRuntime(registry);r.enable_artifacts(Path(tmp)/'artifacts',threshold=16);r.create_task('root',task_id='r');r.create_binding('r',{'id':'b','name':'records','data_type':'list'})
    self.assertEqual(r.store._bindings['b'].storage,'unresolved')
-   value=[{'id':'id-'+str(i),'count':i} for i in range(30)];r.resolve_binding('r','b',value,{'source':'test'});old=r.store._bindings['b'].artifact_ref
-   self.assertEqual(r.store._bindings['b'].storage,'artifact');self.assertIsNone(r.store._bindings['b'].value);self.assertEqual(r.retrieve_binding('r','b').provenance,[{'source':'test'}])
+   value=[{'id':'id-'+str(i),'count':i} for i in range(30)];r.resolve_binding('r','b',value,{'source':'test'});old=r.agent_state['__information__']['objects'][r.store._bindings['b'].data_ref]['artifact_ref']
+   self.assertEqual(r.store._bindings['b'].storage,'shared');self.assertIsNone(r.store._bindings['b'].value);self.assertEqual(r.agent_state['__information__']['objects'][r.store._bindings['b'].data_ref]['provenance'],[{'source':'test'}])
    self.assertEqual(r.execute_action('r','count',{'data':{'$ref':{'binding':'b','path':[]}}}),30)
    self.assertEqual(r.store.artifact_store.get(old),value)
-   r.update_binding('r','b',[{'id':'changed'}]*30,{'source':'correction'});self.assertNotEqual(old,r.store._bindings['b'].artifact_ref);self.assertEqual(r.store.artifact_store.get(old),value)
+   r.update_binding('r','b',[{'id':'changed'}]*30,{'source':'correction'});self.assertNotEqual(old,r.agent_state['__information__']['objects'][r.store._bindings['b'].data_ref]['artifact_ref']);self.assertEqual(r.store.artifact_store.get(old),value)
    path=Path(tmp)/'snapshot.json';r.save(path);restored=TaskRuntime.load(path,registry);self.assertEqual(restored.retrieve_binding('r','b').value,[{'id':'changed'}]*30)
    self.assertEqual(restored.store.artifact_store.get(old),value)
  def test_small_none_and_corruption(self):
   with tempfile.TemporaryDirectory() as tmp:
    r=TaskRuntime();r.enable_artifacts(Path(tmp)/'a',threshold=5);r.create_task('root',task_id='r');r.create_binding('r',{'id':'n','name':'none','data_type':'json'});r.resolve_binding('r','n',None,{})
-   self.assertEqual(r.store._bindings['n'].storage,'inline');self.assertIsNone(r.retrieve_binding('r','n').value)
-   r.create_binding('r',{'id':'x','name':'data','data_type':'str'});r.resolve_binding('r','x','abcdefghijk',{});ref=r.store._bindings['x'].artifact_ref
+   self.assertEqual(r.agent_state['__information__']['objects'][r.store._bindings['n'].data_ref]['storage'],'inline');self.assertIsNone(r.retrieve_binding('r','n').value)
+   r.create_binding('r',{'id':'x','name':'data','data_type':'str'});r.resolve_binding('r','x','abcdefghijk',{});ref=r.agent_state['__information__']['objects'][r.store._bindings['x'].data_ref]['artifact_ref']
    (Path(tmp)/'a'/(ref[7:]+'.json')).write_text('tampered')
    with self.assertRaises(ValueError):r.retrieve_binding('r','x')
  def test_w2_large_binding_survives_agent_snapshot(self):
   with tempfile.TemporaryDirectory() as tmp:
    inspector=BindingInspectionBackend();a=W2WorkplaceAgent(FakeClient([]),CombinedBackend(inspector),'test',artifact_root=Path(tmp)/'artifacts');a.agent._open_frame(a.state);f=a.state.active_frame;r=a.state.runtime
    r.create_binding(f,{'id':'big','name':'big','data_type':'str'});r.resolve_binding(f,'big','x'*9000,{'source':'observation'})
-   self.assertEqual(r.store._bindings['big'].storage,'artifact')
+   self.assertEqual(r.agent_state['__information__']['objects'][r.store._bindings['big'].data_ref]['storage'],'artifact')
    snapshot=Path(tmp)/'snapshot.json';a.save(snapshot);b=W2WorkplaceAgent.restore(snapshot,FakeClient([]),CombinedBackend(BindingInspectionBackend()))
    self.assertEqual(b.state.runtime.retrieve_binding(f,'big').value,'x'*9000)
-   self.assertEqual(b.state.runtime.store._bindings['big'].artifact_ref,r.store._bindings['big'].artifact_ref)
+   self.assertEqual(b.state.runtime.store._bindings['big'].data_ref,r.store._bindings['big'].data_ref)
  def test_views_are_explicitly_partial_and_nonmutating(self):
   obj={'id':'b','name':'listing','type':'dict','meaning':'listing','value':{'body':'z'*10000,'status':200}}
   view=binding_view(obj);self.assertFalse(view['complete']);self.assertIn('Partial',view['notice']);self.assertEqual(len(obj['value']['body']),10000);self.assertLess(len(json.dumps(view)),3000)
@@ -72,7 +72,7 @@ class W2IntegrationTests(unittest.TestCase):
    self.assertEqual(a.advance()['status'],'running');self.assertEqual(a.advance()['status'],'running');self.assertEqual(a.advance()['status'],'completed')
    self.assertEqual(len(a.state.runtime.agent_state['__inspection_log__']),1)
    pending=a.state.runtime.agent_state['__skills__']['pending'];inspected=[x for x in pending.values() if x['action']=='inspect_binding'][0]
-   self.assertIn('secret-',inspected['content']);self.assertTrue(any(b.storage=='artifact' for b in a.state.runtime.store._bindings.values()))
+   self.assertIn('secret-',inspected['content']);self.assertTrue(any(o['storage']=='artifact' for o in a.state.runtime.agent_state['__information__']['objects'].values()))
 
 class InspectionOperationTests(unittest.TestCase):
  def test_aggregate_exact_decimal_search_and_bounded_full(self):

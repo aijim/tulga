@@ -52,7 +52,7 @@ class PublicAPITests(unittest.TestCase):
    agent=TulgaAgent(FakeClient([plan]),CombinedBackend(TableProcessingBackend()),artifact_root=tmp,artifact_threshold=1)
    task=agent.submit('Group data',execution_mode='autonomous',task_id='t',inputs={'attendance':data});agent.advance()
    self.assertEqual(agent.inspect(task)['status'],'completed')
-   result=agent._controller.runtime.agent_state['__table_processing__'][0]
+   result=next(o['provenance'][0] for o in agent._controller.runtime.agent_state['__information__']['objects'].values() if o.get('provenance') and o['provenance'][0].get('action')=='process_table')
    self.assertEqual(agent._controller.runtime.store.artifact_store.get(result['output_ref'])['rows'],[{'employee':'A','days':5}])
    self.assertEqual(agent.artifact(task,result['output_ref'])['rows'],[{'employee':'A','days':5}])
    with self.assertRaises(PermissionError):agent.artifact(task,'sha256:'+'0'*64)

@@ -119,7 +119,7 @@ def attendance_case(temp):
     runtime.create_binding(group,{'id':'group:input','name':'attendance table','data_type':'json','visibility':'descendants'})
     runtime.resolve_binding(group,'group:input',table,{'source':'offline recorded CSV and recorded rosters','acquisition_task':'acquire'})
     g.advance();group_status=g.inspect(group)['status']
-    grouped=[x for x in runtime.agent_state.get('__table_processing__',[])];group_error=None
+    grouped=[{**x['provenance'][0],'data_ref':x['id']} for x in runtime.agent_state.get('__information__',{}).get('objects',{}).values() if x.get('provenance') and x['provenance'][0].get('action')=='process_table'];group_error=None
     if group_status=='completed':
         final=runtime.store.artifact_store.get(grouped[-1]['output_ref'])
     else:

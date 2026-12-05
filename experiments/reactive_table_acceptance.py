@@ -22,7 +22,7 @@ def main():
   try:
    agent.submit(goal,execution_mode='reactive',task_id=task,inputs={'attendance':data},budget=5);record['advance']=agent.advance(max_steps=5)
    record['status']=agent.inspect(task);r=agent._controller.runtime;state=r.agent_state['__flat_reactive__'][task];record['traces']=state['traces'];record['history']=state['history'];record['outputs']=agent.outputs(task,include_intermediate=True);record['evidence']=agent.evidence(task)
-   processing=r.agent_state.get('__table_processing__',[]);record['processing']=processing;record['tables']=[r.store.artifact_store.get(x['output_ref']) for x in processing]
+   processing=[x['provenance'][0] for x in r.agent_state.get('__information__',{}).get('objects',{}).values() if x.get('provenance') and x['provenance'][0].get('action')=='process_table'];record['processing']=processing;record['tables']=[r.store.artifact_store.get(x['output_ref']) for x in processing]
    verified=any(any(row.get('employee')=='A' and 5 in row.values() and '0.30' in row.values() for row in table['rows']) and any(row.get('employee')=='B' and 1 in row.values() and '2.50' in row.values() for row in table['rows']) for table in record['tables'])
    record['independent_check']={'expected_rows_observed':verified};
   except Exception as exc:record['error']=f'{type(exc).__name__}: {exc}'

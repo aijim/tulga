@@ -8,17 +8,13 @@ class Binding:
     data_type: str
     value: Any = None
     meaning: str = ''
-    intention: str = ''
-    semantic_definition: dict = field(default_factory=dict)
     scope: str = 'root'
     visibility: str = 'descendants'
-    producer: str = ''
     provenance: list = field(default_factory=list)
     dependencies: list[str] = field(default_factory=list)
     resolution: str = 'unresolved'
     validity: str = 'valid'
     version: int = 0
-    update_policy: str = 'refresh_on_correction'
     storage: str | None = None
     artifact_ref: str | None = None
     metadata: dict = field(default_factory=dict)

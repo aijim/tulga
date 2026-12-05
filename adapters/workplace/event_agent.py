@@ -60,7 +60,7 @@ class WorkplaceEventAgent:
    description=spec.get('description','')
    if asynchronous:description+=' This action waits for a future reply: supply intention_binding for an unresolved local binding. Its immediate result is a correlation record; the reply is a later observation.'
    classification=spec.get('execution_type','communication' if asynchronous else 'unknown')
-   self.runtime.registry.register(Action(name,execute,inputs,'dict',kind='external',description=description,reply_event_type='tool_result' if asynchronous else None,reply_id_field='message_id',async_requires_intention=asynchronous,execution_type=classification))
+   self.runtime.registry.register(Action(name,execute,inputs,'dict',kind='external',description=description,reply_event_type='tool_result' if asynchronous else None,reply_id_field='message_id',async_requires_intention=asynchronous,execution_type=classification,shared_output=spec.get('shared_output',False)))
   if 'calculate_exact' not in self.runtime.registry.actions:
    from runtime.data_processing.arithmetic import calculate_exact
    self.runtime.registry.register(Action('calculate_exact',calculate_exact,{'spec_json':'str'},'dict',kind='deterministic',execution_type='pure_computation',description='Exact decimal arithmetic. spec_json is {operation,values,places,rounding}; operation is sum, divide (division is accepted), mean, percentage, or round; values are decimal strings or integers; places is required 0..12; rounding is half_even or half_up. Returns a decimal string.'))
