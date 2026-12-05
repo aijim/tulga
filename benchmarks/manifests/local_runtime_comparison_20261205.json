@@ -1,0 +1,32 @@
+{
+  "status": "frozen before corrected inference",
+  "model": "Qwen/Qwen3-0.6B",
+  "snapshot": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "model_file_sha256": {
+    "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+  },
+  "conditions": {
+    "L0": "Qwen native tool chat-template",
+    "L1": "current TULGA reactive prompt",
+    "L2": "same reactive context with simplified instruction",
+    "L3": "actual TULGA SkillPlanner prompt and schema"
+  },
+  "decoding": "CUDA float16 greedy, thinking disabled, max_new_tokens 160",
+  "limitations": [
+    "synthetic reconstructions based on recorded evidence",
+    "L0 is generated tool-call text, not API native tool-call execution",
+    "L3 exposes additional built-in skill contracts",
+    "held-out cases were already seen in the earlier exploratory run",
+    "some case capabilities are synthetic diagnostic stand-ins",
+    "no actions executed"
+  ],
+  "sha256": {
+    "experiments/local_decision_cases.json": "8ade6eda07827da13b94ad0c188d56ebeec4a1df8f5baa97f444486a59b83b47",
+    "experiments/local_runtime_comparison.py": "a07a9345f59d8e3409af7c061c256d6a3ae31b7b990be5ced0bd8faeb0919ad3",
+    "experiments/local_decision_evaluation.py": "8ae600cf5fb0a395748dd4c3fd9b3194b50509a4b174df4d2896f15c81a527e0",
+    "experiments/prepare_runtime_decision_contexts.py": "7912c3bb67ed211be7ad3446bdf756957d428002fe7491ca322ec906a6197d9d",
+    "results/local_decision_evaluation_20261205/runtime_contexts.json": "4e0f55fcea1d59e61f32a4e9400376ccf4d41ab81ac80e85b4283cb2d108857b"
+  }
+}

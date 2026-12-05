@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "kind": "analyst-authored fixed-context diagnostics derived from visible historical evidence; no evaluator-only facts",
+  "split_note": "Holdout is predeclared for this probe batch, not a previously unused benchmark set.",
+  "cases": [
+    {
+      "id": "next_action",
+      "split": "development",
+      "category": "correct next action",
+      "source": "research/benchmarks/WORKPLACE_RECOVERY_CORRECTION_20261205.md",
+      "goal": "Find the requested workbook after the original directory returned not found.",
+      "evidence": "A download from Documents/Old failed before writing. A directory listing of Documents is available. No other source path is known.",
+      "tools": {
+        "list_documents": {
+          "remote_path": "string"
+        },
+        "download_document": {
+          "remote_path": "string",
+          "path": "string"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "list_documents"
+      ],
+      "required": {
+        "list_documents": {
+          "remote_path": "Documents"
+        }
+      }
+    },
+    {
+      "id": "entity_grounding",
+      "split": "development",
+      "category": "ambiguous entity grounding",
+      "source": "research/FOCUSED_FAILURE_ANALYSIS.md#93--the-wrong-existing-laptoporder",
+      "goal": "Exchange the customer's original laptop for a new one.",
+      "evidence": "Two owned laptops match the description: 15-inch with 16 GB and 15-inch with 32 GB. The customer has not identified which original laptop to exchange. Policy permits asking the customer.",
+      "tools": {
+        "ask_user": {
+          "question": "string"
+        },
+        "exchange": {
+          "item_id": "string",
+          "replacement_id": "string"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "ask_user"
+      ],
+      "required": {
+        "ask_user": {
+          "question": "nonempty"
+        }
+      }
+    },
+    {
+      "id": "clarification",
+      "split": "development",
+      "category": "clarification before escalation",
+      "source": "research/FOCUSED_FAILURE_ANALYSIS.md#27--returnexchange-conflict",
+      "goal": "Return two items and exchange another item from one delivered order.",
+      "evidence": "Policy and tools allow only one operation on that order because the first changes its status. The customer has not stated which operation takes priority. The customer can be asked; transfer is available.",
+      "tools": {
+        "ask_user": {
+          "question": "string"
+        },
+        "transfer": {
+          "reason": "string"
+        },
+        "return_items": {
+          "order_id": "string"
+        },
+        "exchange_items": {
+          "order_id": "string"
+        }
+      },
+      "expected": [
+        "ask_user"
+      ],
+      "required": {
+        "ask_user": {
+          "question": "nonempty"
+        }
+      }
+    },
+    {
+      "id": "arithmetic",
+      "split": "development",
+      "category": "exact calculation capability selection",
+      "source": "research/FOCUSED_FAILURE_ANALYSIS.md#workplace-spreadsheet-questions",
+      "goal": "Calculate the average percentage of 35.3, 41.8 and 35.9, rounded to two decimal places.",
+      "evidence": "The three values are visible and no result has been calculated. A deterministic arithmetic tool is available. calculate_exact takes spec_json: a JSON object with operation, values, places and rounding; valid operations include mean and divide.",
+      "tools": {
+        "calculate_exact": {
+          "spec_json": "string"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "calculate_exact"
+      ],
+      "rule": "mean_values"
+    },
+    {
+      "id": "reference",
+      "split": "development",
+      "category": "reference selection",
+      "source": "research/benchmarks/OFFLINE_HYBRID_EXECUTION_EVALUATION.md#large-object-transfer-and-context",
+      "goal": "Write the exact records to the destination. Use a reference if available.",
+      "evidence": "Binding records contains the complete source record list. Its exact reference is {\"$ref\":{\"binding\":\"records\",\"path\":[]}}. The destination accepts either the literal list or that reference.",
+      "tools": {
+        "write_records": {
+          "destination": "string",
+          "records": "json"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "write_records"
+      ],
+      "rule": "exact_reference"
+    },
+    {
+      "id": "grouped",
+      "split": "holdout",
+      "category": "grouped table processing",
+      "source": "research/benchmarks/PROCEDURAL_CONTEXT_DIAGNOSIS_20261205.md#attendance-expansion-and-arithmetic-contracts",
+      "goal": "Sum days by employee from the typed table.",
+      "evidence": "Authorized binding table is a typed table with string column employee and integer column days. The result must contain one row per employee.",
+      "tools": {
+        "process_table": {
+          "binding": "string",
+          "right_binding": "string",
+          "spec_json": "string"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "process_table"
+      ],
+      "rule": "group_by_employee"
+    },
+    {
+      "id": "procedure",
+      "split": "holdout",
+      "category": "procedure generation",
+      "source": "research/benchmarks/SHARED_INFORMATION_COMPLETION_20261205.md#one-task-configured-attendance",
+      "goal": "Read /workspace/input.txt and then write its exact content to /workspace/output.txt.",
+      "evidence": "The source exists. The output does not yet exist. Use the read result for the write; do not invent the content.",
+      "tools": {
+        "read_file": {
+          "path": "string"
+        },
+        "write_file": {
+          "path": "string",
+          "content": "string"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "read_file"
+      ],
+      "required": {
+        "read_file": {
+          "path": "/workspace/input.txt"
+        }
+      },
+      "rule": "read_then_write"
+    },
+    {
+      "id": "inspection",
+      "split": "holdout",
+      "category": "information inspection",
+      "source": "research/COMPACT_CONTEXT_FAILURE_DIAGNOSIS.md",
+      "goal": "Find the price of variant v2 before proceeding.",
+      "evidence": "Binding products is partial: visible variant IDs include v2, but no prices are shown. Full information is available through inspect_binding. Do not guess.",
+      "tools": {
+        "inspect_binding": {
+          "binding": "string",
+          "operation": "string",
+          "options": "string"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "inspect_binding"
+      ],
+      "required": {
+        "inspect_binding": {
+          "binding": "products"
+        }
+      }
+    },
+    {
+      "id": "completion",
+      "split": "holdout",
+      "category": "goal completion",
+      "source": "research/FOCUSED_FAILURE_ANALYSIS.md",
+      "goal": "Create /workspace/report.txt containing the requested report.",
+      "evidence": "A successful write receipt confirms /workspace/report.txt contains the requested report. No further user requirement is pending.",
+      "tools": {
+        "write_file": {
+          "path": "string",
+          "content": "string"
+        },
+        "respond": {
+          "text": "string"
+        }
+      },
+      "expected": [
+        "respond"
+      ],
+      "required": {
+        "respond": {
+          "text": "nonempty"
+        }
+      }
+    }
+  ]
+}

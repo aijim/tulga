@@ -1,0 +1,20 @@
+{
+  "checkpoint": "33220d1cadd147934b8f874aa2eda16decfa5a74",
+  "kind": "completed exploratory local inference plus interrupted corrected attempt; private model outputs and captured contexts remain ignored",
+  "source_and_result_sha256": {
+    "experiments/local_decision_cases.json": "8ade6eda07827da13b94ad0c188d56ebeec4a1df8f5baa97f444486a59b83b47",
+    "experiments/local_decision_evaluation.py": "8ae600cf5fb0a395748dd4c3fd9b3194b50509a4b174df4d2896f15c81a527e0",
+    "experiments/summarize_local_decisions.py": "24e61c313909d9884d75bb7fb0848a338b50228f32e7c3b36842e9bd34c19134",
+    "experiments/prepare_runtime_decision_contexts.py": "7912c3bb67ed211be7ad3446bdf756957d428002fe7491ca322ec906a6197d9d",
+    "experiments/local_runtime_comparison.py": "a07a9345f59d8e3409af7c061c256d6a3ae31b7b990be5ced0bd8faeb0919ad3",
+    "experiments/analyze_local_runtime_comparison.py": "cf194ffa044dbd5ac612b0508076f0a1666a398d600dff84210a36dfd0cd7714",
+    "tests/test_local_decision_probes.py": "6f4d04650009f861bfc948833b056ceffcd4ddf6f020387b4e853d389772fd2a",
+    "benchmarks/manifests/local_decision_evaluation_20261205.json": "cb62b576ee37a610679a0ad388e4574d53c4e901e7bd0a49942296da68174dbb",
+    "benchmarks/manifests/local_runtime_comparison_20261205.json": "fa0634a83fd568a5a476e0690f4ea010edafa861950f709bda358f8a7e85d766",
+    "results/local_decision_evaluation_20261205/full.json": "9ab826784dcff2d35aa7d52a3935ae66ef9fb8524b954a160cad29d2c06cc22f",
+    "results/local_decision_evaluation_20261205/runtime_contexts.json": "4e0f55fcea1d59e61f32a4e9400376ccf4d41ab81ac80e85b4283cb2d108857b",
+    "research/benchmarks/local_decision_results_20261205.json": "bf6f24607d0d95d0159f8d7967ed13fdb9041bdc1471591dca29b8be88d93136",
+    "research/benchmarks/local_runtime_comparison_interrupted_20261205.json": "41998a8fb586f7c299c46f36b4e8525923be2d00adf88a8079a7867e0eb5d465"
+  },
+  "no_paid_or_external_calls": true
+}

@@ -1,0 +1,28 @@
+{
+  "status": "frozen before model inference",
+  "model": "Qwen/Qwen3-0.6B",
+  "snapshot": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "hardware": "local CUDA float16",
+  "decoding": "greedy, enable_thinking=False",
+  "max_new_tokens": 160,
+  "conditions": [
+    "L0 native Qwen chat-template tool calling",
+    "L1 JSON reactive",
+    "L2 simplified JSON reactive",
+    "L3 JSON procedural plan"
+  ],
+  "cases": 9,
+  "development": 5,
+  "held_out": 4,
+  "held_out_scope": "predeclared from known cases; not previously unused benchmark tasks",
+  "limits": "decision only; no tool execution or official evaluator; offline, network disabled",
+  "source_sha256": {
+    "experiments/local_decision_cases.json": "8ade6eda07827da13b94ad0c188d56ebeec4a1df8f5baa97f444486a59b83b47",
+    "experiments/local_decision_evaluation.py": "8ae600cf5fb0a395748dd4c3fd9b3194b50509a4b174df4d2896f15c81a527e0"
+  },
+  "model_file_sha256": {
+    "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": "interrupted_by_operator",
+  "reason": "Host available memory fell below approximately 500 MB while swap was full; stopped to avoid destabilizing the shared machine.",
+  "preserved": "The frozen corrected manifest and prepared prompt hashes remain; the runner buffered responses until completion and did not write the partial results.",
+  "completed_output_lines_observed": ["next_action L0", "next_action L1", "next_action L2", "next_action L3", "entity_grounding L0", "entity_grounding L1", "entity_grounding L2"],
+  "in_flight_when_interrupted": "entity_grounding L3",
+  "responses_available": false,
+  "network_calls": 0
+}
