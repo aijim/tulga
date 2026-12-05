@@ -1,0 +1,54 @@
+{
+  "status": "frozen_before_inference",
+  "runtime_commit": "2ad5f11",
+  "runner_sha256": "6b43709d295a1026f50150b9f24609414394ba95444a3af1c3ba48fba3eebb35",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "max_output_tokens": 1024,
+  "cases": {
+    "retail27_clarification": {
+      "source": "results/accuracy_first_tau2_20261205/27_T1_inferences.json",
+      "record_id": 7,
+      "context_sha256": "e0d18967fdbc20db1193d2bc2bab8ec78697ab81516d7e5ab84a06d0e991b5a8"
+    },
+    "retail5_confirmation": {
+      "source": "results/accuracy_first_tau2_20261205/5_T1_inferences.json",
+      "record_id": 14,
+      "context_sha256": "da3be6c8268f3477039b1934e4fc964f1e99d4a42aea0b056af2c2f7b48a9031"
+    }
+  },
+  "conditions": [
+    "history_proxy",
+    "reactive_json",
+    "reactive_native"
+  ],
+  "requests": {
+    "retail27_clarification:history_proxy": {
+      "request_sha256": "5b5f8835bcb6a66715c88c01cfb026a39a1181b7d27594b7c3e101f7d77528f5",
+      "local_bytes": 39931
+    },
+    "retail27_clarification:reactive_json": {
+      "request_sha256": "058287caaf6b12b8c3a9fb774bac17a98c7f04e45b78c8569aed83f0cbfed608",
+      "local_bytes": 35559
+    },
+    "retail27_clarification:reactive_native": {
+      "request_sha256": "b29a398a6facdc03cdbece214469a8b12dc6e228bef1203841e590a7c6cfdbf5",
+      "local_bytes": 40154
+    },
+    "retail5_confirmation:history_proxy": {
+      "request_sha256": "62efa0bc32421be5a923eaf0ed73cf4300c5f27d1f361c29bd55cf2cfb6bafa3",
+      "local_bytes": 51205
+    },
+    "retail5_confirmation:reactive_json": {
+      "request_sha256": "ab96a722aff2dc4679afeabc05fe0368f2f8b2f18bf3121900ca128663ab3492",
+      "local_bytes": 46833
+    },
+    "retail5_confirmation:reactive_native": {
+      "request_sha256": "645c3164667a462c18c3cb18104bb347bdb4eb1be4f9679f7ec9aa3df3882260",
+      "local_bytes": 51428
+    }
+  },
+  "request_limit_bytes": 100000,
+  "budget": "Existing $11 shared agent/retail ledger within overall $12 allocation; no separate new budget",
+  "notes": "Decision-only development cases; no actions or simulator. H is a history-style proxy with TULGA bindings; not the actual baseline. Contracts retain arguments_json. Responses may be ambiguous or invalid."
+}
