@@ -1,0 +1,39 @@
+{
+  "status": "proposal_only_no_autonomous_inference",
+  "runtime_commit": "2ad5f11",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "task": "27",
+  "task_status": "previously evaluated development regression; not held out",
+  "conditions": [
+    "history",
+    "full_history",
+    "native_history"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "simulator_model": "openai/gpt-4.1-mini",
+  "max_steps": 30,
+  "max_errors": 5,
+  "agent_output_tokens": 2048,
+  "simulator_output_tokens": 1024,
+  "agent_prompt_limit_bytes": 1000000,
+  "remaining_agent_reservation_usd": "0.5166726",
+  "budget_status": "no batch authorized beyond existing allocation; establish new ceiling and current pricing before freeze and execution",
+  "agent_estimate_usd": "roughly 0.71 total for one H/R-JSON/R-Native task using incomplete prior estimates, excluding simulator and unknown charges; not an upper bound",
+  "required_before_execution": [
+    "approve aggregate ceiling covering all paid calls",
+    "verify pricing and provider",
+    "freeze complete executable-source and task hashes",
+    "set shared agent and simulator budget guards",
+    "stop on first guard or recording failure"
+  ],
+  "file_sha256": {
+    "experiments/controlled_tau2_smoke.py": "6a2072467d7a09c708ab997c06a66c01a291a28499a62e5bb31aee600732a1a5",
+    "experiments/cross_tau2_binding_selection.py": "fb5f4413ae13245bb0c39e8a3c80c0587971a3897d84e3fe7b28d7590268a13f",
+    "tests/test_controlled_native_smoke.py": "bab6426d164008423b3b33514663dfdffc73630c5fde459db742c0f8ce37216e",
+    "agent/model_client.py": "09b819aa67e93753ccbda00e9f5db01f77d5ee9fe54a0ebb24bae51b8d104628",
+    "agent/inference_safeguards.py": "aa2ef4898dfbf52504f4c84ce4d579ad6c17ca1599f8cd767f3a0ce33cff84d8",
+    "runtime/unified/reactive.py": "edb46b7c8dc6b89a6677aff850857e729ab0bece4cc6e344eae7d6f21b7bcfd4"
+  },
+  "notes": "H uses official native tool schema; both R conditions use the same nested arguments_json contracts and authorization; user simulator conversations can differ."
+}

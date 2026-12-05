@@ -31,6 +31,10 @@ class ViewClient:
     except (ValueError,TypeError):pass
   if mode=='reference_contract':p['instruction']+=' Prefer scoped $ref values when an action argument comes from an existing binding; use inspection when needed to locate exact fields. Do not guess.'
   self.prompts.append(redact(p));return self.client.complete(json.dumps(p,ensure_ascii=False,default=str))
+ def complete_tools(self,prompt,tools):
+  if mode!='full_history':raise ValueError('native tool calls require the full-history condition')
+  self.prompts.append(redact(json.loads(prompt)))
+  return self.client.complete_tools(prompt,tools)
 
 class ExperimentAgent(ReferenceTauAgent):
  def __init__(self,tools,domain_policy,client,budget=30):

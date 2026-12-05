@@ -15,7 +15,7 @@ def run():
     # Task existence and evaluator compatibility are checked against the pinned
     # benchmark below; do not hard-code the earlier development task IDs.
     p.add_argument('--task', required=True)
-    p.add_argument('--condition', choices=('history', 'full_history', 'compact_optional', 'deduplicated'), required=True)
+    p.add_argument('--condition', choices=('history', 'full_history', 'native_history', 'compact_optional', 'deduplicated'), required=True)
     p.add_argument('--output-dir', required=True)
     p.add_argument('--batch-budget', type=float, default=10.0)
     p.add_argument('--run-budget', type=float, default=2.0)
@@ -29,7 +29,7 @@ def run():
         raise ValueError('invalid budget')
     ledger = BudgetLedger(Path(os.getenv('TULGA_EXPERIMENT_LEDGER', str(root/'budget_ledger.json'))), args.batch_budget, args.run_budget, name)
     recorder = InferenceRecorder(root/(name+'_inferences.json'), ledger, args.task, args.condition)
-    os.environ['TULGA_REFERENCE_CONDITION'] = 'full_history' if args.condition in ('deduplicated', 'history') else args.condition
+    os.environ['TULGA_REFERENCE_CONDITION'] = 'full_history' if args.condition in ('deduplicated', 'history', 'native_history') else args.condition
     import experiments.cross_tau2_binding_selection as selection
     import experiments.cross_tau2_pilot as pilot
     if args.condition == 'deduplicated':
@@ -53,6 +53,8 @@ def run():
         def get_init_state(self, *a, **kw):
             state = super().get_init_state(*a, **kw)
             captured['state'] = state
+            if args.condition == 'native_history':
+                state.agent._reactive_interface = 'native'
             return state
 
         def generate_next_message(self, message, state):
@@ -88,6 +90,19 @@ def run():
                 raise
             recorder.finish(record, started, {'text': response.text, 'usage': (response.raw or {}).get('usage'),
                                                 'provider_response': response.raw})
+            return response
+
+        def complete_tools(self, prompt, tools):
+            request = {'model': self.model, 'reasoning_effort': self.reasoning_effort,
+                       'prompt': prompt, 'tools': tools, 'max_output_tokens': 2048}
+            record, started = guarded_start(self.model, 'agent_decision', request, 2048, self.reasoning_effort)
+            try:
+                response = super().complete_tools(prompt, tools)
+            except Exception as exc:
+                recorder.finish(record, started, error=exc)
+                raise
+            recorder.finish(record, started, {'text': response.text, 'tool_calls': response.tool_calls,
+                                                'usage': (response.raw or {}).get('usage'), 'provider_response': response.raw})
             return response
 
     original_user = user_module.generate
