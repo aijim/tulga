@@ -29,3 +29,11 @@ flowchart TD
 | Integration | Host-provided action backends and workplace adapters | [adapters/workplace](../adapters/workplace) |
 
 The older [`runtime/execution_binding`](../runtime/execution_binding), [`runtime/python_interface`](../runtime/python_interface), other agent variants and benchmark adapters are retained for research and compatibility; not all are on the public execution path. See [execution](execution.md), [information management](information-management.md), and the [research summary](../research/RESEARCH_SUMMARY.md).
+
+## Execution and correctness boundaries
+
+Grounding identifies the entity the user means; a binding then associates the selected entity with a task, and reference resolution supplies its exact stored value to an action. Exact reference resolution cannot establish that the original grounding was correct.
+
+Use deterministic capabilities for exact arithmetic and structured transformations when they apply. Neural interpretation remains useful for ambiguous language and qualitative meaning; a successful intermediate calculation does not ensure that a later neural step uses it correctly.
+
+A runtime's terminal state, satisfaction of the user's goal, and an external benchmark's completion signal are distinct. Check execution receipts, output evidence and external submission independently where applicable. See the [focused forensic analysis](../research/FOCUSED_FAILURE_ANALYSIS.md) for observed examples and limitations.

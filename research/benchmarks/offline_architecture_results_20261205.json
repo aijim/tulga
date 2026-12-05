@@ -1,0 +1,54 @@
+{
+  "receipt_replay": {
+    "source": "results/workplace_regression_20261205/runs/admin-remove-pages-pdf/R/trajectory.json",
+    "recorded_successful_receipts": 11,
+    "replayed_receipts": 11,
+    "restored_bindings": 6,
+    "candidate_matching_literal_arguments": 8,
+    "unambiguous_exact_hydrations": 2,
+    "ambiguous_matches": 6,
+    "equivalent_reference_invocations": 2,
+    "literal_json_bytes": 60,
+    "reference_json_bytes": 143,
+    "limits": "Fixture contracts inferred from saved arguments; no live service, failed actions, model decision, or historical prompt equivalence replayed."
+  },
+  "oracle_artifacts": {
+    "pdf": {
+      "source_pages": 39,
+      "output_pages": 17,
+      "page_text_verified": 17,
+      "source_unchanged": true,
+      "limitations": "page content cloned; document structure, outlines, attachments and signatures are not guaranteed",
+      "source_sha256": "98f0255c0ccb0c7611b0d9272355e71b027b399f547c4c9ff1de2b3e7be3576b"
+    },
+    "workbook": {
+      "changed_cells": 26,
+      "unchanged_cells_checked": 1078,
+      "unchanged_formulas_checked": 25,
+      "sheet_names_preserved": true,
+      "source_unchanged": true,
+      "limitations": "supported workbook features only; formulas are not recalculated",
+      "source_sha256": "6713ac42612601bcfbbee9453905a059ad62c4950abcd7437fa12730146adb5f"
+    }
+  },
+  "oracle_calculation": {
+    "historical_average": "37.67",
+    "grouped_fixture_rows": 3,
+    "groups": 2,
+    "note": "Attendance-shaped synthetic fixture; not the historical employee/department workflow."
+  },
+  "historical_attendance": {
+    "source_rows": 170,
+    "employees": 17,
+    "departments": 6,
+    "metrics_compared": 18,
+    "matches_prior_independent_calculation": true,
+    "note": "Oracle uses recorded membership, known ten-day observations and the prior independent interpretation; not an autonomous planner or official score."
+  },
+  "configured_arithmetic": {
+    "runtime_status": "completed",
+    "answer": "37.67",
+    "model_calls": 0,
+    "note": "Configured procedure over recorded numbers; no autonomous decision."
+  }
+}

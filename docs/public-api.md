@@ -13,7 +13,9 @@ agent.save("private/task.snapshot.json")
 restored = TulgaAgent.resume("private/task.snapshot.json", model, tools)
 ```
 
-- `submit(goal, execution_mode="reactive" | "autonomous", ...)` creates a task. Named JSON `inputs` require an artifact store. Reactive mode does not accept completion contracts.
+- `submit(goal, execution_mode="reactive" | "autonomous", ...)` creates a task; reactive is the default. Named JSON `inputs` require an artifact store. Both modes accept caller-supplied deterministic completion contracts; they do not prove that the natural-language goal is satisfied.
+- `submit(..., conversational=True)` keeps a reactive task open after a response. `continue_task(task_id, message)` supplies the next user observation while that task is awaiting a turn. The existing call budget, bindings and history persist; the caller must cancel or otherwise manage the session lifecycle.
+- `submit(..., semantic_verification=True)` optionally requests a budgeted semantic completion assessment for a terminal reactive task. It is not available with conversational turns, is not independent proof of goal satisfaction, and has not been evaluated in the focused pilot.
 - `execute(goal, workflow, ...)` installs a configured skill plan or a trusted host workflow factory. Communication skills require authorized contacts.
 - `advance(max_steps=..., deadline_at=..., snapshot=...)` performs runnable work; it does not start a background worker. The host schedules subsequent calls.
 - `observe(execution_id, result)` and `observe_event(event)` deliver external observations. Authentication and authorization of event sources remain host responsibilities.

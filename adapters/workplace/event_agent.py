@@ -61,6 +61,9 @@ class WorkplaceEventAgent:
    if asynchronous:description+=' This action waits for a future reply: supply intention_binding for an unresolved local binding. Its immediate result is a correlation record; the reply is a later observation.'
    classification=spec.get('execution_type','communication' if asynchronous else 'unknown')
    self.runtime.registry.register(Action(name,execute,inputs,'dict',kind='external',description=description,reply_event_type='tool_result' if asynchronous else None,reply_id_field='message_id',async_requires_intention=asynchronous,execution_type=classification))
+  if 'calculate_exact' not in self.runtime.registry.actions:
+   from runtime.data_processing.arithmetic import calculate_exact
+   self.runtime.registry.register(Action('calculate_exact',calculate_exact,{'spec_json':'str'},'dict',kind='deterministic',execution_type='pure_computation',description='Exact decimal arithmetic. spec_json is {operation,values,places,rounding}; operation is sum, divide (division is accepted), mean, percentage, or round; values are decimal strings or integers; places is required 0..12; rounding is half_even or half_up. Returns a decimal string.'))
   if 'service_request' in self.runtime.registry.actions:
    self.runtime.registry.register(Action('discover_contacts',self._discover_contacts,{'names':'list'},'dict',kind='external',description='Find uniquely named workplace users and prepare direct-message contacts for later information requests.'))
    if 'request_reply' in self.runtime.registry.actions:
@@ -114,11 +117,30 @@ class WorkplaceEventAgent:
  def _skill_contracts(self):
   readiness=self.backend.capability_readiness() if hasattr(self.backend,'capability_readiness') else {}
   return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description,'execution_type':a.execution_type,**({'availability':readiness.get('owncloud',{'status':'unknown'})} if a.name in ('list_documents','download_document','upload_document') else {})} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
- def _skill_replan(self,root,error):
+ def _project_skill_context(self,root,context):
+  # Project large values only when descendant frames can inspect the exact
+  # scoped binding; do not modify the underlying value or its provenance.
+  if 'inspect_binding' in self.runtime.registry.actions:
+   from runtime.artifacts.views import binding_view
+   for index,item in enumerate(context['bindings']):
+    binding=self.runtime.retrieve_binding(root,item['id'])
+    if binding.visibility not in ('descendants','global'):continue
+    if binding.value!=item.get('value'):continue
+    if isinstance(binding.value,dict) and (binding.value.get('status')=='failed' or 'error' in binding.value):continue
+    if len(json.dumps(item['value'],ensure_ascii=False,default=str).encode('utf-8'))<=32768:continue
+    view=binding_view({'id':binding.id,'name':binding.name,'type':binding.data_type,'value':binding.value,'meaning':binding.meaning,'version':binding.version,'provenance':deepcopy(binding.provenance)},'preview')
+    view['access']='Use inspect_binding with this binding ID for authorized bounded fields or search; $output references still resolve the complete value.'
+    context['bindings'][index]=view
+  return context
+ def _skill_planning_context(self,root):
   context=self.runtime.build_context(root,'skill_plan_extension');context.pop('available_actions',None)
+  self._project_skill_context(root,context)
   history=self.skill_runner.state.get('archived_steps',{}).get(root,[])
-  context['prior_steps']=[{'id':s['id'],'output':s['output']} for s in history+self.skill_runner.state['plans'][root]['steps']]
+  context['prior_steps']=[{'id':s['id'],'output':s['output'],'skill':s['skill'],'status':self.runtime.frames[root+':'+s['id']].status if root+':'+s['id'] in self.runtime.frames else 'pending'} for s in history+self.skill_runner.state['plans'][root]['steps']]
   context['execution_outcomes']=deepcopy(self.skill_runner.state.get('outcomes',{}).get(root,[]))
+  return context
+ def _skill_replan(self,root,error):
+  context=self._skill_planning_context(root)
   return self.skill_runner._trace(self.skill_runner.planner.plan,self.runtime.frames[root].goal,context,self._skill_contracts(),error)
  def _discover_contacts(self,names):
   from urllib.parse import urlencode

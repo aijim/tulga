@@ -4,6 +4,13 @@ from adapters.tau2.reference_reactive import ReferenceTauAgent
 from tau2.data_model.message import UserMessage,ToolMessage
 from tests.test_hybrid_agent import FakeClient
 class ReferenceTests(unittest.TestCase):
+ def test_user_turn_retains_previous_tool_binding(self):
+  env=build_environment('retail');model=FakeClient([{'kind':'tool','name':'find_user_id_by_email','arguments':{'arguments_json':'{"email":"a@example.com"}'}},{'kind':'respond','text':'Which order?'},{'kind':'tool','name':'get_order_details','arguments':{'arguments_json':'{}'}}]);a=ReferenceTauAgent(env.get_tools(),env.get_policy(),model);s=a.get_init_state();out,s=a.generate_next_message(UserMessage(role='user',content='Find my order'),s);call=out.tool_calls[0]
+  bid='tau_turn_1:tool_result_'+call.id
+  out,s=a.generate_next_message(ToolMessage(role='tool',id=call.id,content='{"order_id":"#W1234567"}',requestor='assistant',error=False),s);self.assertEqual(out.content,'Which order?')
+  model.replies[0]['arguments']['arguments_json']=json.dumps({'order_id':{'$ref':{'binding':bid,'path':['order_id']}}})
+  out,s=a.generate_next_message(UserMessage(role='user',content='Use the order you found'),s)
+  self.assertEqual(out.tool_calls[0].arguments,{'order_id':'#W1234567'});self.assertEqual(s.active_task,'tau_turn_1');self.assertEqual(len(s.agent._controller.runtime.frames),1)
  def test_external_delegation_hydrates_exact_and_rejects_unauthorized(self):
   env=build_environment('retail');model=FakeClient([{'kind':'tool','name':'find_user_id_by_email','arguments':{'arguments_json':'{"email":"a@example.com"}'}},{'kind':'tool','name':'get_order_details','arguments':{'arguments_json':'{}'}}]);a=ReferenceTauAgent(env.get_tools(),env.get_policy(),model);s=a.get_init_state();out,s=a.generate_next_message(UserMessage(role='user',content='Get data'),s);call=out.tool_calls[0]
   bid='tau_turn_1:tool_result_'+call.id

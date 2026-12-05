@@ -13,7 +13,7 @@ class InspectionTests(unittest.TestCase):
   result={'variants':['variant_'+str(i) for i in range(12)],'filler':'x'*5000}
   out,s=a.generate_next_message(ToolMessage(role='tool',id=call.id,content=json.dumps(result),requestor='assistant',error=False),s)
   self.assertEqual(out.content,'done')
-  self.assertEqual(s.agent._controller.runtime.store.archived('tau_turn_1:tool_result_'+call.id).value,result)
+  self.assertEqual(s.agent._controller.runtime.retrieve_binding('tau_turn_1','tau_turn_1:tool_result_'+call.id).value,result)
   self.assertIn('variant_11',json.dumps(s.agent.outputs('tau_turn_1',include_intermediate=True)))
   r=s.agent._controller.runtime;r.create_task('other',task_id='other')
   r.create_binding('other',{'id':'secret','name':'secret','data_type':'json'});r.resolve_binding('other','secret',42,{'source':'test'})

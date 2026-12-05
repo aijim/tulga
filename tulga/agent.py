@@ -30,16 +30,25 @@ class TulgaAgent:
         instance._controller=WorkplaceEventAgent.restore(snapshot,model,tools)
         return instance
 
-    def submit(self, goal, *, execution_mode, constraints=None, task_id=None, budget=30, completion_contract=None, inputs=None):
+    def submit(self, goal, *, execution_mode='reactive', constraints=None, task_id=None, budget=30, completion_contract=None, inputs=None, conversational=False, semantic_verification=False):
         if not isinstance(goal,str) or not goal.strip():raise ValueError('nonempty goal required')
         if execution_mode=='reactive':
-            if completion_contract is not None:raise ValueError('reactive completion contracts are not supported by this controller')
             from runtime.unified.reactive import submit
             with self._controller._mutex:
-                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,session_headers=self._session_headers,allowed_people=self._allowed_people)
+                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,session_headers=self._session_headers,allowed_people=self._allowed_people,completion_contract=completion_contract,conversational=conversational,semantic_verification=semantic_verification)
         if execution_mode=='autonomous':
+            if conversational or semantic_verification:raise ValueError('conversational and semantic verification options require reactive execution')
             return self._controller.submit_autonomous_task(goal,self._session_headers,task_id=task_id,budget=budget,constraints=constraints,allowed_people=self._allowed_people,completion_contract=completion_contract,initial_bindings=inputs)
         raise ValueError('execution_mode must be reactive or autonomous; use execute for configured procedures')
+
+    def continue_task(self, task_id, message):
+        """Add a user observation to an explicitly continuing reactive task."""
+        if not isinstance(message,str) or not message.strip():raise ValueError('nonempty message required')
+        with self._controller._mutex:
+            r=self._controller.runtime;state=r.agent_state.get('__flat_reactive__',{}).get(task_id)
+            if not state or not state.get('conversational') or not state.get('awaiting_user') or r.frames[task_id].status!='active':raise ValueError('task is not awaiting a user turn')
+            state['history'].append({'user_message':message});state['awaiting_user']=False
+            r._event(task_id,'user_observation',{'message':message})
 
     def execute(self, goal, workflow, *, inputs=None, contacts=None, constraints=None, task_id=None, budget=30, completion_contract=None):
         """Install a validated existing skill plan, or call a host workflow factory.

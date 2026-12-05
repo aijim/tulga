@@ -10,7 +10,7 @@ class TauV01Tests(unittest.TestCase):
   out,state=agent.generate_next_message(UserMessage(role='user',content='Find the account.'),state);call=out.tool_calls[0]
   self.assertEqual(call.name,'find_user_id_by_email');self.assertEqual(call.arguments,{'email':'a@example.com'});self.assertEqual(state.agent.inspect(state.active_task)['status'],'waiting')
   out,state=agent.generate_next_message(ToolMessage(role='tool',id=call.id,content='"user_1"',requestor='assistant',error=False),state)
-  self.assertEqual(out.content,'done');self.assertEqual(state.agent.inspect(state.active_task)['status'],'completed');self.assertEqual(state.agent.inspect(state.active_task)['model_calls'],2)
+  self.assertEqual(out.content,'done');self.assertEqual(state.agent.inspect(state.active_task)['status'],'active');self.assertTrue(state.agent._controller.runtime.agent_state['__flat_reactive__'][state.active_task]['awaiting_user']);self.assertEqual(state.agent.inspect(state.active_task)['model_calls'],2)
   self.assertIn('user_1',json.dumps(state.agent.evidence(state.active_task)));self.assertEqual(len(state.agent._controller.runtime.frames),1)
  def test_validation_rejects_invalid_parameters_before_dispatch(self):
   from adapters.tau2.v01_reactive import DelegatedTauBackend

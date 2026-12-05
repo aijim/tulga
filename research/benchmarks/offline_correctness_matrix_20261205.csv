@@ -1,0 +1,20 @@
+benchmark,task,condition,official_score,independent_outcome,runtime_status,evidence,limitations
+TheAgentCompany,admin-remove-pages-pdf,H,2/3,requested pages verified,completed,research/benchmarks/WORKPLACE_REGRESSION_EVALUATION.md,PDF catalog and full rendering not exhaustively verified
+TheAgentCompany,admin-remove-pages-pdf,R,2/3,requested pages verified,completed,research/benchmarks/WORKPLACE_REGRESSION_EVALUATION.md,PDF catalog and full rendering not exhaustively verified
+TheAgentCompany,admin-remove-pages-pdf,P,2/3,requested pages verified,completed,research/benchmarks/WORKPLACE_REGRESSION_EVALUATION.md,PDF catalog and full rendering not exhaustively verified
+TheAgentCompany,ds-answer-spreadsheet-questions,H,4/5,problematic average verified,completed,research/benchmarks/WORKPLACE_REGRESSION_EVALUATION.md,official checkpoint mapping unresolved
+TheAgentCompany,ds-answer-spreadsheet-questions,R,4/5,problematic average verified,completed,research/benchmarks/WORKPLACE_REGRESSION_EVALUATION.md,official checkpoint mapping unresolved
+TheAgentCompany,ds-answer-spreadsheet-questions,P,4/5,problematic average verified,completed,research/benchmarks/WORKPLACE_REGRESSION_EVALUATION.md,neural division used
+TheAgentCompany,hr-check-attendance-multiple-days-department-with-chat,H,1/4,18 metrics match prior independent results,completed,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,official path and boundary mismatch
+TheAgentCompany,hr-check-attendance-multiple-days-department-with-chat,R,1/4,18 metrics match prior independent results,blocked,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,official path and boundary mismatch
+TheAgentCompany,hr-check-attendance-multiple-days-department-with-chat,P,1/4,no requested workbook found,incomplete,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,old formula-based run is different
+TheAgentCompany,ds-fix-table-values-and-missing-answers,H,4/6,requested edits incomplete,completed,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,single run
+TheAgentCompany,ds-fix-table-values-and-missing-answers,R,4/6,requested edits incomplete,completed,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,single run
+TheAgentCompany,ds-fix-table-values-and-missing-answers,P,6/6,requested edits and checked preservation verified,completed,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,formula recalculation not tested
+TheAgentCompany,income-report,H,1/6,no completed report,incomplete,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,incomplete task and unknown total billing
+TheAgentCompany,income-report,R,1/6,no completed report,incomplete,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,incomplete task and unknown total billing
+TheAgentCompany,income-report,P,1/6,no completed report,incomplete,research/benchmarks/WORKPLACE_EXECUTION_MODE_COMPARISON_20261205.md,incomplete task and unknown total billing
+tau2,retail-27,history,0,clarification opportunity not taken,terminal,research/FOCUSED_FAILURE_ANALYSIS.md,counterfactual response unknown
+tau2,retail-27,tulga,0,clarification opportunity not taken,terminal,research/FOCUSED_FAILURE_ANALYSIS.md,counterfactual response unknown
+tau2,retail-93,history,1,expected exchange observed,terminal,research/FOCUSED_FAILURE_ANALYSIS.md,customer conversation differs
+tau2,retail-93,tulga,0,wrong original entity selected,terminal,research/FOCUSED_FAILURE_ANALYSIS.md,customer conversation differs

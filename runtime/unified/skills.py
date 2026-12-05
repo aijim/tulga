@@ -7,6 +7,7 @@ from pydantic import BaseModel,ConfigDict,Field
 from agent.validator import validate_value,validate_type
 from runtime.unified.events import EventManager
 from runtime.unified.redaction import redact
+from runtime.unified.core import ActionExecutionError
 from workflows.meeting_feedback import report
 
 @dataclass(frozen=True)
@@ -123,6 +124,11 @@ class SkillExecutor:
                 if not isinstance(args,dict) or set(args)!=set(action.inputs):raise ValueError('native action input contract mismatch')
                 for key,value in args.items():
                     if not list(self._references(value)):validate_value(action.inputs[key],value)
+                if name=='calculate_exact' and isinstance(args.get('spec_json'),str):
+                    # Static pure arithmetic specs can fail at plan validation,
+                    # before any of that fragment's external actions execute.
+                    from runtime.data_processing.arithmetic import calculate_exact
+                    calculate_exact(args['spec_json'])
             inherited=set(s.depends_on)
             for dep in s.depends_on:inherited.update(ancestors[dep])
             ancestors[s.id]=inherited
@@ -347,11 +353,14 @@ class SkillExecutor:
                         action=(args or step['inputs']).get('name') if step['skill']=='native_action' else step['skill']
                         definition=self.r.registry.actions.get(action);classification=definition.execution_type if definition else 'unknown'
                         uncertain=step['skill'] in ('notify','request_information','collect_information') or (step['skill']=='native_action' and classification not in ('pure_computation','immutable_read','mutable_read'))
-                        if 'HTTP 401' in error or 'authorization_required' in error:category='authentication_error';uncertain=False
+                        if isinstance(exc,ActionExecutionError) and exc.effect_status=='failed_before_effect':uncertain=False
+                        if 'HTTP 401' in error or 'authorization_required' in error:category='authentication_error'
                         elif 'clarification limit' in error:category='clarification_exhausted';uncertain=False
                         elif isinstance(exc,(ValueError,TypeError)):category='invalid_or_missing_information'
                         else:category='external_failure' if step['skill'] in ('native_action','notify','request_information') else 'execution_failure'
                         outcome={'status':'recovery_required','frame':fid,'failed_action':action,'error_type':category,'error_details':error,'retryable':False,'uncertain_side_effect':uncertain,'partial_outputs':[bid+':partial'] if partial else [],'completed_outputs':[root+':'+s['output'] for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed'],'available_capabilities':sorted([a.name for a in self.r.registry.actions.values() if not a.reply_event_type])}
+                        outcome['effect_status']='failed_before_effect' if isinstance(exc,ActionExecutionError) else 'unknown_effect' if uncertain else 'partial_effect' if partial else 'not_observed'
+                        if isinstance(exc,ActionExecutionError):outcome['error_code']=exc.error_code
                         if action in ('list_documents','download_document','upload_document'):outcome['service']='owncloud'
                         if step['skill']=='native_action':outcome['argument_hash']=hashlib.sha256(json.dumps((args or step['inputs']).get('arguments'),sort_keys=True,default=str).encode()).hexdigest()
                         self.state.setdefault('outcomes',{}).setdefault(root,[]).append(outcome)

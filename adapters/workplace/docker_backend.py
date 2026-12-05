@@ -6,6 +6,7 @@ import json
 import subprocess
 import base64
 import os
+from runtime.unified.core import ActionExecutionError
 
 _SCRIPT = r'''
 import json, os, pathlib, re, sys
@@ -29,6 +30,8 @@ if req['op'] in ('list_documents','download_document','upload_document'):
   elif req['op']=='download_document':response=session.get(url,timeout=20,allow_redirects=False,stream=True)
   else:
    with local.open('rb') as f:response=session.put(url,data=f,timeout=20,allow_redirects=False)
+  if req['op']=='download_document' and response.status_code==404:
+   print(json.dumps({'_failure':{'effect_status':'failed_before_effect','error_code':'source_not_found'}}));sys.exit(0)
   if response.status_code in (401,403):raise PermissionError('owncloud authorization_required_or_denied')
   if not 200<=response.status_code<300:raise ValueError('owncloud request failed with HTTP '+str(response.status_code))
   if req['op']=='list_documents':
@@ -219,6 +222,8 @@ class DockerWorkspaceBackend:
             if 'owncloud authorization_required_or_denied' in proc.stderr:raise PermissionError('owncloud authorization_required_or_denied')
             raise RuntimeError('container file action failed: '+proc.stderr[-2000:])
         value=json.loads(proc.stdout)
+        if name=='download_document' and value=={'_failure':{'effect_status':'failed_before_effect','error_code':'source_not_found'}}:
+            raise ActionExecutionError('owncloud source not found (HTTP 404) before destination write',effect_status='failed_before_effect',error_code='source_not_found')
         if name in ('read_pdf','read_pdf_page'):
             pdf=base64.b64decode(value['base64'],validate=True)
             command=['pdftotext']

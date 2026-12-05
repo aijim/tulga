@@ -2,6 +2,7 @@
 import argparse,json,os,subprocess,time,traceback,uuid
 from pathlib import Path
 from agent.model_client import OpenAIResponsesClient
+from experiments.inference_recording import snapshot_request
 from adapters.workplace.agent import Capability
 from adapters.workplace.decision_client import DecisionClient
 from adapters.workplace.browser_backend import BrowserBackend,CombinedBackend
@@ -28,7 +29,7 @@ def main():
    if budget_used[0]>=a.max_steps:record['outcome']={'status':'blocked','reason':'execution budget exhausted'};break
    charge()
    prompt={'instruction':'Follow the user task and policy. Choose one available tool or respond. Return JSON {"kind":"tool","name":"...","arguments":{...}} or {"kind":"respond","text":"..."}. Do not invent observations.','policy':policy,'native_actions':[t.openai_schema for t in tools],'history':record['history']}
-   reply=norm.complete(json.dumps(prompt,ensure_ascii=False,default=str));record['calls'].append({'kind':'decision','prompt':prompt,'output':reply.text,'usage':{'prompt_tokens':reply.input_tokens,'completion_tokens':reply.output_tokens},'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens'),'latency':reply.latency_seconds})
+   request_text,recorded_prompt=snapshot_request(prompt);reply=norm.complete(request_text);record['calls'].append({'kind':'decision','prompt':recorded_prompt,'output':reply.text,'usage':{'prompt_tokens':reply.input_tokens,'completion_tokens':reply.output_tokens},'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens'),'latency':reply.latency_seconds})
    try:
     text=reply.text.strip()
     if text.startswith('```'):text=text.split('\n',1)[1].rsplit('```',1)[0]

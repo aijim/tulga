@@ -4,6 +4,7 @@ from pathlib import Path
 from appworld import AppWorld
 from adapters.appworld.backend import AppWorldBackend
 from agent.model_client import OpenAIResponsesClient
+from experiments.inference_recording import snapshot_request
 from runtime.unified.reactive import POLICY
 from runtime.unified.redaction import redact
 
@@ -17,7 +18,7 @@ def main():
    backend=AppWorldBackend(world);rec['capability_count']=len(backend.docs);client=OpenAIResponsesClient(os.getenv('OPENAI_BASE_URL','https://api.openai.com/v1'),'gpt-6.2-sol',os.environ['OPENAI_API_KEY'],reasoning_effort='medium',timeout=120)
    for index in range(8):
     prompt={'instruction':POLICY,'goal':world.task.instruction,'constraints':['Use only documented APIs for this task. Do not access evaluator or ground truth.'],'available_actions':backend.list_capabilities(),'history':history}
-    reply=client.complete(json.dumps(prompt,ensure_ascii=False));trace={'prompt':prompt,'output':reply.text,'usage':{'input_tokens':reply.input_tokens,'output_tokens':reply.output_tokens,'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'latency_seconds':reply.latency_seconds};calls.append(trace)
+    request_text,recorded_prompt=snapshot_request(prompt,default=None);reply=client.complete(request_text);trace={'prompt':recorded_prompt,'output':reply.text,'usage':{'input_tokens':reply.input_tokens,'output_tokens':reply.output_tokens,'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'latency_seconds':reply.latency_seconds};calls.append(trace)
     try:
      text=reply.text.strip()
      if text.startswith('```'):text=text.split('\n',1)[1].rsplit('```',1)[0]

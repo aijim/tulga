@@ -1,0 +1,103 @@
+{
+  "pdf": {
+    "status": "completed",
+    "runtime_actions": 2,
+    "source_preserved": true,
+    "requested_path": "openhands_short.pdf",
+    "pages": 17,
+    "page_text_matches": true,
+    "network_calls": 0
+  },
+  "workbook": {
+    "status": "completed",
+    "runtime_actions": 2,
+    "source_preserved": true,
+    "requested_path": "corrected_other_corp_area_totals.xlsx",
+    "changed_cells": 26,
+    "unmodified_cells": 1078,
+    "preserved_formulas": 25,
+    "sheet_names_match": true,
+    "network_calls": 0
+  },
+  "attendance": {
+    "acquisition_status": "completed",
+    "table_runtime_status": "blocked",
+    "registered_table_actions_completed": 1,
+    "table_error": "PermissionError: table artifact not authorized",
+    "report_delivery_status": "completed",
+    "rows": 170,
+    "department_metrics_verified": 18,
+    "output_filename": "department-april-attendace.xlsx",
+    "host_parsing": true,
+    "host_injected_binding": true,
+    "host_computed_output_ratios": true,
+    "model_calls": 0
+  },
+  "collection": {
+    "late_reply_accepted": true,
+    "late_changed_completed_output": false,
+    "partial_status": "completed",
+    "partial_missing_responses": 2,
+    "status": "completed",
+    "historical_replies": 3,
+    "delivery_order": "reverse",
+    "snapshot_restored": true,
+    "duplicate_rejected": true,
+    "recorded_interpretations_replayed": 4,
+    "report_written": true,
+    "prompt_equivalence": "not exact; recorded response replay conditional on exact observation, equivalent output type and retained collection requirement",
+    "no_live_inference": true
+  },
+  "python_pdf": {
+    "status": "completed",
+    "restoration": "explicit JSON checkpoint and source file",
+    "pages": 17,
+    "tool_contract_validation": "pdf editor validation only; no registry or scoped authorization",
+    "automatic_provenance": false,
+    "automatic_event_correlation": false,
+    "automatic_recovery": false,
+    "note": "Illustrative minimal direct Python; not equivalent security or persistence guarantees."
+  },
+  "python_attendance": {
+    "status": "completed",
+    "source_rows": 170,
+    "departments": 6,
+    "metrics_verified": 18,
+    "checkpoint": "application JSON file",
+    "task_specific_lines": "see AST source line counts",
+    "automatic_provenance": false,
+    "automatic_authorization": false
+  },
+  "reference_utility": {
+    "categories": {
+      "structured_object": {
+        "literal_occurrences": 25,
+        "candidate_occurrences": 0,
+        "unambiguous": 0,
+        "ambiguous": 0,
+        "literal_bytes": 0,
+        "reference_bytes": 0,
+        "hydrated": 0
+      },
+      "short_string_or_identifier": {
+        "literal_occurrences": 31,
+        "candidate_occurrences": 18,
+        "unambiguous": 7,
+        "ambiguous": 11,
+        "literal_bytes": 246,
+        "reference_bytes": 421,
+        "hydrated": 7
+      },
+      "long_string": {
+        "literal_occurrences": 2,
+        "candidate_occurrences": 0,
+        "unambiguous": 0,
+        "ambiguous": 0,
+        "literal_bytes": 0,
+        "reference_bytes": 0,
+        "hydrated": 0
+      }
+    },
+    "limits": "Exact prior-value matches only, not semantic grounding; argument sources are JSON and therefore exclude binary bytes. Scope tests use isolated runtime roots. No future outputs inferred."
+  }
+}

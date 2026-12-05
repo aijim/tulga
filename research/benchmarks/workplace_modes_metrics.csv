@@ -1,0 +1,10 @@
+task,mode,score,state,agent_calls,completed_model_calls,failed_model_calls,input_tokens,cached_input,cache_write,output_tokens,reasoning_tokens,planning_input,interpretation_input,planning_calls,interpretation_calls,agent_estimate_usd,elapsed_seconds,action_starts,action_failures,plan_max_active,error
+ds-fix-table-values-and-missing-answers,H,4/6,completed,10,10,0,46358,0,46328,966,156,0,0,0,0,0.12554,31.49,9,1,,
+ds-fix-table-values-and-missing-answers,P,6/6,completed,9,9,0,54833,0,54806,4058,991,54833,0,9,0,0.17765,67.0,16,1,4,
+ds-fix-table-values-and-missing-answers,R,4/6,completed,14,14,0,98455,0,98413,1217,261,0,0,0,0,0.25829,42.88,12,2,,
+finance-create-10k-income-report,H,1/6,blocked,18,18,0,1292656,0,1292602,737,36,0,0,0,0,3.23898,48.84,18,0,,
+finance-create-10k-income-report,P,1/6,blocked,9,6,3,2997126,0,2997108,12084,1456,2256544,740582,7,2,15.13731,185.61,19,0,17,
+finance-create-10k-income-report,R,1/6,blocked,18,18,0,184631,0,184577,819,0,0,0,0,0,0.46974,44.41,18,0,,
+hr-check-attendance-multiple-days-department-with-chat,H,1/4,completed,14,14,0,73146,0,73104,4456,3740,0,0,0,0,0.2274,93.42,16,1,,
+hr-check-attendance-multiple-days-department-with-chat,P,1/4,active,16,16,0,75717,0,73678,23486,6537,73702,2015,8,8,0.42313,315.85,19,0,26,
+hr-check-attendance-multiple-days-department-with-chat,R,1/4,blocked,18,18,0,174624,0,174570,6918,5975,0,0,0,0,0.50571,128.2,13,0,,

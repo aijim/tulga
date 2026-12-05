@@ -1,0 +1,79 @@
+# Controlled architecture evaluation: preparation and blocked smoke
+
+## Status
+
+After an initial τ² smoke stopped at its per-run reservation limit without a score, the user removed the strict budget. A separately frozen two-condition task-0 comparison has now run; task 1 and subsequent ablations are **not run**. Before the retry, a models-list request authenticated at `api.openai.com`, but Sol inference returned HTTP 429. A single separately recorded retry for each model returned `credit_balance_exhausted` for both `gpt-6.2-sol` and `gpt-4.1-mini`. This is a provider billing/quota blocker, not an agent or benchmark outcome. The first preflight and retry records are preserved under ignored `results/controlled_tau2_smoke_20261205/`. They contain private request and response data and should not be published.
+
+The user's authorized initial batch ceiling is **$10 total**, including simulator/evaluator where measured. Three failed model requests were conservatively reserved at **$0.088926** in the local ledger; this is neither an invoice nor an assertion that failed requests were billed. Exact billed cost is unavailable. The model endpoint returned 200 but does not verify that paid inference is available. At the initial blocked stage no benchmark, official evaluator or user simulator run was launched; the later partial run is described below.
+
+## Frozen first-stage plan
+
+The [predeclared manifest](../benchmarks/manifests/controlled_tau2_smoke_20261205.json) records retail tasks 0 and 1 (the original bounded-view regressions), two information-view conditions, matching Sol/medium and GPT-4.1-mini simulator settings, source versions and SHA-256 hashes for 92 source files. The source tree includes previously uncommitted work, so the source hashes rather than Git HEAD alone define the candidate. The benchmark checkout is pinned to `eb922f20204e3ed2e639699c87c6844f294d48e2`. Stop after the four proposed runs, or earlier for authorization, recording, budget or provider failure; review results before any expansion.
+
+| Planned condition | What actually changes | Interpretation |
+|---|---|---|
+| `full_history` | Existing reference adapter with prior public tool results retained and the runtime’s ordinary automatic binding views (which may themselves be bounded). | I1-like, not an I0 literal-only history agent: both optional scoped references and inspection are available. |
+| `compact_optional` | The same reference adapter masks selected result values in bindings, event history and public conversation, exposing scoped inspection and references. | I2-like, not an isolated test of only one internal field: several representations change together and earlier results may leave task scope. |
+
+Both conditions retain the same controller, permitted native tools and optional reference/inspection operations. User turns create new scoped roots; simulator responses may differ despite the same seed. Compact and full histories need not expose the same facts, so measure availability before attributing any behavior to inference ability. The 2,048-token agent and 1,024-token simulator output caps and disabled simulator retries are matched between these new conditions but differ from earlier frozen runs. Neither condition establishes I0 versus I1. The existing adapter does not implement the requested I3 policy as a validated common-controller option with scoped on-demand prior-history retrieval. Do not label these diagnostics a four-way controlled ablation.
+
+An information-management study can proceed after the smoke only if a preflight audit demonstrates equivalent capabilities, budget treatment and information access. Whether an I0 literal-only and I1 binding/full-value condition can be exposed without altering other interfaces remains to be established. A procedural-versus-reactive experiment is deliberately not launched before those results. The other workplace/AppWorld regression cases remain planned, not passed; their external service environment and inference funding must first be ready. No official result is inferred from the deterministic tests.
+
+## Observability and safeguards
+
+- The previously identified mutable-history bug was fixed in the workplace and AppWorld history drivers by [snapshot_request](../experiments/inference_recording.py); existing saved prompts remain irrecoverable.
+- The experimental [recording utility](../experiments/controlled_recording.py) snapshots a sanitized request immediately before submission, records a hash of the **redacted** snapshot, model/purpose/time, visible bindings and capabilities where present, response and provider usage, latency, and failure type. Cached and reasoning token fields are retained where the provider includes them. Selected actions and resolved arguments remain in the official trajectory and reference events, not inferred solely from metadata. The τ² simulator's recorded prompt may contain private scenario information and is retained only under ignored `results/`; it is never supplied to the agent.
+- The [smoke driver](../experiments/controlled_tau2_smoke.py) wraps the existing agent and simulator, sets bounded output, disables retries, rejects tasks with nonempty model-based evaluator assertions, and reserves a conservative upper estimate before each metered call. Reservations persist across sequential runs, fail closed on an unapproved model and enforce $2/run and $10/batch. The guard is a local reservation system, not a provider-enforced account cap: hidden server overhead, changing prices, other account usage and untracked retries outside the selected path can invalidate exact billing guarantees. Do not run concurrent copies against its unlocked ledger. Costs and unknown usage must be reconciled against provider billing.
+- The conservative calculation uses UTF-8 request bytes plus 10,000 input-token allowance, $4/M input and $15/M output for Sol (its long-context standard rate), and $0.40/M input and $1.60/M output for GPT-4.1-mini, with no cached discount. Standard short-context pricing is lower for Sol. Price sources: [Sol model pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol) and [GPT-4.1 mini model pricing](https://developers.openai.com/api/docs/models/gpt-4.1-mini). These are pricing assumptions, not guaranteed invoiced totals. A $2/run reservation limit for four runs plus preflight allows at most approximately $8.09 in recorded reservations before any stopped calls, within the $10 batch allowance. Provider or project-level spend controls would be stronger.
+- The completed record files are restricted to mode `0600`; redaction is best effort, not a comprehensive DLP boundary. The recorder has deterministic tests for immutability, sanitization, persisted pre-call state, scope metadata and fail-closed budget decisions. Existing τ² scoped-reference tests validate hydration and access in deterministic fixtures, not autonomous correctness.
+
+## Prior evidence and remaining work
+
+The earlier official task 0/1 binding-access runs passed, but no inspection call was needed when complete values fit inline. A forced-bounded run invoked inspection once per task and fetched the full product; both achieved reward 1, at higher input cost. Those runs used earlier settings and are not results of the proposed smoke. See [information access evaluation](benchmarks/INFORMATION_ACCESS_EVALUATION.md) and [focused failure analysis](FOCUSED_FAILURE_ANALYSIS.md).
+
+When funding is restored, verify both models with new uniquely named, budgeted preflight records; never overwrite failed attempts. Recheck all source hashes before each run. Run the four frozen conditions sequentially, preserve every failed run, and stop after the current run if usage is missing, and stop on any unexpected paid calls. Compare official scores with actual simulated instructions and tool results, verify reference selections against delegated arguments, and independently inspect partial-view activations and grounding. Record total provider usage, cache and reasoning tokens, simulator calls and unknown charges. Do not interpret lower spend on an incomplete or incorrect run as an efficiency improvement. After reporting the smoke, prepare any larger manifest separately and review budget and comparability before running it.
+
+A deterministic integration smoke with fake agent and simulator responses exercised the selected official orchestrator, both inference recorders and the shared ledger without network inference. It produced one recorded agent call and two recorded simulator calls; its artificial 0 reward is a fixture outcome, not a benchmark result. The reproducible test is `tests/test_controlled_smoke.py`.
+
+Verification in the existing project environment: 295 deterministic tests ran, all passed, with one opt-in paid-model test skipped. An earlier targeted command named a nonexistent test module and failed to import it; rerunning with the existing test module names passed 11 tests. Source-hash verification matched all 92 recorded files before the blocked benchmark stage.
+
+## Resumed smoke: task 0, full-history condition
+
+Both preflight inference paths subsequently succeeded, and all 92 manifest source hashes matched. The frozen `0_full_history` run then stopped at its $2 **conservative reservation** limit. The `BudgetExceeded` exception propagated out of the official orchestrator before it returned a result: the saved run has **no official score or evaluator breakdown**. The frozen stopping rule required stopping the batch at that point; the compact condition and task 1 were not launched. No paired correctness or efficiency comparison is possible.
+
+The partial inference record contains nine completed agent requests and six completed simulator requests. Agent provider usage totals **74,348 input**, **676 output** (including **104 reasoning**) and **0 cached input** tokens; the provider also reported **74,321 cache-write tokens**. Simulator usage totals **4,469 input** and **285 output** tokens; its cached-input breakdown was not recorded. The recorder shows no selected references in the nine completed agent decisions. Six agent decisions selected native tool actions, but because the orchestrator exited before it returned its simulation trajectory, final world state and official task correctness were not independently verified. The agent runtime also recorded nine subsequent decision errors after the guard started rejecting new calls; these did not reach the model and must not be counted as additional paid model calls.
+
+The partial run reserved **$1.9949288** against its $2 cap; the complete batch ledger, including five preflight attempts, reserved **$2.1302968** against $10. Reservations use UTF-8 bytes plus overhead and worst-case rates/output caps, not actual token usage; they are intentionally conservative. At the reservation rates, the recorded token usage for this partial run corresponds to an illustrative approximately **$0.310**, excluding preflights and any unrecorded charges. Actual billing and the provider's cache-write accounting remain to be reconciled. This is not an efficiency result, and no task completion is claimed.
+
+The repeated post-exhaustion decision attempts expose a limitation in the experimental guard integration: the runtime catches the budget exception and continues trying until the simulator request finally propagates it. No additional requests are admitted once the reservation limit is reached, but future experiments should stop cleanly and preserve the partial official trajectory at the first budget rejection. The current frozen experiment is left unchanged; any correction and revised reservation limits require a new manifest and a separately reviewed batch. Existing results remain intact.
+
+## Revised task-0 comparison after budget clarification
+
+The user removed the strict monetary ceiling. A separately frozen [revised manifest](../benchmarks/manifests/controlled_tau2_smoke_20261205_revised.json) retained the same task, controller, model, view policies and execution limits and increased conservative reservation guardrails to $6 per run and $25 per batch. All 92 source hashes were checked before each run. The earlier interrupted run and failed preflights remain unchanged. Both new conditions returned usage for every completed agent and simulator request.
+
+| Metric | Full history | Compact optional |
+|---|---:|---:|
+| Official reward | 1.0 | 0.0 |
+| Simulation termination | User stop | 30-step limit |
+| Completed agent model calls | 11 | 25 |
+| Simulator model calls | 6 | 5 |
+| Agent input / output tokens | 97,855 / 815 | 247,753 / 1,495 |
+| Agent cached input / 30-minute cache-write tokens | 5,839 / 91,983 | 5,839 / 241,839 |
+| Agent reasoning tokens, included in output | 37 | 50 |
+| Simulator input / output tokens | 4,914 / 309 | 3,631 / 262 |
+| Local inspection actions | 0 | 10 completed |
+| Model-selected references | 0 | 0 |
+| Official delegated tool calls | 6 | 10 |
+| Elapsed seconds | 36.6 | 64.1 |
+| Estimated agent + simulator cost | $0.241 | $0.622 |
+| Conservative reservation, not billed cost | $2.537 | $5.978 |
+
+The estimated cost applies the documented short-context standard token rates including reported 30-minute cache-write categories. Simulator cached-token details were unavailable and are charged as uncached in this estimate. Taxes, account-specific pricing and other unreported charges are excluded; it is not an invoice. The user simulator and evaluator were not given hidden answers beyond their normal official interfaces. These are one run per condition, not controlled estimates of stochastic variation. The compact condition has the same optional reference interface but masks several representations; the simulator's conversation and timing can differ.
+
+Both trajectories submitted `exchange_delivered_order_items` with all arguments matching the frozen evaluator's expected exchange, and both immediately recorded a non-error tool result: full `results/controlled_tau2_smoke_20261205_revised/0_full_history.json#/simulation/messages/20–21`, compact `.../0_compact_optional.json#/simulation/messages/26–27`. The full condition subsequently reached user stop and its official reward record includes a database check. The compact condition reached max steps and its `reward_info` contains **no database-check breakdown**. Thus the 0.0 cannot be interpreted as proof the exchange was semantically wrong or the final database was incorrect; nor does successful argument matching independently establish the complete user goal.
+
+The compact trajectory made ten completed local `inspect_binding` actions: nine requests for the full value and one field request, according to its saved decisions. None selected a `$ref`, so there is no autonomous reference hydration result to report for this pair. The added inspection decisions and longer trajectory are observable; whether masking caused the particular conversation, selection pattern or termination cannot be isolated from this single stochastic interaction despite the shared seed. Since official outcomes differ and one trajectory lacks an evaluator database check, the token difference cannot be claimed as an efficiency loss on equivalent verified completed work.
+
+The revised frozen stopping rule requires stopping on a budget/step-limit outcome. Accordingly task 1 was not started. Source code, task set and official evaluator were not modified during the pair. Before any new batch, review the information-access design, termination handling and reservation method; use a new manifest if changing any of them.
+
+A subsequent offline [compact-context diagnosis](COMPACT_CONTEXT_FAILURE_DIAGNOSIS.md) traces all ten inspections and documents the later experimental budget-stop repair. The original observations and manifests above remain unchanged.

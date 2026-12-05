@@ -1,8 +1,7 @@
 """Bridge TULGA v0.1's flat controller to τ²'s official tool orchestrator.
 
 No benchmark tool executes here: the benchmark owns tool execution and returns
-ToolMessage results. A root task is created for each user turn; the prior public
-conversation is preserved as context. This interface difference must be reported.
+ToolMessage results. A session task survives continuing customer turns.
 """
 import json
 from dataclasses import dataclass,field
@@ -59,27 +58,30 @@ class TulgaReactiveTauAgent(HalfDuplexAgent):
                 payload={'status':'failed','error':str(item.content)} if item.error else {'status':'completed','value':item.content}
                 state.agent.observe(item.id,payload)
             elif isinstance(item,UserMessage):
-                if state.active_task and state.agent.inspect(state.active_task)['status'] not in ('completed','blocked','cancelled'):raise ValueError('new user turn arrived while an action is pending')
-                state.turns+=1;state.active_task='tau_turn_'+str(state.turns)
-                task='Respond to the latest user message under the domain policy. Public conversation so far: '+json.dumps(state.history,ensure_ascii=False,default=str)
-                remaining=self.budget-len(self.calls)
-                if remaining<=0:
-                    out=AssistantMessage.text('I cannot continue because the execution budget is exhausted.')
-                    state.history.append(out.model_dump(mode='json',exclude_none=True));return out,state
-                state.agent.submit(task,execution_mode='reactive',task_id=state.active_task,budget=remaining,constraints=[self.domain_policy])
+                if state.active_task and state.agent.inspect(state.active_task)['status']=='waiting':raise ValueError('new user turn arrived while an action is pending')
+                if state.active_task and state.agent.inspect(state.active_task)['status']=='active':
+                    state.agent.continue_task(state.active_task,item.content)
+                else:
+                    state.turns+=1;state.active_task='tau_turn_'+str(state.turns)
+                    task='Respond to the customer under the domain policy. Initial public conversation: '+json.dumps(state.history,ensure_ascii=False,default=str)
+                    remaining=self.budget-len(self.calls)
+                    if remaining<=0:
+                        out=AssistantMessage.text('I cannot continue because the execution budget is exhausted.')
+                        state.history.append(out.model_dump(mode='json',exclude_none=True));return out,state
+                    state.agent.submit(task,execution_mode='reactive',task_id=state.active_task,budget=remaining,constraints=[self.domain_policy],conversational=True)
         task=state.active_task
         if not task:raise ValueError('missing initial user message')
         prior=state.agent.inspect(task).get('model_calls',0)
         for _ in range(3):
             state.agent.advance(max_steps=1)
-            if state.backend.queue or state.agent.inspect(task)['status']!='active':break
+            if state.backend.queue or state.agent.inspect(task)['status']!='active' or state.agent._controller.runtime.agent_state['__flat_reactive__'][task].get('awaiting_user'):break
         flat=state.agent._controller.runtime.agent_state['__flat_reactive__'][task]
         for trace in flat['traces'][prior:]:self.calls.append(trace)
         if state.backend.queue:
             request=state.backend.queue.pop(0)
             out=AssistantMessage.text('',tool_calls=[ToolCall(id=request['id'],name=request['name'],arguments=request['arguments'],requestor='assistant')])
-        elif state.agent.inspect(task)['status']=='completed':
-            out=AssistantMessage.text(state.agent.outputs(task)[0]['value'])
+        elif flat.get('awaiting_user'):
+            out=AssistantMessage.text(flat['last_response'])
         else:
             self.errors.extend([t.get('error') for t in flat['traces'][prior:] if t.get('error')])
             if state.agent.inspect(task)['status']=='active':

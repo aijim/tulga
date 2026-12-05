@@ -1,0 +1,5 @@
+record,purpose,provider_input_tokens,original_bytes,revised_bytes,estimated_original_tokens_o200k,estimated_revised_tokens_o200k,projected_bindings,projection_reconstructs_original,semantic_inputs_unchanged
+2,semantic_interpretation,740582,3421725,3421725,740576,740576,0,True,True
+3,procedural_plan,748086,3448243,37952,748080,10792,8,True,False
+4,procedural_plan,749902,3453792,43501,749896,12608,8,True,False
+5,procedural_plan,751600,3459148,48857,751594,14306,8,True,False

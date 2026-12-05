@@ -3,6 +3,7 @@ import argparse,json,os,subprocess,time,traceback,uuid
 from pathlib import Path
 from urllib.parse import urlencode
 from agent.model_client import OpenAIResponsesClient
+from experiments.inference_recording import snapshot_request
 from adapters.workplace.browser_backend import BrowserBackend,CombinedBackend
 from adapters.workplace.docker_backend import DockerWorkspaceBackend
 from adapters.workplace.replies import RocketChatReplies
@@ -34,7 +35,7 @@ def main():
   for index in range(18):
    if time.monotonic()>=deadline:record['outcome']={'status':'blocked','reason':'execution deadline reached'};break
    prompt={'instruction':'Follow the user instruction and constraints. Return JSON {"kind":"tool","name":"...","arguments":{...}} or {"kind":"respond","text":"..."}. Discover contacts before messaging. Do not access evaluator files or invent observations.','available_actions':capabilities,'history':record['history']}
-   reply=client.complete(json.dumps(prompt,ensure_ascii=False,default=str));record['calls'].append({'purpose':'decision','prompt':prompt,'output':reply.text,'usage':{'input_tokens':reply.input_tokens,'output_tokens':reply.output_tokens,'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'latency_seconds':reply.latency_seconds})
+   request_text,recorded_prompt=snapshot_request(prompt);reply=client.complete(request_text);record['calls'].append({'purpose':'decision','prompt':recorded_prompt,'output':reply.text,'usage':{'input_tokens':reply.input_tokens,'output_tokens':reply.output_tokens,'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'latency_seconds':reply.latency_seconds})
    try:
     text=reply.text.strip()
     if text.startswith('```'):text=text.split('\n',1)[1].rsplit('```',1)[0]

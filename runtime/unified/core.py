@@ -11,6 +11,15 @@ from runtime.execution_binding.references import resolve_reference
 from runtime.execution_binding.expression import evaluate
 from agent.validator import validate_value
 
+class ActionExecutionError(RuntimeError):
+    """A capability reports a verified failure before its declared effect."""
+    def __init__(self, message, *, effect_status, error_code):
+        if effect_status != 'failed_before_effect':
+            raise ValueError('unsupported verified effect status')
+        super().__init__(message)
+        self.effect_status = effect_status
+        self.error_code = error_code
+
 @dataclass
 class Frame:
     id: str

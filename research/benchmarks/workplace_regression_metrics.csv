@@ -1,0 +1,13 @@
+task,condition,official,status,calls,input,cached,cache_write,output,reasoning,agent_estimated_usd,agent_seconds,runtime_action_starts,inspection_actions,binding_reference_decisions,procedure_output_reference_decisions,failed_actions
+admin-remove-pages-pdf,H,2/3,completed,5,75501,0,75486,221,0,0.19096,16.05,4,0,0,0,0
+admin-remove-pages-pdf,P,2/3,completed,4,88088,0,87759,1356,203,0.23362,25.95,5,0,0,1,0
+admin-remove-pages-pdf,R,2/3,completed,13,101315,0,101276,585,81,0.25912,31.35,12,2,0,0,1
+ds-answer-spreadsheet-questions,H,4/5,completed,9,31907,0,31880,334,43,0.08309,24.06,9,0,0,0,0
+ds-answer-spreadsheet-questions,P,4/5,completed,4,13344,0,13332,1354,175,0.04689,27.06,8,0,0,1,0
+ds-answer-spreadsheet-questions,R,4/5,completed,7,24363,0,24342,271,15,0.06361,18.76,7,0,0,0,0
+ds-fix-table-values-and-missing-answers,H,4/6,completed,15,87578,0,87533,2886,925,0.24778,60.55,14,0,0,0,3
+ds-fix-table-values-and-missing-answers,P,0/6,blocked,8,34193,0,34169,2806,469,0.11353,47.64,9,0,0,0,2
+ds-fix-table-values-and-missing-answers,R,6/6,completed,17,113045,0,112994,1341,224,0.296,47.14,15,4,0,0,2
+hr-check-attendance-multiple-days-department-with-chat,H,1/4,completed,13,70459,0,70420,3722,3006,0.21335,79.41,15,0,0,0,1
+hr-check-attendance-multiple-days-department-with-chat,P,1/4,completed,11,33857,0,32671,10867,2968,0.19272,158.67,18,1,0,2,0
+hr-check-attendance-multiple-days-department-with-chat,R,1/4,completed,12,74639,0,74603,2725,2053,0.21383,66.05,14,2,0,0,0
