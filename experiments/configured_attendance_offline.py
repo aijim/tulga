@@ -21,7 +21,7 @@ def main():
  def operation(i,spec,left,right='',deps=None):
   return step(i,'process_table',{'binding':{'$output':left},'right_binding':({'$output':right} if right else ''),'spec_json':json.dumps(spec)},deps)
  def aggregate(col,name,fn='sum'):return {'column':col,'function':fn,'as':name}
- def divide(num,den,name,scale=1):return {'function':'divide','numerator':num,'denominator':den,'scale':scale,'places':12,'as':name}
+ def divide(num,den,name,unit_divisor=1):return {'function':'divide','numerator':num,'denominator':den,'unit_divisor':unit_divisor,'places':12,'as':name}
  def derived(rules):return {'operation':'derive','missing':'reject','derived':rules}
  grouped=lambda keys,aggs:{'operation':'group_aggregate','missing':'reject','group_by':keys,'aggregates':aggs}
  steps=[

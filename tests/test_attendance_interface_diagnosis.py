@@ -69,7 +69,7 @@ class AttendanceInterfaceDiagnosis(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             runtime = TaskRuntime(); runtime.enable_artifacts(tmp); runtime.create_task('parse a CSV', task_id='root')
             backend = TableProcessingBackend(runtime); backend.activate_frame('root')
-            with self.assertRaises(KeyError):
+            with self.assertRaisesRegex(ValueError, 'exact visible binding ID'):
                 backend.execute('parse_csv_table', {'binding':'Name\nExample\n', 'schema_json':'{"Name":"string"}'}, 'fail')
 
 

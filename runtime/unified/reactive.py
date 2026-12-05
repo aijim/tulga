@@ -76,12 +76,14 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
             prompt={'instruction':POLICY,'goal':r.frames[root].goal,'constraints':r.frames[root].constraints,'available_actions':actions,'bindings':views,'history':state['history']}
             state['remaining']-=1;state['calls']+=1;steps+=1
             trace={'purpose':'reactive_action','prompt':redact(prompt)}
+            decision=None
             try:
                 response=controller.client.complete(json.dumps(prompt,ensure_ascii=False,default=str))
                 trace.update(output=redact(response.text),usage={'input_tokens':response.input_tokens,'output_tokens':response.output_tokens,'reasoning_tokens':((response.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},latency_seconds=response.latency_seconds)
                 text=response.text.strip();match=re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```',text)
                 decision=json.loads(match.group(1) if match else text)
                 if not isinstance(decision,dict):raise ValueError('decision must be an object')
+                if decision.get('kind')!='tool':state.pop('repeated_failure',None)
                 if decision.get('kind')=='respond':
                     if set(decision)!={'kind','text'} or not isinstance(decision['text'],str):raise ValueError('response requires text')
                     if state.get('completion_contract') is not None:
@@ -94,11 +96,20 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                     else:
                         bid=root+':answer';r.create_binding(root,{'id':bid,'name':'answer','data_type':'str'});r.resolve_binding(root,bid,decision['text'],{'source':'model response'});r.complete_task(root,[bid]);state['outputs'].append(bid)
                 elif decision.get('kind')=='tool':
-                    if set(decision)!={'kind','name','arguments'} or not isinstance(decision['name'],str) or not isinstance(decision['arguments'],dict):raise ValueError('tool decision requires name and arguments')
+                    if set(decision)!={'kind','name','arguments'} or not isinstance(decision['name'],str) or not isinstance(decision['arguments'],dict):
+                        state.pop('repeated_failure',None);raise ValueError('tool decision requires name and arguments')
                     action=r.registry.actions.get(decision['name'])
-                    if action is None:raise ValueError('unknown registered action')
+                    if action is None:
+                        state.pop('repeated_failure',None);raise ValueError('unknown registered action')
                     signature=hashlib.sha256(json.dumps(decision['arguments'],sort_keys=True,default=str).encode()).hexdigest()
-                    if any(x['name']==action.name and x['signature']==signature for x in state['failures']):raise ValueError('identical failed action cannot be repeated without reconciliation')
+                    if any(x['name']==action.name and x['signature']==signature for x in state['failures']):
+                        marker=action.name+':'+signature;prior=state.get('repeated_failure',{})
+                        count=prior.get('count',0)+1 if prior.get('marker')==marker else 1
+                        state['repeated_failure']={'marker':marker,'count':count}
+                        if count>=2:r.block_task(root,'repeated identical failed action decisions')
+                        if action.execution_type=='pure_computation':raise ValueError('repeated failed calculation was not executed; correct its arguments using the earlier error')
+                        raise ValueError('identical failed action was not repeated; reconcile any possible effects or change the authorized action')
+                    state.pop('repeated_failure',None)
                     controller._activate(root)
                     bid=root+':action_'+str(state['calls']);r.create_binding(root,{'id':bid,'name':'Result of '+action.name,'data_type':action.output_type})
                     try:result=r.execute_action(root,action.name,decision['arguments'],bid,idempotency_key=root+':reactive:'+str(state['calls']))
@@ -111,6 +122,7 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                         controller.app.manager.subscribe(root+':reactive_wait:'+str(state['calls']),root,action.reply_event_type,{'correlation_id':result[action.reply_id_field]},None)
                 else:raise ValueError('unknown decision kind')
             except Exception as exc:
+                if not isinstance(decision,dict):state.pop('repeated_failure',None)
                 error=redact(f'{type(exc).__name__}: {exc}');trace['error']=error;state['history'].append({'error':error});r._event(root,'reactive_error',{'error':error})
             finally:
                 state['traces'].append(trace)

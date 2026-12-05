@@ -54,7 +54,7 @@ def _decode(table, missing):
 
 def _columns(names, schema, *, allow_empty=False):
     if not isinstance(names, list) or (not names and not allow_empty) or any(not isinstance(x, str) or x not in schema for x in names) or len(set(names)) != len(names):
-        raise ValueError('unknown, duplicate, or missing columns')
+        raise ValueError('unknown, duplicate, or missing columns; provided: '+repr(names)+'; available columns: '+repr(list(schema)))
     return names
 
 
@@ -100,7 +100,8 @@ def transform(left, spec, right=None):
             for a in aggs:
                 if not isinstance(a,dict) or set(a)!={'column','function','as'}: raise ValueError('invalid aggregation')
                 col,fn,name=a['column'],a['function'],a['as'];_columns([col],schema)
-                if not isinstance(name,str) or not name or len(name)>128 or name in out_schema or fn not in ('sum','count','min','max'): raise ValueError('invalid aggregation output')
+                if fn not in ('sum','count','min','max'):raise ValueError('invalid aggregation function '+repr(fn)+'; expected sum, count, min, or max')
+                if not isinstance(name,str) or not name or len(name)>128 or name in out_schema: raise ValueError('invalid or duplicate aggregation output name '+repr(name)+'; choose a unique nonempty name')
                 if fn=='sum' and schema[col] not in ('integer','decimal'): raise ValueError('sum requires numeric data')
                 out_schema[name]='integer' if fn=='count' else schema[col]
                 instructions[name]=pd.NamedAgg(column=col,aggfunc=fn)
@@ -147,11 +148,13 @@ def transform(left, spec, right=None):
                     if schema[col]!='string':raise ValueError('time column must be string')
                     threshold=minute(rule['threshold']);frame[name]=[int(minute(v)>threshold) for v in frame[col]];schema[name]='integer'
                 elif kind=='divide':
-                    if set(rule)!={'function','numerator','denominator','scale','places','as'}:raise ValueError('invalid division')
+                    required={'function','numerator','denominator','places','as'}
+                    if not required<=set(rule) or set(rule)-required-{'scale','unit_divisor'} or ('scale' in rule and 'unit_divisor' in rule):raise ValueError('invalid division fields; require numerator, denominator, places, as and optionally unit_divisor; legacy scale cannot be combined with unit_divisor')
                     num,den=rule['numerator'],rule['denominator'];_columns([num,den],schema)
                     if schema[num] not in ('integer','decimal') or schema[den] not in ('integer','decimal'):raise ValueError('division requires numeric columns')
-                    scale=rule['scale'];places=rule['places']
-                    if type(scale) is not int or not 1<=scale<=1000000 or type(places) is not int or not 0<=places<=12:raise ValueError('invalid division precision or scale')
+                    scale=rule.get('unit_divisor',rule.get('scale',1));places=rule['places']
+                    if type(scale) is not int or not 1<=scale<=1000000:raise ValueError('invalid division unit_divisor '+repr(scale)+'; expected integer 1..1000000; result = numerator / (denominator * unit_divisor), e.g. 60 for minutes to hours; legacy scale has the same semantics')
+                    if type(places) is not int or not 0<=places<=12:raise ValueError('invalid division places '+repr(places)+'; expected integer 0..12 with half-even rounding')
                     quantum=Decimal(1).scaleb(-places);values=[]
                     for a,b in zip(frame[num],frame[den]):
                         if not b:raise ValueError('division by zero')
