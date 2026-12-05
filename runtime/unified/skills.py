@@ -195,7 +195,7 @@ class SkillExecutor:
         inputs=deepcopy(step['inputs'])
         # Table operations take a binding identifier rather than a serialized
         # table. Preserve normal $output hydration for every other argument.
-        if step['skill']=='native_action' and inputs.get('name')=='process_table':
+        if step['skill']=='native_action' and inputs.get('name') in ('process_table','parse_csv_table','table_to_rows'):
             for key in ('binding','right_binding'):
                 value=inputs.get('arguments',{}).get(key)
                 if isinstance(value,dict) and set(value)=={'$output'}:
@@ -271,7 +271,10 @@ class SkillExecutor:
                     fid=root+':'+step['id'];bid=root+':'+step['output']
                     if fid not in self.r.frames:
                         if any(root+':'+x not in self.r.frames or self.r.frames[root+':'+x].status!='completed' for x in step['depends_on']):continue
-                        self.r.create_subtask(root,step['goal'],outputs=[bid],task_id=fid);self.r.create_binding(fid,{'id':bid,'name':step['output'],'data_type':SKILLS[step['skill']].output_type,'visibility':'descendants'});self.state['steps'][fid]={'phase':'new','args':None,'source_bindings':[root+':'+v for v in self._references(step['inputs'])]}
+                        direct=step['skill']=='native_action'
+                        self.r.create_subtask(root,step['goal'],outputs=[] if direct else [bid],task_id=fid)
+                        self.r.create_binding(root if direct else fid,{'id':bid,'name':step['output'],'data_type':'json' if direct else SKILLS[step['skill']].output_type,'visibility':'descendants'})
+                        self.state['steps'][fid]={'phase':'new','args':None,'source_bindings':[root+':'+v for v in self._references(step['inputs'])]}
                     f=self.r.frames[fid];st=self.state['steps'][fid];args=st['args']
                     if f.status in ('completed','cancelled') or st['phase']=='failed':continue
                     try:
@@ -346,7 +349,7 @@ class SkillExecutor:
                                     rows.append({'name':n,'feedback':v.get('feedback'),'score':v.get('score')})
                                 value=report(args['path'],rows)
                             source={'skill':step['skill'],'source_bindings':deepcopy(st.get('source_bindings',[]))}
-                            if step['skill']=='native_action':self.r.resolve_action_output(fid,bid,args['name'],value,source)
+                            if step['skill']=='native_action':self.r.resolve_action_output(root,bid,args['name'],value,source)
                             else:self.r.resolve_binding(fid,bid,value,source)
                             self.r.complete_task(fid);progress=True
                     except Exception as exc:

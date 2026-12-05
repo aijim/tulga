@@ -34,6 +34,33 @@ class TableProcessingTests(unittest.TestCase):
   self.assertEqual(joined['rows'][0]['manager'],'Mary')
   right['rows'].append({'department':'A','manager':'duplicate'})
   with self.assertRaises(ValueError):transform(self.table,self.op('join',join={'keys':['department'],'how':'left','cardinality':'many_to_one'}),right)
+ def test_bounded_time_derivation_and_exact_division(self):
+  table={'schema':{'start':'string','end':'string','days':'integer'},'rows':[
+   {'start':'09:00','end':'17:30','days':2},{'start':'09:01','end':'18:00','days':3},
+   {'start':'08:00','end':'17:29','days':1},{'start':'08:00','end':'18:01','days':1}]}
+  rules=[{'function':'time_difference','start':'start','end':'end','as':'minutes'},
+   {'function':'time_between','column':'end','lower':'17:30','upper':'18:00','inclusive':True,'as':'on_time'},
+   {'function':'time_after','column':'start','threshold':'09:00','as':'late'},
+   {'function':'divide','numerator':'minutes','denominator':'days','scale':60,'places':12,'as':'hours'}]
+  result,_=transform(table,self.op('derive',derived=rules))
+  self.assertEqual([r['on_time'] for r in result['rows']],[1,1,0,0]);self.assertEqual([r['late'] for r in result['rows']],[0,1,0,0])
+  self.assertEqual(result['rows'][0]['hours'],'4.250000000000')
+  table['rows'][0]['days']=0
+  with self.assertRaisesRegex(ValueError,'division by zero'):transform(table,self.op('derive',derived=rules))
+  table['rows'][0]['days']=1;table['rows'][0]['end']='02:00'
+  with self.assertRaisesRegex(ValueError,'overnight'):transform(table,self.op('derive',derived=rules))
+ def test_csv_and_spreadsheet_rows_are_bounded_and_authorized(self):
+  from runtime.unified.information import InformationResolver
+  with tempfile.TemporaryDirectory() as tmp:
+   r=TaskRuntime();r.enable_artifacts(tmp);r.create_task('root',task_id='root');r.create_binding('root',{'id':'csv','name':'CSV','data_type':'str'});r.resolve_binding('root','csv','Name,Count\n=unsafe,2\n',{})
+   b=TableProcessingBackend(r);b.activate_frame('root');parsed=b.execute('parse_csv_table',{'binding':'csv','schema_json':json.dumps({'Name':'string','Count':'integer'})},'parse')['value']
+   r.create_binding('root',{'id':'table','name':'parsed','data_type':'dict'});InformationResolver(r).bind_object('root',parsed['data_ref'],'table',b._authorization())
+   columns=[{'column':'Name','header':'Name','type':'text'},{'column':'Count','header':'Count','type':'number'}]
+   rendered=b.execute('table_to_rows',{'binding':'table','columns_json':json.dumps(columns)},'render')['value']
+   values=json.loads(InformationResolver(r).get_data(rendered['data_ref'],b._authorization()));self.assertEqual(values,[['Name','Count'],["'=unsafe",2]])
+   with self.assertRaises(ValueError):b.execute('parse_csv_table',{'binding':'csv','schema_json':json.dumps({'missing':'string'})},'bad')
+   r.create_task('other',task_id='other');b.activate_frame('other')
+   with self.assertRaises(PermissionError):b.execute('table_to_rows',{'binding':'table','columns_json':json.dumps(columns)},'denied')
  def test_validation_and_missing_policy(self):
   bad={'schema':{'amount':'decimal'},'rows':[{'amount':0.1}]}
   with self.assertRaises(ValueError):transform(bad,self.op('select',columns=['amount']))

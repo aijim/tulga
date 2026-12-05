@@ -144,15 +144,17 @@ class InformationResolver:
             obj=self.state['objects'][data_ref]
             if obj['authorization_hash']!=_hash(auth):raise PermissionError('data authorization boundary mismatch')
             return self._load_value(data_ref)
-    def register_derived(self,value,data_type,description,provenance,authorization):
+    def register_derived(self,value,data_type,description,provenance,authorization,*,force_artifact=False):
         """Register one immutable derived observation; caller is trusted host code."""
         auth=_authorization(authorization);validate_value(data_type,value)
         if not isinstance(description,str) or not description or not isinstance(provenance,list):raise ValueError('description and provenance required')
         digest=_hash(value);store=self.runtime.store.artifact_store;ref=None;inline=deepcopy(value);storage='inline'
+        if type(force_artifact) is not bool or (force_artifact and store is None):raise ValueError('artifact store required')
         # FileArtifactStore supports exact ordinary JSON, not tagged Decimal values.
-        if store is not None and len(_canonical(value).encode())>self.runtime.store.artifact_threshold:
+        if store is not None and (force_artifact or len(_canonical(value).encode())>self.runtime.store.artifact_threshold):
             try:ref,_=store.put(value)
-            except TypeError:pass
+            except TypeError:
+                if force_artifact:raise
             else:storage='artifact';inline=None
         did='data_'+uuid.uuid4().hex
         obj=asdict(DataObject(did,data_type,storage,inline,ref,auth['source'],_now().isoformat(),None,deepcopy(provenance),digest,_hash(auth),description))

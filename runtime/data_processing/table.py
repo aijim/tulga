@@ -1,7 +1,7 @@
 """Small declarative table operations; no generated Python or SQL is evaluated."""
 import json
 import re
-from decimal import Decimal, InvalidOperation, localcontext
+from decimal import Decimal, InvalidOperation, localcontext, ROUND_HALF_EVEN
 
 import pandas as pd
 
@@ -12,8 +12,8 @@ KINDS = {'string', 'integer', 'decimal', 'boolean'}
 
 
 def _decimal(value):
-    if not isinstance(value, str) or not re.fullmatch(r'-?\d{1,24}(?:\.\d{1,6})?', value):
-        raise ValueError('decimal values must be decimal strings with at most 24 integer and 6 fractional digits')
+    if not isinstance(value, str) or not re.fullmatch(r'-?\d{1,24}(?:\.\d{1,12})?', value):
+        raise ValueError('decimal values must be decimal strings with at most 24 integer and 12 fractional digits')
     try:
         return Decimal(value)
     except InvalidOperation as exc:
@@ -60,13 +60,13 @@ def _columns(names, schema, *, allow_empty=False):
 
 def transform(left, spec, right=None):
     """Transform explicitly typed JSON rows; return a typed JSON table and metadata."""
-    if not isinstance(spec, dict) or set(spec) - {'operation','missing','columns','filters','group_by','aggregates','sort','join'}:
+    if not isinstance(spec, dict) or set(spec) - {'operation','missing','columns','filters','group_by','aggregates','sort','join','derived'}:
         raise ValueError('invalid operation specification')
     missing = spec.get('missing')
     frame, schema, dropped = _decode(left, missing)
     op = spec.get('operation')
     allowed = {'select':{'columns'}, 'filter':{'filters'}, 'sort':{'sort'},
-               'group_aggregate':{'group_by','aggregates'}, 'join':{'join'}}
+               'group_aggregate':{'group_by','aggregates'}, 'join':{'join'}, 'derive':{'derived'}}
     if op not in allowed or set(spec) != {'operation','missing'} | allowed[op]:
         raise ValueError('operation parameters do not match contract')
     with localcontext() as ctx:
@@ -116,6 +116,48 @@ def transform(left, spec, right=None):
                     values[name]=value
                 frame=pd.DataFrame([values],dtype=object)
             schema=out_schema
+        elif op == 'derive':
+            rules=spec['derived']
+            if not isinstance(rules,list) or not 1<=len(rules)<=16:raise ValueError('one to 16 derived columns required')
+            def minute(value):
+                if not isinstance(value,str) or not re.fullmatch(r'(?:[01]?\d|2[0-3]):[0-5]\d',value):raise ValueError('time must be HH:MM')
+                h,m=map(int,value.split(':'));return h*60+m
+            for rule in rules:
+                if not isinstance(rule,dict):raise ValueError('invalid derived column')
+                kind=rule.get('function');name=rule.get('as')
+                if not isinstance(name,str) or not name or len(name)>128 or name in schema:raise ValueError('invalid derived column name')
+                if len(schema)>=MAX_COLUMNS:raise ValueError('output column limit exceeded')
+                if kind=='time_difference':
+                    if set(rule)!={'function','start','end','as'}:raise ValueError('invalid time difference')
+                    start,end=rule['start'],rule['end'];_columns([start,end],schema)
+                    if schema[start]!='string' or schema[end]!='string':raise ValueError('time columns must be strings')
+                    values=[minute(b)-minute(a) for a,b in zip(frame[start],frame[end])]
+                    if any(v<0 for v in values):raise ValueError('overnight time differences require dates')
+                    frame[name]=values;schema[name]='integer'
+                elif kind=='time_between':
+                    if set(rule)!={'function','column','lower','upper','inclusive','as'} or type(rule['inclusive']) is not bool:raise ValueError('invalid time range')
+                    col=rule['column'];_columns([col],schema)
+                    if schema[col]!='string':raise ValueError('time column must be string')
+                    lower,upper=minute(rule['lower']),minute(rule['upper'])
+                    if lower>upper:raise ValueError('invalid time range')
+                    frame[name]=[int(lower<=minute(v)<=upper) if rule['inclusive'] else int(lower<minute(v)<upper) for v in frame[col]];schema[name]='integer'
+                elif kind=='time_after':
+                    if set(rule)!={'function','column','threshold','as'}:raise ValueError('invalid time comparison')
+                    col=rule['column'];_columns([col],schema)
+                    if schema[col]!='string':raise ValueError('time column must be string')
+                    threshold=minute(rule['threshold']);frame[name]=[int(minute(v)>threshold) for v in frame[col]];schema[name]='integer'
+                elif kind=='divide':
+                    if set(rule)!={'function','numerator','denominator','scale','places','as'}:raise ValueError('invalid division')
+                    num,den=rule['numerator'],rule['denominator'];_columns([num,den],schema)
+                    if schema[num] not in ('integer','decimal') or schema[den] not in ('integer','decimal'):raise ValueError('division requires numeric columns')
+                    scale=rule['scale'];places=rule['places']
+                    if type(scale) is not int or not 1<=scale<=1000000 or type(places) is not int or not 0<=places<=12:raise ValueError('invalid division precision or scale')
+                    quantum=Decimal(1).scaleb(-places);values=[]
+                    for a,b in zip(frame[num],frame[den]):
+                        if not b:raise ValueError('division by zero')
+                        values.append((Decimal(a)/(Decimal(b)*scale)).quantize(quantum,rounding=ROUND_HALF_EVEN))
+                    frame[name]=values;schema[name]='decimal'
+                else:raise ValueError('unsupported derived operation')
         elif op == 'join':
             join=spec.get('join')
             if not isinstance(join,dict) or set(join)!={'keys','how','cardinality'} or join['how'] not in ('inner','left') or join['cardinality'] not in ('one_to_one','one_to_many','many_to_one'): raise ValueError('invalid join specification')
@@ -137,7 +179,7 @@ def transform(left, spec, right=None):
             row={}
             for key,kind in schema.items():
                 value=record[key]
-                if kind=='decimal':row[key]=str(value)
+                if kind=='decimal':row[key]=format(value,'f')
                 elif kind=='integer':row[key]=int(value)
                 elif kind=='boolean':row[key]=bool(value)
                 else:row[key]=str(value)

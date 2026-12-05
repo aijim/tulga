@@ -1,0 +1,13 @@
+{
+  "status": "completed",
+  "workflow_steps": 14,
+  "model_calls": 0,
+  "department_rows": 6,
+  "verified_metrics": 18,
+  "filename": "department-april-attendace.xlsx",
+  "source_preserved": true,
+  "host_intermediate_processing": false,
+  "roster_fixture": "transcribed from recorded replies before execution",
+  "native_export_calls": 0,
+  "output_bindings": 1
+}
