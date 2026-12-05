@@ -196,6 +196,8 @@ class WorkplaceEventAgent:
     if any(s.output in (initial_bindings or {}) for s in plan.steps):raise ValueError('plan output conflicts with caller input')
     break
    except Exception as exc:
+    from agent.inference_safeguards import InferenceLimitError
+    if isinstance(exc,InferenceLimitError):raise
     from runtime.unified.redaction import redact
     error=redact(f'{type(exc).__name__}: {exc}');self.skill_runner.state['errors'].append({'phase':'planning','error':error})
   else:raise ValueError('autonomous skill planning failed: '+str(error))

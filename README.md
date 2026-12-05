@@ -60,3 +60,5 @@ python -m workflows.demo_feedback --output /tmp/tulga-demo.xlsx \
 ```
 
 Some historical tests and benchmark scripts require separately provisioned data and environments. See the [repository inventory](docs/repository-inventory.md), [roadmap](docs/roadmap.md) and [release notes](docs/releases/RELEASE_NOTES_v0.1.0.md).
+
+Reactive native function calling and configurable inference safeguards are described in [the native tool and safeguards guide](docs/native-tool-calling.md). The existing JSON reactive interface remains the default.

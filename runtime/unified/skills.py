@@ -353,6 +353,16 @@ class SkillExecutor:
                             else:self.r.resolve_binding(fid,bid,value,source)
                             self.r.complete_task(fid);progress=True
                     except Exception as exc:
+                        from agent.inference_safeguards import InferenceLimitError
+                        if isinstance(exc,InferenceLimitError):
+                            budget=self.state.get('budgets',{}).get(root)
+                            if budget is not None:budget['remaining']+=1;budget['calls']-=1
+                            error=redact(str(exc));st['phase']='failed';self.state['errors'].append({'frame':fid,'phase':'inference_limit','error':error})
+                            self.state.setdefault('blocked',{})[root]={'reason':'inference limit','error':error}
+                            for child in list(self.r.frames.values()):
+                                if child.parent==root and child.status not in ('completed','cancelled','blocked'):self.r.cancel_task(child.id,'inference limit')
+                            self.r.block_task(root,error)
+                            steps+=1;break
                         error=redact(f'{type(exc).__name__}: {exc}')
                         action_definition=self.r.registry.actions.get((args or {}).get('name')) if step['skill']=='native_action' else None
                         if isinstance(exc,(TimeoutError,ConnectionError)) and action_definition and action_definition.execution_type in ('immutable_read','mutable_read','pure_computation') and st.get('safe_retries',0)<1:
@@ -399,6 +409,11 @@ class SkillExecutor:
                             try:
                                 self._consume_inference(root);fragment=self.replan_fn(root,error);self.extend(root,fragment);progress=True;break
                             except Exception as exc:
+                                from agent.inference_safeguards import InferenceLimitError
+                                if isinstance(exc,InferenceLimitError):
+                                    budget=self.state.get('budgets',{}).get(root)
+                                    if budget is not None:budget['remaining']+=1;budget['calls']-=1
+                                    self.state['blocked'][root]={'reason':'inference limit','error':str(exc)};self.r.block_task(root,str(exc));break
                                 error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'replan','error':error})
                         else:self.state['blocked'][root]={'reason':'replanning failed','error':error};self.r.block_task(root,'replanning failed')
                     else:self.state['blocked'][root]={'reason':'skill failure requires inspection','error':self.state['errors'][-1]['error']};self.r.block_task(root,'skill failure requires inspection')
@@ -422,7 +437,13 @@ class SkillExecutor:
                                 for _ in range(2):
                                     if expired():return result(steps)
                                     try:self._consume_inference(root);fragment=self.replan_fn(root,'Completion requirement not satisfied: '+error);self.extend(root,fragment);progress=True;break
-                                    except Exception as exc:error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'completion_replan','error':error})
+                                    except Exception as exc:
+                                        from agent.inference_safeguards import InferenceLimitError
+                                        if isinstance(exc,InferenceLimitError):
+                                            budget=self.state.get('budgets',{}).get(root)
+                                            if budget is not None:budget['remaining']+=1;budget['calls']-=1
+                                            self.state['blocked'][root]={'reason':'inference limit','error':str(exc)};self.r.block_task(root,str(exc));break
+                                        error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'completion_replan','error':error})
                                 else:self.state.setdefault('blocked',{})[root]={'reason':'completion requirements unmet','error':error};self.r.block_task(root,'completion requirements unmet')
                             else:self.state.setdefault('blocked',{})[root]={'reason':'completion requirements unmet','error':error};self.r.block_task(root,'completion requirements unmet')
                         else:
@@ -434,6 +455,11 @@ class SkillExecutor:
                             try:
                                 self._consume_inference(root);fragment=self.replan_fn(root,error);self.extend(root,fragment);progress=True;break
                             except Exception as exc:
+                                from agent.inference_safeguards import InferenceLimitError
+                                if isinstance(exc,InferenceLimitError):
+                                    budget=self.state.get('budgets',{}).get(root)
+                                    if budget is not None:budget['remaining']+=1;budget['calls']-=1
+                                    self.state['blocked'][root]={'reason':'inference limit','error':str(exc)};self.r.block_task(root,str(exc));break
                                 error=redact(f'{type(exc).__name__}: {exc}');self.state['errors'].append({'frame':root,'phase':'replan','error':error})
                         else:self.state['blocked'][root]={'reason':'replanning failed','error':error};self.r.block_task(root,'replanning failed')
                     elif not self.replan_fn:

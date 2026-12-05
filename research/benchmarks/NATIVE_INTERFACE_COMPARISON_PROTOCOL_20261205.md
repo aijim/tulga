@@ -1,0 +1,19 @@
+# Controlled reactive-interface comparison protocol
+
+Status: prepared only; no paid or local inference. Baseline implementation checkpoint: `73c733f` (local tag `checkpoint/pre-native-tools-20261205`). The working candidate must be frozen and source-hashed before any run. Existing results remain historical evidence and are not matched results for this candidate.
+
+## Fixed-context development probes
+
+Select recorded decisions covering clarification, entity grounding, calculation, optional reference selection, information inspection, and completion from the existing decision-probe and forensic material. Record each exact source trace, authorization scope, visible policy, user turn and allowed capabilities in a private fixture. Annotate acceptable decisions from visible requirements, not hidden evaluator answers. Separate the development cases from unseen cases; disclose ambiguous or unscorable cases.
+
+Compare H native history, R-JSON and R-Native on the same model and settings. H has native messages and tool results, while current R interfaces use the runtime's rendered JSON context. Preserve the same available values, action definitions, authorization and tool semantics; document any differences in ordering, metadata, history representation and reference availability. Where exact equivalence is impossible, label the comparison diagnostic. Do not tell the model which answer to choose or introduce task-specific policies.
+
+Record decision validity, semantic correctness, grounded entity, clarification or escalation, correct operation, argument errors, reference selection and exact hydration, unnecessary inspection, completion decision, request/output sizes and usage. Structural presence does not establish semantic comprehension; tool-call validity does not establish decision correctness. Preserve every response individually before the next call.
+
+## Small autonomous regression
+
+After reviewing fixed-context results, freeze the candidate, task IDs, tool contracts, official benchmark version, model, decoding, simulator, per-call context limits and per-run/batch spending reserves. Run a small H/R-JSON/R-Native smoke on the same tasks, with independent runs and simulator settings recorded. The modes share TULGA execution only for the two R conditions. R-Native is currently available on the public agent and Responses model client; benchmark adapters must be checked before use, and a modified adapter must be frozen before a batch. Record official scores and independent goal and artifact checks separately, including incomplete runs. No general claim follows from isolated decisions or a small smoke.
+
+Estimate the batch cost before starting from measured or conservatively bounded input/output and cached-input prices, simulator and evaluator usage, retries and unknown charges. Multiply by tasks, modes and repetitions; reserve for the largest requests. Current prior pilot prices and interface histories are not sufficient to price an unrun batch, and actual billing can differ from estimates. Set explicit limits before paid calls; do not automatically launch the later 10–20-task matrix.
+
+For a rough order-of-magnitude planning illustration only, the last retail pilot reported approximately $0.064 for H and $0.321 for R per run. Two tasks with one H, one R-JSON and one R-Native run each would total about **$1.41 in agent inference** if R-Native were provisionally priced like R-JSON: `2 × ($0.064 + $0.321 + $0.321)`. These are heterogeneous historical estimates, H lacks cache-write data, and actual token counts can vary substantially; simulator, evaluator, failed-request and unknown charges are excluded. This is not a reservation or a reliable quote. Obtain current applicable pricing and conservative per-run estimates, including all participating clients, before setting a batch ceiling.

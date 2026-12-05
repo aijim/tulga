@@ -13,7 +13,12 @@ class TulgaAgent:
     to this object and its snapshots. No additional scheduler or state is created.
     """
     def __init__(self, model, tools, *, artifact_root=None, artifact_threshold=4096, session_headers=None,
-                 allowed_people=None, timeout_seconds=120, information_authorization=None):
+                 allowed_people=None, timeout_seconds=120, information_authorization=None,
+                 inference_limits=None, inference_record_dir=None, reactive_interface="json"):
+        from agent.inference_safeguards import GuardedClient
+        if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
+        self._reactive_interface = reactive_interface
+        model = GuardedClient(model, limits=inference_limits, record_dir=inference_record_dir)
         self._model, self._tools = model, tools
         self._session_headers = json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         self._allowed_people = deepcopy(allowed_people)
@@ -25,8 +30,12 @@ class TulgaAgent:
             self._controller.runtime.enable_artifacts(artifact_root,threshold=artifact_threshold)
 
     @classmethod
-    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None):
+    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None, inference_limits=None, inference_record_dir=None, reactive_interface="json"):
         instance=cls.__new__(cls)
+        from agent.inference_safeguards import GuardedClient
+        if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
+        instance._reactive_interface=reactive_interface
+        model=GuardedClient(model, limits=inference_limits, record_dir=inference_record_dir)
         instance._model,instance._tools=model,tools
         instance._session_headers=json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         instance._allowed_people=deepcopy(allowed_people)
@@ -55,7 +64,7 @@ class TulgaAgent:
         if execution_mode=='reactive':
             from runtime.unified.reactive import submit
             with self._controller._mutex:
-                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,session_headers=self._session_headers,allowed_people=self._allowed_people,completion_contract=completion_contract,conversational=conversational,semantic_verification=semantic_verification)
+                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,session_headers=self._session_headers,allowed_people=self._allowed_people,completion_contract=completion_contract,conversational=conversational,semantic_verification=semantic_verification, interface=self._reactive_interface)
         if execution_mode=='autonomous':
             if conversational or semantic_verification:raise ValueError('conversational and semantic verification options require reactive execution')
             return self._controller.submit_autonomous_task(goal,self._session_headers,task_id=task_id,budget=budget,constraints=constraints,allowed_people=self._allowed_people,completion_contract=completion_contract,initial_bindings=inputs)
