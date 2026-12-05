@@ -26,7 +26,7 @@ class TableProcessingBackend:
 
     def list_capabilities(self):
         return [{'name':'parse_csv_table','execution_type':'pure_computation','shared_output':True,
-                 'description':'Parse bounded CSV text from a visible binding. schema_json maps every exact CSV header to string, integer or decimal; missing values and malformed rows are rejected.',
+                 'description':'Parse bounded CSV text or a read_file result from an authorized visible binding. Supply the exact binding ID; schema_json maps every exact CSV header to string, integer or decimal. Missing values and malformed rows are rejected.',
                  'inputs':{'binding':'str','schema_json':'str'}},
                 {'name':'table_to_rows','execution_type':'pure_computation','shared_output':True,
                  'description':'Render a bounded table as a JSON spreadsheet-row string. columns_json is a list of {column,header,type}, where type is text or number. Numeric precision is limited to 15 significant digits.',
@@ -80,6 +80,9 @@ class TableProcessingBackend:
             if source.resolution!='resolved' or source.validity!='valid':raise ValueError('source binding unavailable')
             value=source.value
             if isinstance(value,dict) and value.get('status')=='completed':value=value.get('value')
+            # read_file returns a file-result object; it has already been read and
+            # authorized by the producing action. Never reopen its path here.
+            if isinstance(value,dict) and set(value)=={'path','content'} and isinstance(value['path'],str):value=value['content']
             if not isinstance(value,str) or len(value.encode('utf-8'))>MAX_BYTES:raise ValueError('bounded CSV text required')
             schema=json.loads(args['schema_json']);reader=csv.DictReader(io.StringIO(value),skipinitialspace=True)
             if not isinstance(schema,dict) or not reader.fieldnames:raise ValueError('CSV schema required')

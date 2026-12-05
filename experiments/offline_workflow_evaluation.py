@@ -38,7 +38,9 @@ class FixtureBackend:
         if name=='download_document':
             if p.exists():raise FileExistsError('destination exists')
             p.write_bytes(self.remote[args['remote_path']]);value={'path':args['path']}
-        elif name=='read_file':value=p.read_text(encoding='utf-8')
+        elif name=='read_file':
+            if p.stat().st_size>100000:raise ValueError('file too large')
+            value={'path':args['path'],'content':p.read_text(encoding='utf-8')}
         elif name in ('modify_workbook','remove_pdf_pages'):
             out=self.path(args['output_path'])
             if out.exists():raise FileExistsError('destination exists')
