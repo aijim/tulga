@@ -13,7 +13,7 @@ from runtime.unified.redaction import redact
 def run():
     p = argparse.ArgumentParser()
     p.add_argument('--task', choices=('0', '1'), required=True)
-    p.add_argument('--condition', choices=('full_history', 'compact_optional', 'deduplicated'), required=True)
+    p.add_argument('--condition', choices=('history', 'full_history', 'compact_optional', 'deduplicated'), required=True)
     p.add_argument('--output-dir', required=True)
     p.add_argument('--batch-budget', type=float, default=10.0)
     p.add_argument('--run-budget', type=float, default=2.0)
@@ -27,7 +27,7 @@ def run():
         raise ValueError('invalid budget')
     ledger = BudgetLedger(root/'budget_ledger.json', args.batch_budget, args.run_budget, name)
     recorder = InferenceRecorder(root/(name+'_inferences.json'), ledger, args.task, args.condition)
-    os.environ['TULGA_REFERENCE_CONDITION'] = 'full_history' if args.condition == 'deduplicated' else args.condition
+    os.environ['TULGA_REFERENCE_CONDITION'] = 'full_history' if args.condition in ('deduplicated', 'history') else args.condition
     import experiments.cross_tau2_binding_selection as selection
     import experiments.cross_tau2_pilot as pilot
     if args.condition == 'deduplicated':
@@ -41,7 +41,7 @@ def run():
         """Exit the experimental runner without letting the runtime retry."""
 
     captured = {}
-    base_agent = pilot.TulgaReactiveTauAgent
+    base_agent = pilot.ResearchAgent if args.condition == 'history' else pilot.TulgaReactiveTauAgent
 
     class TrackedAgent(base_agent):
         def __init__(self, *a, **kw):
@@ -58,6 +58,9 @@ def run():
             return super().generate_next_message(message, state)
 
     def guarded_start(*a, **kw):
+        limit = int(os.getenv('TULGA_MAX_PROMPT_BYTES', '1000000'))
+        if len(json.dumps(a[2], ensure_ascii=False, default=str).encode('utf-8')) > limit:
+            raise BudgetStop() from None
         try:
             return recorder.start(*a, **kw)
         except BudgetExceeded:
@@ -103,6 +106,21 @@ def run():
         recorder.finish(record, started, response.model_dump(mode='json', exclude_none=True))
         return response
 
+    import adapters.tau2.agents as history_module
+    original_history = history_module.generate
+    def tracked_history(*a, **kw):
+        kw['max_tokens'], kw['num_retries'] = 2048, 0
+        request = {'model': kw['model'], 'messages': [m.model_dump(mode='json', exclude_none=True) for m in kw.get('messages', [])],
+                   'tools': [t.openai_schema for t in (kw.get('tools') or [])], 'max_tokens': 2048,
+                   'model_arguments': {k:v for k,v in kw.items() if k not in ('messages','tools','model')}}
+        record, started = guarded_start('gpt-6.2-sol', 'agent_decision', request, 2048, 'medium')
+        try: response = original_history(*a, **kw)
+        except Exception as exc:
+            recorder.finish(record, started, error=exc)
+            raise
+        recorder.finish(record, started, response.model_dump(mode='json', exclude_none=True))
+        return response
+
     # These task variants have no NL assertions or communication checks; fail
     # closed if future benchmark data would require unmetered evaluator inference.
     from tau2.runner import get_tasks
@@ -111,10 +129,14 @@ def run():
     if criteria.nl_assertions or criteria.communicate_info:
         raise ValueError('task requires an unmetered evaluator model')
     pilot.OpenAIResponsesClient = TrackedClient
-    pilot.TulgaReactiveTauAgent = TrackedAgent
+    if args.condition == 'history':
+        history_module.generate = tracked_history
+        pilot.ResearchAgent = TrackedAgent
+    else:
+        pilot.TulgaReactiveTauAgent = TrackedAgent
     user_module.generate = tracked_user
     sys.argv = ['controlled_tau2_smoke', '--domain', 'retail', '--task', args.task,
-                '--condition', 'T1', '--output', str(result)]
+                '--condition', 'B1' if args.condition == 'history' else 'T1', '--output', str(result)]
     try:
         pilot.main()
     except BudgetStop:
@@ -127,7 +149,7 @@ def run():
                    'reason': 'reservation rejected before inference',
                    'calls': getattr(agent, 'calls', []),
                    'partial_history': getattr(state, 'history', []),
-                   'runtime_snapshot': state.agent._controller.runtime.snapshot() if state else None,
+                   'runtime_snapshot': state.agent._controller.runtime.snapshot() if state and hasattr(state, 'agent') else None,
                    'official_evaluator_run': False}
         fd = os.open(result, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, 'w') as f:

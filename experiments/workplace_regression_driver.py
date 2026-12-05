@@ -15,7 +15,7 @@ from adapters.workplace.browser_backend import BrowserBackend, CombinedBackend
 from adapters.workplace.docker_backend import DockerWorkspaceBackend
 from adapters.workplace.replies import RocketChatReplies
 from adapters.workplace.table_processing import TableProcessingBackend
-from experiments.controlled_recording import InferenceRecorder
+from experiments.controlled_recording import InferenceRecorder, BudgetLedger, BudgetExceeded, _atomic_json
 from runtime.unified.redaction import redact
 from tulga import TulgaAgent
 
@@ -24,6 +24,17 @@ class NoSpendingReservation:
     """Record usage without claiming an account-wide dollar cap."""
     def reserve(self, model, request_bytes, output_cap):
         return None
+
+
+class ExperimentBudgetStop(BaseException):
+    """Escape controller retry loops after a rejected experimental reservation."""
+
+
+class StopOnBudget:
+    def __init__(self, ledger): self.ledger = ledger
+    def reserve(self, *args):
+        try: return self.ledger.reserve(*args)
+        except BudgetExceeded: raise ExperimentBudgetStop() from None
 
 def enforce_prompt_limit(prompt, limit, path, purpose):
     """Fail before provider submission; persist only size, never prompt content."""
@@ -111,7 +122,7 @@ def _host_login(service):
     return {'X-Auth-Token': auth['authToken'], 'X-User-Id': auth['userId']}
 
 
-def _history(client, agent, goal, headers, deadline, max_calls):
+def _history(client, agent, goal, headers, deadline, max_calls, partial_path=None):
     """Conventional history loop; runtime is only an authorized capability bridge."""
     c = agent._controller
     runtime = c.runtime
@@ -122,6 +133,8 @@ def _history(client, agent, goal, headers, deadline, max_calls):
     actions = []
     errors = []
     for index in range(max_calls):
+        if partial_path:
+            _atomic_json(partial_path, redact({'status':'running', 'history':history, 'actions':actions, 'errors':errors}))
         if time.monotonic() >= deadline:
             return {'status': 'blocked', 'reason': 'deadline', 'history': history, 'actions': actions, 'errors': errors}
         contracts = [{'name': a.name, 'inputs': a.inputs, 'description': a.description,
@@ -159,6 +172,8 @@ def _history(client, agent, goal, headers, deadline, max_calls):
                     result = {'status': 'failed', 'error': 'execution deadline while waiting'}
             actions.append({'name': name, 'arguments': args, 'result': result, 'binding_id': bid})
             history.append({'role': 'tool', 'name': name, 'binding_id': bid, 'result': result})
+            if partial_path:
+                _atomic_json(partial_path, redact({'status':'running', 'history':history, 'actions':actions, 'errors':errors}))
         except Exception as exc:
             error = redact(f'{type(exc).__name__}: {exc}')
             errors.append(error); history.append({'role': 'tool', 'error': error})
@@ -175,7 +190,13 @@ def main():
     target = root/'trajectory.json'
     if target.exists() or (root/'inferences.json').exists():
         raise ValueError('refusing to overwrite run')
-    recorder = InferenceRecorder(root/'inferences.json', NoSpendingReservation(), args.task, args.condition)
+    batch = os.getenv('TULGA_EXPERIMENT_BATCH_USD')
+    run = os.getenv('TULGA_EXPERIMENT_RUN_USD')
+    ledger_path = os.getenv('TULGA_EXPERIMENT_LEDGER')
+    if any((batch, run, ledger_path)) and not all((batch, run, ledger_path)):
+        raise ValueError('all experimental budget settings are required')
+    reservation = StopOnBudget(BudgetLedger(ledger_path, batch, run, args.task + ':' + args.condition)) if batch else NoSpendingReservation()
+    recorder = InferenceRecorder(root/'inferences.json', reservation, args.task, args.condition)
     client = RecordedClient(recorder, os.getenv('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
                             'gpt-6.2-sol', os.environ['OPENAI_API_KEY'], reasoning_effort='medium', timeout=120)
     started = time.monotonic(); service = EvidenceDocker(args.container, root); browser = None; agent = None
@@ -195,7 +216,7 @@ def main():
         record['instruction'] = goal
         deadline = time.monotonic() + args.seconds
         if args.condition == 'H':
-            record['outcome'] = _history(client, agent, goal, headers, deadline, args.budget)
+            record['outcome'] = _history(client, agent, goal, headers, deadline, args.budget, root/'partial_trajectory.json')
             record['history'] = record['outcome']['history']
             record['actions'] = record['outcome']['actions']
         else:
@@ -215,6 +236,9 @@ def main():
                     break
             record['outcome'] = {'status': agent._controller.runtime.frames[task].status, 'advance': state}
         record['runtime_snapshot'] = agent._controller.runtime.snapshot()
+    except ExperimentBudgetStop:
+        record['outcome'] = {'status': 'budget_stopped', 'reason': 'reservation rejected before inference'}
+        if agent: record['runtime_snapshot'] = agent._controller.runtime.snapshot()
     except Exception as exc:
         record['error_type'] = type(exc).__name__; record['error'] = redact(str(exc)); record['traceback'] = redact(traceback.format_exc())
         if agent:

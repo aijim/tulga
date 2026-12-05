@@ -3,11 +3,28 @@ import hashlib
 import json
 import os
 import time
+import tempfile
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 from runtime.unified.redaction import redact
+
+
+def _atomic_json(path, value):
+    """Keep the last complete private snapshot if writing is interrupted."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix='.' + path.name + '.', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            json.dump(value, stream, ensure_ascii=False, indent=2, default=str)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 class BudgetExceeded(RuntimeError):
@@ -46,10 +63,7 @@ class BudgetLedger:
         if batch + cost > self.batch or run + cost > self.limit:
             raise BudgetExceeded('conservative reservation would exceed budget')
         self.entries.append({'run_id': self.run_id, 'model': model, 'reserved_usd': str(cost)})
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, 'w') as f:
-            json.dump(self.entries, f)
+        _atomic_json(self.path, self.entries)
         return cost
 
 
@@ -89,7 +103,4 @@ class InferenceRecorder:
         self.flush()
 
     def flush(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, 'w') as f:
-            json.dump(self.records, f, ensure_ascii=False, indent=2, default=str)
+        _atomic_json(self.path, self.records)

@@ -16,7 +16,7 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--domain',required=True,choices=['retail','airline','telecom']);p.add_argument('--task',required=True);p.add_argument('--condition',required=True,choices=['B0','B1','T1']);p.add_argument('--output',required=True);args=p.parse_args();path=Path(args.output)
  if path.exists():raise ValueError('refusing to overwrite a run')
  path.parent.mkdir(parents=True,exist_ok=True);logger.remove();started=time.monotonic();calls=[];agent=None;orch=None
- record={'benchmark':'tau2','benchmark_commit':'eb922f20204e3ed2e639699c87c6844f294d48e2','tulga_commit':'c840ef5','domain':args.domain,'task':args.task,'condition':args.condition,'agent_model':'gpt-6.2-sol','agent_effort':'medium','user_model':'openai/gpt-4.1-mini','seed':42,'max_steps':30,'max_errors':5,'costs':'provider-reported when present; missing values remain unknown'}
+ record={'benchmark':'tau2','benchmark_commit':'eb922f20204e3ed2e639699c87c6844f294d48e2','tulga_commit':os.getenv('TULGA_EXECUTABLE_COMMIT','c840ef5'),'domain':args.domain,'task':args.task,'condition':args.condition,'agent_model':'gpt-6.2-sol','agent_effort':'medium','user_model':'openai/gpt-4.1-mini','seed':42,'max_steps':30,'max_errors':5,'costs':'provider-reported when present; missing values remain unknown'}
  try:
   env=build_environment(args.domain);task=get_tasks(args.domain,task_ids=[args.task])[0]
   model='openai/responses/gpt-6.2-sol';model_args={'extra_body':{'reasoning':{'effort':'medium'}}}
