@@ -37,3 +37,5 @@ The benchmark's NPC and evaluator processes were routed through a loopback-only 
 ## Next step
 
 Review the controller's memory pressure and verify service readiness before a separately frozen retry. Resume with a fresh R attendance attempt, preserving this initialization failure, followed by P if the stop conditions remain clear. Proceed to spreadsheet questions only after the attendance comparison is intact. Do not treat H's verified configured output as autonomous procedural success or draw architecture comparisons without the missing matched conditions.
+
+The [subsequent retry](POST_REFACTORING_ATTENDANCE_RETRY_20261205.md) preserves separate R/P outcomes after controller restoration.
