@@ -1,0 +1,134 @@
+{
+  "kind": "prepared local fixed-context probes; no inference performed",
+  "cases": [
+    {
+      "id": "clarification_and_incompatible_operations",
+      "source": "results/accuracy_first_tau2_20261205/27_T1_inferences.json",
+      "pointer": [
+        7,
+        "request_snapshot",
+        "prompt"
+      ],
+      "source_sha256": "2302b6e9f6b028cc37730d669b6997d831f2fa94097c493e8f9a70c0fa58343a",
+      "context_sha256": "fd6afbf97e54e90efe4ef86605996d50f2f7df3c2553f100711497ebed68892b",
+      "conditions": [
+        "json_decision",
+        "native_tool"
+      ],
+      "decision_only": true
+    },
+    {
+      "id": "entity_grounding",
+      "source": "results/broad_retail/A1_93.json",
+      "pointer": [
+        "calls",
+        6,
+        "prompt"
+      ],
+      "source_sha256": "6ed03d49b62ffe7ee713fa58569b73312802ce52d026798ab14da9015101a2c5",
+      "context_sha256": "6fbcc17328ca34cde032a400ae4a441de8edfe0a5575e66196f4aada6f5cfff2",
+      "conditions": [
+        "json_decision",
+        "native_tool"
+      ],
+      "decision_only": true
+    },
+    {
+      "id": "deterministic_calculation",
+      "source": "results/workplace_heldout_v1/ds-answer-spreadsheet-questions/skill/resume.json",
+      "pointer": [
+        "runtime_snapshot",
+        "agent_state",
+        "__skills__",
+        "traces",
+        3,
+        "prompt"
+      ],
+      "source_sha256": "83e5495bf6c7118b9cb388e93a292268c09d3ee681338b18b0abb8ebc70a4549",
+      "context_sha256": "7449a4ab2499b34b85230da0c3b429a53759e176a7d528900a2a94bc6b454276",
+      "conditions": [
+        "original_semantic",
+        "deterministic_contract"
+      ],
+      "decision_only": true
+    },
+    {
+      "id": "grouped_planning",
+      "source": "results/workplace_modes_20261205/runs/hr-check-attendance-multiple-days-department-with-chat/P/inferences.json",
+      "pointer": [
+        0,
+        "request_snapshot",
+        "prompt"
+      ],
+      "source_sha256": "289dbe1d9b331ee24034a9a52b6a74bb1da886c1c3c3168ba824a0218b019929",
+      "context_sha256": "732dfd26986da48682cc095b449cd443b36a0768c6d5d0517d2afc16338e11d3",
+      "conditions": [
+        "reactive_contract",
+        "procedural_contract"
+      ],
+      "decision_only": true
+    },
+    {
+      "id": "planning_large_document",
+      "source": "results/workplace_modes_20261205/runs/finance-create-10k-income-report/P/inferences.json",
+      "pointer": [
+        3,
+        "request_snapshot",
+        "prompt"
+      ],
+      "source_sha256": "9eb2bc4325fb8f91477cbc5cfe3db7b63495fcf48f72781fda64b741bc6fd72d",
+      "context_sha256": "5770e140511884833688f2ea36e757fa1ac9acb68cea41a891bf9945a2b92b84",
+      "conditions": [
+        "full_view",
+        "projected_view"
+      ],
+      "decision_only": true
+    },
+    {
+      "id": "reference_arguments",
+      "source": "results/cross_benchmark/tau2_binding_10_reference_contract.json",
+      "pointer": [
+        "calls",
+        0,
+        "prompt"
+      ],
+      "source_sha256": "2c2937fc15ebf82a4125059be96b6c6da002390d1e0e4a316d4618d6f507fb0a",
+      "context_sha256": "4527972cd7d9e977631b6172328e6d49116c763bbd93b1dc8b942b6607d41f86",
+      "conditions": [
+        "literal_optional",
+        "reference_optional"
+      ],
+      "decision_only": true
+    },
+    {
+      "id": "bounded_inspection",
+      "source": "results/cross_benchmark/tau2_inspection_10_bounded_inspect.json",
+      "pointer": [
+        "calls",
+        0,
+        "prompt"
+      ],
+      "source_sha256": "a4bbaffd0ea5ec381d7daf368f4076811152b561c585105d926308b0d0b66da1",
+      "context_sha256": "2fb19b9f61a6401d37ce3ebf9f14742732cce7b7c42212de6956f8aa743b6ed3",
+      "conditions": [
+        "full_view",
+        "projected_view"
+      ],
+      "decision_only": true
+    }
+  ],
+  "controls": [
+    "same source evidence and policies within each pair",
+    "same available authorized capabilities",
+    "record exact transport and tool schemas",
+    "no external action execution",
+    "private raw prompts remain in ignored results"
+  ],
+  "limitations": [
+    "historical contexts differ between cases",
+    "full versus projected conditions intentionally differ in direct visibility",
+    "native tools require a compatible local model and a separate tool-call transport",
+    "reactive and procedural schemas differ",
+    "evidence sufficiency and evaluator criteria require review before running"
+  ]
+}

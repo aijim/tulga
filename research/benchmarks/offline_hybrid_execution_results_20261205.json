@@ -1,0 +1,28 @@
+{
+  "reactive_action": "completed",
+  "configured_procedure": "completed",
+  "reactive_continuation": "completed",
+  "procedure_reference_hydrated": true,
+  "snapshot_restored": true,
+  "fixture_decisions": 4,
+  "live_model_calls": 0,
+  "host_handoffs": 2,
+  "registered_actions_with_skill_names": [],
+  "collection": {
+    "late_reply_accepted": true,
+    "late_changed_completed_output": false,
+    "partial_status": "completed",
+    "partial_missing_responses": 2,
+    "status": "completed",
+    "historical_replies": 3,
+    "delivery_order": "reverse",
+    "snapshot_restored": true,
+    "duplicate_rejected": true,
+    "recorded_interpretations_replayed": 4,
+    "deterministic_step_verified": true,
+    "report_written": true,
+    "prompt_equivalence": "not exact; recorded response replay conditional on exact observation, equivalent output type and retained collection requirement",
+    "no_live_inference": true
+  },
+  "note": "Three tasks composed by host; reactive controller did not directly invoke a skill or select a strategy."
+}

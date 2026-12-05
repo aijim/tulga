@@ -1,0 +1,36 @@
+{
+  "checkpoint": "0bc67896c3d67cd9ac59b1598115bbed00c24d11",
+  "scope": "Offline fixture tests and prepared local-model probe pointers. No inference or service calls. Private traces remain ignored.",
+  "python": "3.12.3",
+  "dependencies": {
+    "tiktoken": "0.14.0",
+    "pandas": "3.1.2",
+    "openpyxl": "3.1.5",
+    "pydantic": "2.14.4"
+  },
+  "sha256": {
+    "adapters/workplace/event_agent.py": "1ad6abcb51f624a82668050f6fc901c61009117615ddf2e78beb61cb594eabb2",
+    "adapters/workplace/table_processing.py": "12fc1fc18a14a653b6833bc5657ec812de47a628d99db3ee44bb3a56db42e8f7",
+    "agent/model_client.py": "64ad8b03d9a6a0283cf72e853d3c3238416116739c9ed26e61d515f4d7bc6fcd",
+    "benchmarks/manifests/local_decision_probe_protocol_20261205.json": "19d2c9cd987d08a45d7c92a45c938ed8e894b2dbf0da88ce9031d4bbacdd5bb5",
+    "experiments/offline_hybrid_execution.py": "894dece49c40da95154c501cb71e6045bf37a170267d2bc50ef4196b80ff9657",
+    "experiments/offline_hybrid_reference.py": "91b55b0859c9b8a2519d2b0054722ecdbc2a1f4e2c6773f4e1b34a64d33f5633",
+    "experiments/offline_workflow_evaluation.py": "99c757247f210d6f726a65702a872b8dd8b5dd420f2e5798bfe759cad791786d",
+    "experiments/prepare_local_decision_probes.py": "a30c61bbe887527a76cfabcaf13eb28d42ec2e495d8da09360cdf06d46aad6d9",
+    "results/accuracy_first_tau2_20261205/27_T1_inferences.json": "2302b6e9f6b028cc37730d669b6997d831f2fa94097c493e8f9a70c0fa58343a",
+    "results/broad_retail/A1_93.json": "6ed03d49b62ffe7ee713fa58569b73312802ce52d026798ab14da9015101a2c5",
+    "results/cross_benchmark/tau2_binding_10_reference_contract.json": "2c2937fc15ebf82a4125059be96b6c6da002390d1e0e4a316d4618d6f507fb0a",
+    "results/cross_benchmark/tau2_inspection_10_bounded_inspect.json": "a4bbaffd0ea5ec381d7daf368f4076811152b561c585105d926308b0d0b66da1",
+    "results/workplace_autonomous_hr_v2/resume.json": "848ecfeca8c62c60f1e418040aa08ae7a76a102c5b81f6ebd0b9c01700f647c3",
+    "results/workplace_heldout_v1/ds-answer-spreadsheet-questions/skill/resume.json": "83e5495bf6c7118b9cb388e93a292268c09d3ee681338b18b0abb8ebc70a4549",
+    "results/workplace_modes_20261205/runs/finance-create-10k-income-report/P/inferences.json": "9eb2bc4325fb8f91477cbc5cfe3db7b63495fcf48f72781fda64b741bc6fd72d",
+    "results/workplace_modes_20261205/runs/hr-check-attendance-multiple-days-department-with-chat/P/inferences.json": "289dbe1d9b331ee24034a9a52b6a74bb1da886c1c3c3168ba824a0218b019929",
+    "runtime/unified/core.py": "0fd7622ee084d114875826df0718eceb92990edc704647a3a7d6edd77f119222",
+    "runtime/unified/information.py": "783dac6d665559a889879a4c0a3dbde2e803dba456eab42675ed54ead297dac6",
+    "runtime/unified/reactive.py": "89276224f39034e54120d986918e1af896a7f432f68ecdbf5f1301061b9b8c2d",
+    "runtime/unified/skills.py": "e5b56d366f24baa328f426b8ef5ed721850d01ba32c5a4bc56850efbb36106ad",
+    "tests/test_download_effect_recovery.py": "df71a17759dda9d0cc53366ea5bb9f20e552e12994a2fa7fd693f3c55910b252",
+    "tests/test_offline_hybrid_execution.py": "6543a87cc2133c9a2af5194828ce2af67e01c723dcb41ac74b4258adb987840e",
+    "tulga/agent.py": "cf375910aa5470f22b14875e308d1e0ae188bbae16f5893210efce5897e0a955"
+  }
+}

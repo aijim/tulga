@@ -139,7 +139,7 @@ def attendance_case(temp):
     for name,expected in prior.items():assert all(abs(a-b)<1e-8 for a,b in zip(by_department[name],expected['expected']))
     return {'acquisition_status':'completed','table_runtime_status':group_status,'registered_table_actions_completed':len(grouped),'table_error':group_error,'report_delivery_status':'completed','rows':len(rows),'department_metrics_verified':18,'output_filename':Path(dest).name,'host_parsing':True,'host_injected_binding':True,'host_computed_output_ratios':True,'model_calls':0}
 
-def collection_case(temp):
+def collection_case(temp, *, deterministic_prefix=False):
     from tests.test_workplace_skill_collection import Backend
     from agent.model_client import ModelResponse
     original=load('results/workplace_autonomous_hr_v2/resume.json')['runtime_snapshot']['agent_state']['__skills__']
@@ -161,7 +161,11 @@ def collection_case(temp):
             self.replayed+=1;return ModelResponse(choices[0]['output'])
     recipients=collect['inputs']['recipients'];contacts={n:{'room_id':f'room-{i}','sender':f'user-{i}','headers':'{}'} for i,n in enumerate(recipients)}
     step_collect=json.loads(json.dumps(collect));step_collect['depends_on']=[];step_collect['inputs']['expected_type']='str';step_collect['inputs']['deadline']='2099-01-01T00:00:00+00:00'
-    step_summary=json.loads(json.dumps(interpret));plan={'steps':[step_collect,step_summary]}
+    step_summary=json.loads(json.dumps(interpret));steps=[step_collect,step_summary]
+    if deterministic_prefix:
+        steps.insert(0,{'id':'count_recipients','skill':'calculate','goal':'Count authorized recipients','inputs':{'values':[1]*len(recipients)},'output':'recipient_count'})
+        step_collect['depends_on']=['count_recipients']
+    plan={'steps':steps}
     client=RecordedModel();backend=Backend();agent=TulgaAgent(client,backend,timeout_seconds=None)
     task=agent.execute('Replay saved HR collection',plan,contacts=contacts,task_id='hr',budget=4);agent.advance()
     pending={int(p['arguments']['sender'].split('-')[-1]):eid for eid,p in agent._controller._state()['pending'].items()};assert len(pending)==len(recipients)==3
@@ -171,8 +175,12 @@ def collection_case(temp):
         t=by_sender[recipients[i]];result={'status':'completed','value':{'msg':t['prompt']['observation']['response']['text']}}
         assert agent.observe(pending[i],result);again=agent.observe(pending[i],result);assert again is False;duplicate=True;agent.advance()
     state=agent.inspect(task);outputs=agent.outputs(task) if state['status']=='completed' else []
-    report=False
+    report=False;deterministic_verified=None
     if outputs:
+        if deterministic_prefix:
+            count=next(x for x in agent.outputs(task,include_intermediate=True) if x['name']=='recipient_count')
+            deterministic_verified=count['value']==len(recipients)
+            assert deterministic_verified
         value=outputs[0]['value'];expected=json.loads(summary['output'])['value'];assert value==expected
         backend_file=FixtureBackend(Path(temp)/'report',{});writer=TulgaAgent(NoModel(),backend_file)
         report_path='/workspace/hr_review.json';render=json.dumps(value,ensure_ascii=False,indent=2)
@@ -180,7 +188,8 @@ def collection_case(temp):
         assert writer.inspect(report_task)['status']=='completed' and json.loads(backend_file.path(report_path).read_text())==expected;report=True
     # Separately inject a missed-deadline case with one historical reply, without inventing the missing replies.
     partial_client=RecordedModel();partial_agent=TulgaAgent(partial_client,Backend(),timeout_seconds=None)
-    partial=partial_agent.execute('Replay partial HR collection',{'steps':[step_collect]},contacts=contacts,task_id='partial',budget=3);partial_agent.advance()
+    partial_step=json.loads(json.dumps(step_collect));partial_step['depends_on']=[]
+    partial=partial_agent.execute('Replay partial HR collection',{'steps':[partial_step]},contacts=contacts,task_id='partial',budget=3);partial_agent.advance()
     ids={int(p['arguments']['sender'].split('-')[-1]):eid for eid,p in partial_agent._controller._state()['pending'].items()}
     first=by_sender[recipients[0]];assert partial_agent.observe(ids[0],{'status':'completed','value':{'msg':first['prompt']['observation']['response']['text']}});partial_agent.advance()
     partial_agent._controller.app.manager.fire_due('2099-01-02T00:00:00+00:00');partial_agent.advance()
@@ -188,7 +197,7 @@ def collection_case(temp):
     missing=sum(1 for r in partial_rows if r['value'] is None)
     second=by_sender[recipients[1]];late=partial_agent.observe(ids[1],{'status':'completed','value':{'msg':second['prompt']['observation']['response']['text']}});partial_agent.advance()
     late_changed=partial_agent.outputs(partial)[0]['value']!=partial_rows
-    return {'late_reply_accepted':late,'late_changed_completed_output':late_changed,'partial_status':partial_status,'partial_missing_responses':missing,'status':state['status'],'historical_replies':3,'delivery_order':'reverse','snapshot_restored':True,'duplicate_rejected':duplicate,'recorded_interpretations_replayed':client.replayed,'report_written':report,'prompt_equivalence':'not exact; recorded response replay conditional on exact observation, equivalent output type and retained collection requirement','no_live_inference':True}
+    return {'late_reply_accepted':late,'late_changed_completed_output':late_changed,'partial_status':partial_status,'partial_missing_responses':missing,'status':state['status'],'historical_replies':3,'delivery_order':'reverse','snapshot_restored':True,'duplicate_rejected':duplicate,'recorded_interpretations_replayed':client.replayed,'deterministic_step_verified':deterministic_verified,'report_written':report,'prompt_equivalence':'not exact; recorded response replay conditional on exact observation, equivalent output type and retained collection requirement','no_live_inference':True}
 
 def plain_python_case(temp):
     # Deliberately minimal comparator, not a framework or security-equivalent implementation.
