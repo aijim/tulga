@@ -1,0 +1,135 @@
+{
+  "name": "final_heldout_selection_20261205",
+  "status": "frozen_selection_no_pilot_results",
+  "runtime_source_commit": "61f7e5971a3cd53395c44ac0c7f037dfeedf588d",
+  "workplace_source_commit": "98b68ef82a47690c316f42fddb05baafaab56851",
+  "tau2_source_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "workplace_tasks": [
+    {
+      "task_id": "finance-budget-variance",
+      "instruction_sha256": "5248e3849a49c79e244a9ceba928e97c1c8c7001f55dc2f49666d17a2ad56ae5",
+      "image": "ghcr.io/theagentcompany/finance-budget-variance-image:1.0.0",
+      "registry_manifest_digest": "sha256:e84e39d663c67d208eec7077d48783eb846c1fd90433275d53cec202066ab33d",
+      "image_local": false,
+      "characteristics": "structured calculations and spreadsheet inputs",
+      "exposure": "No match in available manifests, indexed matrix, research reports, or local result paths/content; exposure outside this audit remains unknown."
+    },
+    {
+      "task_id": "ds-format-excel-sheets",
+      "instruction_sha256": "761bd7450736860cd4a0badf2fb05d566380e2f24c2571d980799148e217a8b5",
+      "image": "ghcr.io/theagentcompany/ds-format-excel-sheets-image:1.0.0",
+      "registry_manifest_digest": "sha256:7302b06ca0d2695099b6111e29520e7ff7e18257a1a66de9d6ab9755386a7032",
+      "image_local": false,
+      "characteristics": "spreadsheet creation and formatting",
+      "exposure": "No match in available manifests, indexed matrix, research reports, or local result paths/content; exposure outside this audit remains unknown."
+    },
+    {
+      "task_id": "finance-find-signatories",
+      "instruction_sha256": "0d61b70c0bc2a1e876841f426bda8b77089f00f9a649224313106b4ffc8924f4",
+      "image": "ghcr.io/theagentcompany/finance-find-signatories-image:1.0.0",
+      "registry_manifest_digest": "sha256:f05245a7029b5b3baefc854fe1f493c6cbf5c2333bf6002c58371c51506f0417",
+      "image_local": false,
+      "characteristics": "multi-document information extraction and asynchronous query",
+      "exposure": "No match in available manifests, indexed matrix, research reports, or local result paths/content; exposure outside this audit remains unknown."
+    },
+    {
+      "task_id": "hr-mass-survey",
+      "instruction_sha256": "62aba9151ca561da59869ea72ed23a7848f8aeb4f645b5bd0de5e0567e20b132",
+      "image": "ghcr.io/theagentcompany/hr-mass-survey-image:1.0.0",
+      "registry_manifest_digest": "sha256:a4042248503b1d37769243740d46baad779c13bc7b71b741f45dded4b781bac0",
+      "image_local": false,
+      "characteristics": "asynchronous information collection and aggregation",
+      "exposure": "No match in available manifests, indexed matrix, research reports, or local result paths/content; exposure outside this audit remains unknown."
+    },
+    {
+      "task_id": "admin-employee-info-reconciliation",
+      "instruction_sha256": "2eb7bbf32b4f1cb875840439a77cc47d8273748a2e98fb89cce81c827b3b807f",
+      "image": "ghcr.io/theagentcompany/admin-employee-info-reconciliation-image:1.0.0",
+      "registry_manifest_digest": "sha256:3ca44290d4378e5af8c5e5942be6c70f5396296ba1a1dacc9637c89d79b5f3cf",
+      "image_local": false,
+      "characteristics": "structured reconciliation and multi-step service actions",
+      "exposure": "No match in available manifests, indexed matrix, research reports, or local result paths/content; exposure outside this audit remains unknown."
+    }
+  ],
+  "retail_tasks": [
+    {
+      "task_id": "7",
+      "task_definition_sha256": "16212f22056312671fe6a867bb41008f5c676bd9f08f58994d870f327966312a",
+      "model_evaluator_required": false,
+      "exposure": "No match in available task-indexed records or manifests; unindexed exposure remains unknown."
+    },
+    {
+      "task_id": "97",
+      "task_definition_sha256": "3110613b9538d5398b04f585d6c0792c5e8d9f43b0e2a94bafd7c66eefe89977",
+      "model_evaluator_required": false,
+      "exposure": "No match in available task-indexed records or manifests; unindexed exposure remains unknown."
+    },
+    {
+      "task_id": "66",
+      "task_definition_sha256": "1be6ad66ade3bbe46c86bc5a7e8a3b93c67fd9793a5baf3b7c36886000425bb8",
+      "model_evaluator_required": false,
+      "exposure": "No match in available task-indexed records or manifests; unindexed exposure remains unknown."
+    },
+    {
+      "task_id": "85",
+      "task_definition_sha256": "c326c9e633ced2affb00725b0d7cf3b17e198351bbee804ccee2b2d0b55b8ac8",
+      "model_evaluator_required": false,
+      "exposure": "No match in available task-indexed records or manifests; unindexed exposure remains unknown."
+    },
+    {
+      "task_id": "9",
+      "task_definition_sha256": "ee2ca49bf5871af8d7e2ae7e8521df4b7cf8b39f26f0d1a468aa53c63bece639",
+      "model_evaluator_required": false,
+      "exposure": "No match in available task-indexed records or manifests; unindexed exposure remains unknown."
+    }
+  ],
+  "selection": "Five workplace tasks selected from visible official instructions for varied task requirements without consulting task evaluator content; five retail tasks sampled using random.Random(20261205) from task IDs absent from indexed results/manifests after excluding later observed IDs 6 and 8 and previously selected ID 5, restricted to tasks without model-based evaluator criteria. No evaluator expectations are supplied to agents.",
+  "prior_audit_limits": "The historical matrix has 693 records but missed two later evaluated task IDs. Audit includes locally available result JSON, paths, manifests and research; it cannot establish absence from unavailable or unindexed historical records.",
+  "pilot": {
+    "retail_tasks": [
+      "7"
+    ],
+    "conditions": [
+      "H",
+      "R"
+    ],
+    "workplace_pilot": "not scheduled until image setup, metering and remaining budget are reviewed",
+    "execution": "unlaunched",
+    "source_compatibility": "Existing retail harness hard-codes task choices 0 and 1; generalizing that experimental CLI is necessary before task 7 can run, with no change to production architecture or evaluator."
+  },
+  "conditions": {
+    "workplace": [
+      "H",
+      "R",
+      "P"
+    ],
+    "retail": [
+      "H",
+      "R"
+    ],
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "simulator": "openai/gpt-4.1-mini",
+    "seed": 42
+  },
+  "workplace_budget": {
+    "agent_calls": 18,
+    "deadline_seconds": 330,
+    "output_cap": 16384,
+    "simulator_cap": 1024
+  },
+  "retail_budget": {
+    "max_steps": 30,
+    "max_errors": 5,
+    "agent_output_cap": 2048,
+    "simulator_output_cap": 1024
+  },
+  "budget_policy": "Retain cumulative $10 agent and $2 workplace simulator/evaluator conservative reservation caps, including prior usage allowance; unknown charges mean this is not account-wide billing. Retail simulator is included in shared agent ledger. Estimate and check available reservations before pilot; stop on guard or instrumentation failure.",
+  "limits": [
+    "Candidate workplace image manifest digests verified on registry but images are not locally installed; config IDs and task environment compatibility remain to be verified.",
+    "Some workplace tasks may require spreadsheet formatting, document extraction, persistent messaging or external APIs unavailable to all conditions. Report missing shared capabilities separately.",
+    "Official instructions and selected task definitions are frozen by hashes; no task-specific hidden evaluator information enters agent prompts.",
+    "Model-driven evaluator tasks excluded for this limited retail pilot because existing recorder cannot meter them.",
+    "Retail simulator conversations can differ between conditions; single runs do not prove causal attribution."
+  ]
+}
