@@ -12,7 +12,9 @@ from runtime.unified.redaction import redact
 
 def run():
     p = argparse.ArgumentParser()
-    p.add_argument('--task', choices=('0', '1'), required=True)
+    # Task existence and evaluator compatibility are checked against the pinned
+    # benchmark below; do not hard-code the earlier development task IDs.
+    p.add_argument('--task', required=True)
     p.add_argument('--condition', choices=('history', 'full_history', 'compact_optional', 'deduplicated'), required=True)
     p.add_argument('--output-dir', required=True)
     p.add_argument('--batch-budget', type=float, default=10.0)
