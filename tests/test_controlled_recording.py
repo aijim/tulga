@@ -7,6 +7,24 @@ from experiments.controlled_recording import BudgetExceeded, BudgetLedger, Infer
 
 
 class RecordingTests(unittest.TestCase):
+    def test_settle_only_after_durable_response_and_known_usage(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict('os.environ', {'TULGA_SETTLE_RESERVATIONS':'1'}):
+            path = Path(d)/'ledger.json'
+            ledger = BudgetLedger(path, 1, 1, 'run')
+            rec = InferenceRecorder(Path(d)/'records.json', ledger, 'task', 'test')
+            row, started = rec.start('gpt-6.2-sol', 'action', {'prompt':'x'}, 100)
+            before = float(json.loads(path.read_text())[0]['reserved_usd'])
+            rec.finish(row, started, {'usage':{'input_tokens':100, 'output_tokens':10}})
+            entry = json.loads(path.read_text())[0]
+            self.assertLess(float(entry['reserved_usd']), before)
+            self.assertTrue(entry['settled_from_provider_usage'])
+            row, started = rec.start('gpt-6.2-sol', 'action', {'prompt':'x'}, 100)
+            rec.finish(row, started, {'usage':None})
+            self.assertNotIn('settled_from_provider_usage', json.loads(path.read_text())[1])
+            row, started = rec.start('gpt-6.2-sol', 'action', {'prompt':'x'}, 100)
+            rec.finish(row, started, error=RuntimeError())
+            self.assertNotIn('settled_from_provider_usage', json.loads(path.read_text())[2])
+
     def test_interrupted_snapshot_keeps_previous_complete_record(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)/'record.json'

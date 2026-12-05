@@ -32,7 +32,7 @@ class BudgetExceeded(RuntimeError):
 
 
 class BudgetLedger:
-    """Reserve worst-case cost before a call; reservations are not refunded.
+    """Reserve worst-case cost before a call.
 
     Estimates assume UTF-8 bytes plus message overhead upper-bound input tokens,
     the configured output cap is honored, and the stated standard rates apply.
@@ -57,14 +57,39 @@ class BudgetLedger:
         if model not in rates:
             raise ValueError('unapproved model')
         inp, out = rates[model]
+        if os.getenv('TULGA_SETTLE_RESERVATIONS') == '1' and model == 'gpt-6.2-sol':
+            inp = Decimal('5')  # Includes the previous experiment's long-context cache-write rate.
         cost = ((Decimal(request_bytes + 10000) * inp) + Decimal(output_cap) * out) / Decimal(1000000)
         batch = sum(Decimal(x['reserved_usd']) for x in self.entries)
         run = sum(Decimal(x['reserved_usd']) for x in self.entries if x['run_id'] == self.run_id)
         if batch + cost > self.batch or run + cost > self.limit:
             raise BudgetExceeded('conservative reservation would exceed budget')
-        self.entries.append({'run_id': self.run_id, 'model': model, 'reserved_usd': str(cost)})
+        self.entries.append({'run_id': self.run_id, 'model': model, 'reserved_usd': str(cost), 'output_cap': output_cap})
         _atomic_json(self.path, self.entries)
         return cost
+
+    def settle(self, response):
+        """Release unused reservation only after durable recording and valid usage.
+
+        Failed or unaccounted calls retain their full reservation. The upper-bound
+        prices remain assumptions, not an account-wide billing guarantee.
+        """
+        if os.getenv('TULGA_SETTLE_RESERVATIONS') != '1' or not isinstance(response, dict): return
+        usage = response.get('usage') or {}
+        inp = usage.get('input_tokens', usage.get('prompt_tokens'))
+        out = usage.get('output_tokens', usage.get('completion_tokens'))
+        if type(inp) is not int or type(out) is not int or min(inp, out) < 0: return
+        entry = self.entries[-1]
+        if entry['run_id'] != self.run_id or out > entry['output_cap']: return
+        rates = {'gpt-6.2-sol': (Decimal('5'), Decimal('15')),
+                 'gpt-4.1-mini': (Decimal('0.4'), Decimal('1.6'))}
+        input_rate, output_rate = rates[entry['model']]
+        estimated = (Decimal(inp) * input_rate + Decimal(out) * output_rate) / Decimal(1000000)
+        if estimated > Decimal(entry['reserved_usd']): return
+        entry['original_reservation_usd'] = entry['reserved_usd']
+        entry['reserved_usd'] = str(estimated)
+        entry['settled_from_provider_usage'] = True
+        _atomic_json(self.path, self.entries)
 
 
 class InferenceRecorder:
@@ -101,6 +126,8 @@ class InferenceRecorder:
         else:
             record.update(status='completed', response_snapshot=redact(response))
         self.flush()
+        if error is None and hasattr(self.ledger, 'settle'):
+            self.ledger.settle(response)
 
     def flush(self):
         _atomic_json(self.path, self.records)

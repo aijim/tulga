@@ -35,6 +35,7 @@ class StopOnBudget:
     def reserve(self, *args):
         try: return self.ledger.reserve(*args)
         except BudgetExceeded: raise ExperimentBudgetStop() from None
+    def settle(self, response): self.ledger.settle(response)
 
 def enforce_prompt_limit(prompt, limit, path, purpose):
     """Fail before provider submission; persist only size, never prompt content."""

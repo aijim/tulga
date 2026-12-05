@@ -25,7 +25,7 @@ def run():
         raise ValueError('refusing to overwrite run')
     if not 0 < args.run_budget <= args.batch_budget <= 30:
         raise ValueError('invalid budget')
-    ledger = BudgetLedger(root/'budget_ledger.json', args.batch_budget, args.run_budget, name)
+    ledger = BudgetLedger(Path(os.getenv('TULGA_EXPERIMENT_LEDGER', str(root/'budget_ledger.json'))), args.batch_budget, args.run_budget, name)
     recorder = InferenceRecorder(root/(name+'_inferences.json'), ledger, args.task, args.condition)
     os.environ['TULGA_REFERENCE_CONDITION'] = 'full_history' if args.condition in ('deduplicated', 'history') else args.condition
     import experiments.cross_tau2_binding_selection as selection
