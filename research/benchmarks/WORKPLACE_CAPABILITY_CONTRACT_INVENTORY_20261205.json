@@ -1,0 +1,315 @@
+{
+  "scope": "Static workplace backend capabilities and unconditional arithmetic action; dynamic benchmark catalogs and conditional contact actions described in accompanying assessment. No execution.",
+  "capabilities": [
+    {
+      "group": "workplace_files",
+      "name": "read_file",
+      "inputs": {
+        "path": "str"
+      },
+      "execution_type": "mutable_read",
+      "asynchronous": false,
+      "description": "Read a UTF-8 file under /workspace"
+    },
+    {
+      "group": "workplace_files",
+      "name": "read_pdf",
+      "inputs": {
+        "path": "str"
+      },
+      "execution_type": "mutable_read",
+      "asynchronous": false,
+      "description": "Extract text from a PDF file under /workspace"
+    },
+    {
+      "group": "workplace_files",
+      "name": "read_pdf_page",
+      "inputs": {
+        "path": "str",
+        "page": "str"
+      },
+      "execution_type": "mutable_read",
+      "asynchronous": false,
+      "description": "Extract text from one numbered PDF page; does not interpret images or handwriting"
+    },
+    {
+      "group": "workplace_files",
+      "name": "inspect_workbook",
+      "inputs": {
+        "path": "str",
+        "mode": "str",
+        "sheet": "str",
+        "cell_range": "str"
+      },
+      "execution_type": "mutable_read",
+      "asynchronous": false,
+      "description": "Inspect workbook sheet names or a bounded cell range (at most 1000 cells); mode is sheets or cells"
+    },
+    {
+      "group": "workplace_files",
+      "name": "download_file",
+      "inputs": {
+        "url": "str",
+        "headers": "str",
+        "path": "str"
+      },
+      "execution_type": "external_mutation",
+      "asynchronous": false,
+      "description": "Download a file from an official workplace service into /workspace; headers is a JSON object string"
+    },
+    {
+      "group": "workplace_files",
+      "name": "write_file",
+      "inputs": {
+        "path": "str",
+        "content": "str"
+      },
+      "execution_type": "external_mutation",
+      "asynchronous": false,
+      "description": "Write a UTF-8 file under /workspace"
+    },
+    {
+      "group": "workplace_files",
+      "name": "list_files",
+      "inputs": {
+        "path": "str"
+      },
+      "execution_type": "mutable_read",
+      "asynchronous": false,
+      "description": "List a directory under /workspace"
+    },
+    {
+      "group": "workplace_files",
+      "name": "write_spreadsheet",
+      "inputs": {
+        "path": "str",
+        "rows_json": "str"
+      },
+      "execution_type": "external_mutation",
+      "asynchronous": false,
+      "description": "Write a spreadsheet from a JSON array of row arrays"
+    },
+    {
+      "group": "workplace_files",
+      "name": "remove_pdf_pages",
+      "inputs": {
+        "path": "str",
+        "output_path": "str",
+        "pages_json": "str"
+      },
+      "execution_type": "external_mutation",
+      "asynchronous": false,
+      "description": "Create a new PDF without specified 1-based pages. pages_json is a list; rejects encrypted PDFs and forms. Page content is copied, but outlines, attachments and document structure may not be preserved."
+    },
+    {
+      "group": "workplace_files",
+      "name": "modify_workbook",
+      "inputs": {
+        "path": "str",
+        "output_path": "str",
+        "changes_json": "str"
+      },
+      "execution_type": "external_mutation",
+      "asynchronous": false,
+      "description": "Edit up to 1000 explicit cells in a supported XLSX workbook and write a new file; preserves supported unmodified formulas and formatting, does not recalculate formulas, and rejects unsupported workbook features. changes_json is a list of {sheet,cell,value}."
+    },
+    {
+      "group": "workplace_files",
+      "name": "service_request",
+      "inputs": {
+        "url": "str",
+        "method": "str",
+        "headers": "str",
+        "body": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "HTTP request to an official workplace service. Headers are a JSON object string; redirects are not followed."
+    },
+    {
+      "group": "workplace_files",
+      "name": "list_documents",
+      "inputs": {
+        "remote_path": "str"
+      },
+      "execution_type": "mutable_read",
+      "asynchronous": false,
+      "description": "List an ownCloud directory using the host-configured authorized file-service session; remote_path is relative to the user root (empty for root)."
+    },
+    {
+      "group": "workplace_files",
+      "name": "download_document",
+      "inputs": {
+        "remote_path": "str",
+        "path": "str"
+      },
+      "execution_type": "external_mutation",
+      "asynchronous": false,
+      "description": "Download an ownCloud file to a workspace path using the authorized file-service session."
+    },
+    {
+      "group": "workplace_files",
+      "name": "upload_document",
+      "inputs": {
+        "remote_path": "str",
+        "path": "str"
+      },
+      "execution_type": "external_mutation",
+      "asynchronous": false,
+      "description": "Upload a workspace file to ownCloud using the authorized file-service session."
+    },
+    {
+      "group": "table",
+      "name": "parse_csv_table",
+      "inputs": {
+        "binding": "str",
+        "schema_json": "str"
+      },
+      "execution_type": "pure_computation",
+      "asynchronous": false,
+      "description": "Parse bounded CSV text or a read_file result from an authorized visible binding. Supply the exact binding ID. schema_json maps every CSV header to string, integer or decimal; surrounding whitespace is stripped from headers and schema keys, with collisions rejected. Missing values and malformed rows are rejected."
+    },
+    {
+      "group": "table",
+      "name": "table_to_rows",
+      "inputs": {
+        "binding": "str",
+        "columns_json": "str"
+      },
+      "execution_type": "pure_computation",
+      "asynchronous": false,
+      "description": "Render a bounded table as a JSON spreadsheet-row string. columns_json is a list of {column,header,type}, where type is text or number. Numeric precision is limited to 15 significant digits."
+    },
+    {
+      "group": "table",
+      "name": "process_table",
+      "inputs": {
+        "binding": "str",
+        "right_binding": "str",
+        "spec_json": "str"
+      },
+      "execution_type": "pure_computation",
+      "asynchronous": false,
+      "description": "Transform an authorized artifact-backed table binding. spec_json requires operation and missing (reject or drop). select uses columns; filter uses filters {column,operator,value}; sort uses sort {column,ascending}; group_aggregate uses group_by and aggregates {column,function,as} with sum/count/min/max; join uses join {keys,how,cardinality} and right_binding. derive uses derived rules: time_difference {start,end,as}, time_between {column,lower,upper,inclusive,as}, time_after {column,threshold,as}, or divide {numerator,denominator,places,as} with optional unit_divisor. Divide computes numerator/(denominator*unit_divisor); unit_divisor defaults to 1 and must be a positive integer. For minutes per day in hours use unit_divisor 60. Legacy scale has the same divisor semantics; do not combine both. Times are HH:MM on the same day; division rounds half-even to 0–12 places. Output is an information-object reference."
+    },
+    {
+      "group": "browser",
+      "name": "browser_open",
+      "inputs": {
+        "url": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "Open a benchmark service URL"
+    },
+    {
+      "group": "browser",
+      "name": "browser_read",
+      "inputs": {},
+      "execution_type": "mutable_read",
+      "asynchronous": false,
+      "description": "Read visible page text and element labels"
+    },
+    {
+      "group": "browser",
+      "name": "browser_wait",
+      "inputs": {
+        "seconds": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "Wait up to 60 seconds for a page update, then read it"
+    },
+    {
+      "group": "browser",
+      "name": "browser_click",
+      "inputs": {
+        "selector": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "Click a CSS selector on the current page"
+    },
+    {
+      "group": "browser",
+      "name": "browser_fill",
+      "inputs": {
+        "selector": "str",
+        "value": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "Fill a CSS selector on the current page"
+    },
+    {
+      "group": "visual",
+      "name": "render_pdf_pages",
+      "inputs": {
+        "path": "str",
+        "pages_json": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "Render up to four 1-based PDF pages to PNG artifacts. pages_json is a JSON array of page numbers; returns artifact references."
+    },
+    {
+      "group": "visual",
+      "name": "interpret_visual_content",
+      "inputs": {
+        "pages_json": "str",
+        "requirement": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "Use a vision model to inspect rendered page image artifacts, including scans, handwriting or visual tables. pages_json is a JSON array of page artifact references; state the information required."
+    },
+    {
+      "group": "inspection",
+      "name": "inspect_binding",
+      "inputs": {
+        "binding": "str",
+        "operation": "str",
+        "options": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": false,
+      "description": "Inspect a scoped binding. operation: describe, schema, preview, field, rows, filter, aggregate, search, or full. options is a JSON object string. Use path as an array of keys or indexes to select nested data. field supports offset >= 0 and limit 1..4000; rows/filter support offset >= 0 and limit 1..100. search requires a nonempty query and a path to a text value. Results are bounded and may be incomplete."
+    },
+    {
+      "group": "reply",
+      "name": "wait_for_message",
+      "inputs": {
+        "room_id": "str",
+        "sender": "str",
+        "after_timestamp": "str",
+        "headers": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": true,
+      "description": "Suspend until a message from the given sender (RocketChat user ID or username) arrives in a direct-message room after an ISO timestamp. Pass the RocketChat authentication headers as a JSON object string."
+    },
+    {
+      "group": "reply",
+      "name": "request_reply",
+      "inputs": {
+        "room_id": "str",
+        "sender": "str",
+        "text": "str",
+        "headers": "str"
+      },
+      "execution_type": "unknown",
+      "asynchronous": true,
+      "description": "Send a direct message and suspend until a reply arrives from its recipient; sender is the recipient’s RocketChat user ID or username. Pass the RocketChat authentication headers as a JSON object string."
+    },
+    {
+      "group": "runtime_builtin",
+      "name": "calculate_exact",
+      "inputs": {
+        "spec_json": "str"
+      },
+      "execution_type": "pure_computation",
+      "asynchronous": false,
+      "description": "Exact decimal arithmetic. spec_json is {operation,values,places,rounding}; operation is sum, divide (division is accepted), mean, percentage, or round; values are decimal strings or integers; places is required 0..12; rounding is half_even or half_up. Returns a decimal string."
+    }
+  ]
+}
