@@ -14,7 +14,8 @@ class TulgaAgent:
     """
     def __init__(self, model, tools, *, artifact_root=None, artifact_threshold=4096, session_headers=None,
                  allowed_people=None, timeout_seconds=120, information_authorization=None,
-                 inference_limits=None, inference_record_dir=None, reactive_interface="json"):
+                 inference_limits=None, inference_record_dir=None, reactive_interface="json",
+                 reactive_input_mapper=None, reactive_output_mapper=None):
         from agent.inference_safeguards import GuardedClient
         if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
         self._reactive_interface = reactive_interface
@@ -23,6 +24,8 @@ class TulgaAgent:
         self._session_headers = json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         self._allowed_people = deepcopy(allowed_people)
         self._controller = WorkplaceEventAgent(model, tools, timeout_seconds=timeout_seconds)
+        self._controller.reactive_input_mapper = reactive_input_mapper
+        self._controller.reactive_output_mapper = reactive_output_mapper
         if information_authorization is not None:
             from runtime.unified.information import InformationResolver
             InformationResolver(self._controller.runtime).workspace_authorization(information_authorization)
@@ -30,7 +33,7 @@ class TulgaAgent:
             self._controller.runtime.enable_artifacts(artifact_root,threshold=artifact_threshold)
 
     @classmethod
-    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None, inference_limits=None, inference_record_dir=None, reactive_interface="json"):
+    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None, inference_limits=None, inference_record_dir=None, reactive_interface="json", reactive_input_mapper=None, reactive_output_mapper=None):
         instance=cls.__new__(cls)
         from agent.inference_safeguards import GuardedClient
         if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
@@ -40,6 +43,8 @@ class TulgaAgent:
         instance._session_headers=json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         instance._allowed_people=deepcopy(allowed_people)
         instance._controller=WorkplaceEventAgent.restore(snapshot,model,tools)
+        instance._controller.reactive_input_mapper=reactive_input_mapper
+        instance._controller.reactive_output_mapper=reactive_output_mapper
         if information_authorization is not None:
             from runtime.unified.information import InformationResolver
             InformationResolver(instance._controller.runtime).workspace_authorization(information_authorization)

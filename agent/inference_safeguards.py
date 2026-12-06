@@ -71,11 +71,11 @@ class GuardedClient:
                 pass
         return value
 
-    def _call(self, method, prompt, tools=None):
+    def _call(self, method, prompt, tools=None, *, invocation_id=None):
         purpose = self._purpose(prompt)
         serialized = json.dumps({'prompt': prompt, 'tools': tools}, ensure_ascii=False, default=str)
         size = len(serialized.encode('utf-8'))
-        call_id = uuid.uuid4().hex
+        call_id = invocation_id or uuid.uuid4().hex
         record = {'id': call_id, 'purpose': purpose, 'bytes': size, 'limit_bytes': self.limits[purpose], 'time': time.time()}
         if size > self.limits[purpose]:
             self._write({**record, 'status': 'rejected_before_submission'})
@@ -98,11 +98,11 @@ class GuardedClient:
                      'latency_seconds': response.latency_seconds})
         return response
 
-    def complete(self, prompt):
-        return self._call(self.client.complete, prompt)
+    def complete(self, prompt, *, invocation_id=None):
+        return self._call(self.client.complete, prompt, invocation_id=invocation_id)
 
-    def complete_tools(self, prompt, tools):
+    def complete_tools(self, prompt, tools, *, invocation_id=None):
         method = getattr(self.client, 'complete_tools', None)
         if not callable(method):
             raise ValueError('model client does not support native tool calling')
-        return self._call(method, prompt, tools)
+        return self._call(method, prompt, tools, invocation_id=invocation_id)
