@@ -80,7 +80,7 @@ class ExecutionHost:
   if action is None or action.reply_event_type:raise ValueError('registered synchronous action required')
   self._activate(frame);return self.runtime.execute_action(frame,name,arguments,idempotency_key=key)
  def _skill_contracts(self):
-  return [{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'description':a.description,'execution_type':a.execution_type} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
+  return [{'name':a.name,'inputs':a.inputs,'output_type':a.shared_value_type or a.output_type,'description':a.description,'execution_type':a.execution_type} for a in self.runtime.registry.actions.values() if not a.reply_event_type]
  def _project_skill_context(self,root,context):
   # Project large values only when descendant frames can inspect the exact
   # scoped binding; do not modify the underlying value or its provenance.

@@ -1,0 +1,22 @@
+object_index,binding,description,data_type,storage,shown_calls,shown_count,complete_views,local_binding_value_tokens,exact_history_duplicate_pairs,local_duplicate_value_tokens,direct_binding_inputs
+0,workplace:action_1,Result of browser_open,dict,artifact,"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",20,20,3380,20,3380,
+1,workplace:action_2,Result of browser_open,dict,artifact,"2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",19,19,931,19,931,
+2,workplace:action_3,Result of discover_contacts,dict,artifact,"3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",18,18,324,18,324,
+3,workplace:action_4,Result of request_information,dict,artifact,"4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",17,17,527,17,527,
+4,workplace:action_5,Result of request_information,dict,artifact,"5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",16,16,544,16,544,
+5,workplace:action_6,Result of request_information,dict,artifact,"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",15,15,495,15,495,
+6,workplace:action_7,Result of download_document,dict,artifact,"7,8,9,10,11,12,13,14,15,16,17,18,19,20",14,14,672,14,672,
+7,workplace:action_8,Result of read_file,dict,artifact,"8,9,10,11,12,13,14,15,16,17,18,19,20",13,13,48152,13,48152,8:parse_csv_table:binding
+8,workplace:action_9,Parsed CSV table,dict,artifact,"9,10,11,12,13,14,15,16,17,18,19,20",12,12,58380,0,0,9:process_table:binding
+9,workplace:action_10,Derived table,dict,artifact,"10,11,12,13,14,15,16,17,18,19,20",11,11,79849,0,0,10:process_table:binding
+10,workplace:action_11,Derived table,dict,artifact,"11,12,13,14,15,16,17,18,19,20",10,10,4810,0,0,14:process_table:binding
+11,workplace:action_12,Result of write_file,dict,artifact,"12,13,14,15,16,17,18,19,20",9,9,423,9,423,
+12,workplace:action_13,Result of read_file,dict,artifact,"13,14,15,16,17,18,19,20",8,8,1200,8,1200,13:parse_csv_table:binding
+13,workplace:action_14,Parsed CSV table,dict,artifact,"14,15,16,17,18,19,20",7,7,1288,0,0,14:process_table:right_binding
+14,workplace:action_15,Derived table,dict,artifact,"15,16,17,18,19,20",6,6,3366,0,0,15:process_table:binding
+15,workplace:action_16,Derived table,dict,artifact,"16,17,18,19,20",5,5,3770,0,0,16:process_table:binding
+16,workplace:action_17,Derived table,dict,artifact,"17,18,19,20",4,4,948,0,0,17:process_table:binding
+17,workplace:action_18,Derived table,dict,artifact,"18,19,20",3,3,1359,0,0,18:table_to_rows:binding
+18,(no binding),Spreadsheet rows JSON,str,artifact,,0,0,0,0,0,
+19,workplace:action_20,Result of write_spreadsheet,dict,artifact,20,1,1,47,1,47,
+20,workplace:answer,answer,str,artifact,,0,0,0,0,0,

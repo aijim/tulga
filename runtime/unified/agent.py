@@ -145,10 +145,10 @@ class HybridAgent:
             bid=d.output_binding
             if d.bind_result_as:
                 bid='action_result_'+uuid.uuid4().hex
-                rt.create_binding(frame_id,{'id':bid,'name':d.bind_result_as,'data_type':action.output_type})
+                rt.create_binding(frame_id,{'id':bid,'name':d.bind_result_as,'data_type':action.shared_value_type or action.output_type})
             elif bid is None and action.kind=='external':
                 bid='action_result_'+uuid.uuid4().hex
-                rt.create_binding(frame_id,{'id':bid,'name':'Result of '+d.name,'data_type':action.output_type})
+                rt.create_binding(frame_id,{'id':bid,'name':'Result of '+d.name,'data_type':action.shared_value_type or action.output_type})
             result=rt.execute_action(frame_id,d.name,d.arguments,bid,idempotency_key=f'{self.root}:step:{self.state["steps"]}')
             if d.intention_binding:
                 if not isinstance(result,dict) or not isinstance(result.get(action.reply_id_field),str):raise ValueError('async action response lacks correlation id')

@@ -116,7 +116,7 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                         raise ValueError('identical failed action was not repeated; reconcile any possible effects or change the authorized action')
                     state.pop('repeated_failure',None)
                     controller._activate(root)
-                    bid=root+':action_'+str(state['calls']);r.create_binding(root,{'id':bid,'name':'Result of '+action.name,'data_type':action.output_type})
+                    bid=root+':action_'+str(state['calls']);r.create_binding(root,{'id':bid,'name':'Result of '+action.name,'data_type':action.shared_value_type or action.output_type})
                     try:
                         from runtime.unified.information import _lock
                         with _lock(r):

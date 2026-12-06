@@ -387,7 +387,15 @@ Neural mechanisms may be local embedding models, cross-encoders, classifiers, sp
 
 Prior Tulga experiments showed that compact views and references can increase inspection calls and total token cost. That evidence argues for a simple, information-sufficient baseline, not a universal rule that all history should always be shown. Relevance, contradiction, repeated processing, and cost can matter even below the context limit.
 
-### 8.4 TODO
+### 8.4 Demand-driven representations — CANDIDATE
+
+Information can be stored once while presented differently for different computational purposes: a reference for exact transfer, schema or preview for structural decisions, a bounded subset or deterministic aggregate for a focused question, and complete values when they are needed. A semantic summary or retrieval of relevant passages may be useful, but must be labeled as derived and is not an independently verified fact. These are possible views of existing information, not a requirement to store every view or a new intention graph.
+
+A reasoning model may request an authorized view through an existing registered inspection or query operation when its initial context is insufficient. A separate preliminary model call to request information is another possible approach for particularly large tasks, not a mandatory phase. Either approach must preserve scope, authorization, provenance, immutable version identity and access to complete evidence, and must not silently substitute stale data for a fresh acquisition. Availability does not require automatic inclusion in every prompt.
+
+Choose an initial presentation conservatively: small and manageable relevant values may be shown in full; bounded presentation must retain an actionable way to obtain the needed information. Reducing model calls is not an objective by itself: an additional focused call may lower total tokens or improve correctness, but retrieval, repeated calls, latency, cache billing and lost or duplicated context can make it worse. Evaluate correctness, information sufficiency, total inference cost and latency together. Prior compact-view trials and the [attendance information-use analysis](../research/ATTENDANCE_INFORMATION_PRESENTATION_ANALYSIS.md) are observations, not evidence that this candidate improves performance. No additional mapping algorithm, controller, mandatory inspection loop or learned relevance predictor is approved by this candidate.
+
+### 8.5 TODO
 
 - Define the minimum `NeuralRequest` and mapper output contracts.
 - Establish baseline policies for reactive decisions, planning, and semantic operations separately while sharing infrastructure.

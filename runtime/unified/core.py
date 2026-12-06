@@ -54,6 +54,7 @@ class Action:
     revalidate: Callable | None = None
     async_requires_intention: bool = False
     shared_output: bool = False
+    shared_value_type: str | None = None
     def __post_init__(self):
         if self.kind not in {'deterministic','external','llm'}: raise ValueError('invalid action kind')
         if self.execution_type not in {'unknown','pure_computation','immutable_read','mutable_read','external_mutation','communication','neural_inference'}:raise ValueError('invalid execution type')
@@ -62,6 +63,7 @@ class Action:
         if self.cache_enabled and self.execution_type=='neural_inference' and (not isinstance(self.model_version,str) or not self.model_version or not isinstance(self.prompt_version,str) or not self.prompt_version):raise ValueError('cacheable inference requires model and prompt versions')
         if type(self.async_requires_intention) is not bool or (self.async_requires_intention and not self.reply_event_type):raise ValueError('asynchronous intention contract requires a reply event')
         if type(self.shared_output) is not bool or (self.shared_output and self.reply_event_type):raise ValueError('shared output requires a synchronous action')
+        if self.shared_value_type is not None and (not self.shared_output or not isinstance(self.shared_value_type,str) or not self.shared_value_type):raise ValueError('shared value type requires a shared output')
 
 class ActionRegistry:
     def __init__(self): self.actions = {}
@@ -279,7 +281,7 @@ class TaskRuntime:
             b=self.retrieve_binding(frame_id,output_binding)
             if b.scope!=frame_id or b.resolution!='unresolved' or b.validity!='valid':raise ValueError('output binding must be unresolved and local')
             groups={'str':'string','string':'string','int':'number','integer':'number','float':'number','number':'number','bool':'boolean','boolean':'boolean','dict':'object','object':'object','list':'list'}
-            binding_type=groups.get(b.data_type.lower(),b.data_type.lower());action_type=groups.get(action.output_type.lower(),action.output_type.lower())
+            binding_type=groups.get(b.data_type.lower(),b.data_type.lower());result_type=action.shared_value_type or action.output_type;action_type=groups.get(result_type.lower(),result_type.lower())
             if binding_type.startswith('list['):binding_type='list'
             if action_type.startswith('list['):action_type='list'
             if binding_type not in ('any','json') and action_type not in ('any','json') and binding_type!=action_type:raise ValueError('action output type incompatible with binding')
@@ -305,7 +307,7 @@ class TaskRuntime:
         constraints=[]
         for fid in list(reversed(self.ancestors(frame_id)))+[frame_id]:constraints.extend(self.frames[fid].constraints)
         bindings=[{'id':b.id,'name':b.name,'type':b.data_type,'value':deepcopy(b.value),'meaning':b.meaning,**({'data_ref':b.data_ref} if b.data_ref else {})} for b in self.find_bindings(frame_id) if b.resolution=='resolved' and b.validity=='valid']
-        result={'goal':f.goal,'purpose':inference_purpose,'constraints':constraints,'active_task':{'id':f.id,'status':f.status,'inputs':f.inputs,'outputs':f.outputs},'bindings':bindings,'beliefs':{k:deepcopy(self.beliefs[k]) for k in (belief_keys or []) if k in self.beliefs},'active_history':deepcopy(f.history),'available_actions':[{'name':a.name,'inputs':a.inputs,'output_type':a.output_type,'kind':a.kind,'description':a.description} for a in self.registry.actions.values()]}
+        result={'goal':f.goal,'purpose':inference_purpose,'constraints':constraints,'active_task':{'id':f.id,'status':f.status,'inputs':f.inputs,'outputs':f.outputs},'bindings':bindings,'beliefs':{k:deepcopy(self.beliefs[k]) for k in (belief_keys or []) if k in self.beliefs},'active_history':deepcopy(f.history),'available_actions':[{'name':a.name,'inputs':a.inputs,'output_type':a.shared_value_type or a.output_type,'kind':a.kind,'description':a.description} for a in self.registry.actions.values()]}
         if information_access is not None:
             from runtime.unified.information import InformationResolver
             if not isinstance(information_access,list) or len(information_access)>50:raise ValueError('bounded information access list required')

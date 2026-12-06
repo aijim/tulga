@@ -28,7 +28,7 @@ class TableProcessingBackend:
         return [{'name':'parse_csv_table','execution_type':'pure_computation','shared_output':True,
                  'description':'Parse bounded CSV text or a read_file result from an authorized visible binding. Supply the exact binding ID. schema_json maps every CSV header to string, integer or decimal; surrounding whitespace is stripped from headers and schema keys, with collisions rejected. Missing values and malformed rows are rejected.',
                  'inputs':{'binding':'str','schema_json':'str'}},
-                {'name':'table_to_rows','execution_type':'pure_computation','shared_output':True,
+                {'name':'table_to_rows','execution_type':'pure_computation','shared_output':True,'shared_value_type':'str',
                  'description':'Render a bounded table as a JSON spreadsheet-row string. columns_json is a list of {column,header,type}, where type is text or number. Numeric precision is limited to 15 significant digits.',
                  'inputs':{'binding':'str','columns_json':'str'}},
                 {'name':'process_table', 'execution_type':'pure_computation', 'shared_output':True,
