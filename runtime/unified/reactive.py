@@ -12,7 +12,7 @@ from runtime.unified.redaction import redact
 from runtime.unified.reactive_mapping import (
     POLICY, NATIVE_POLICY, native_tools, map_input, map_output, verify_references,
 )
-from runtime.unified.neural_mapping import NeuralRequest, ExposedReference
+from runtime.unified.neural_mapping import NeuralRequest, ExposedReference, invoke_neural
 
 
 def submit(controller, goal, *, task_id=None, budget=30, constraints=None, inputs=None, session_headers='{}', allowed_people=None, completion_contract=None, conversational=False, semantic_verification=False, interface='json'):
@@ -84,25 +84,7 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
             try:
                 input_mapper=getattr(controller,'reactive_input_mapper',None) or map_input
                 output_mapper=getattr(controller,'reactive_output_mapper',None) or map_output
-                prompt,tool_contracts,mapping_context=input_mapper(request,'inference_'+uuid.uuid4().hex)
-                trace['prompt']=redact(prompt)
-                trace['invocation_id']=mapping_context.invocation_id
-                trace['mapping_references']=redact([{'binding':ref.binding_id,'version':ref.version,'data_ref':ref.data_ref,'artifact_ref':ref.artifact_ref} for ref in mapping_context.references])
-                from agent.inference_safeguards import GuardedClient
-                # Legacy direct controllers may supply a plain completion client.
-                invocation_kwargs={'invocation_id':mapping_context.invocation_id} if isinstance(controller.client,GuardedClient) else {}
-                if tool_contracts is not None:
-                    trace['tools']=redact(tool_contracts)
-                    response=controller.client.complete_tools(json.dumps(prompt,ensure_ascii=False,default=str),tool_contracts,**invocation_kwargs)
-                else:
-                    response=controller.client.complete(json.dumps(prompt,ensure_ascii=False,default=str),**invocation_kwargs)
-                trace.update(output=redact(response.text),usage={'input_tokens':response.input_tokens,'output_tokens':response.output_tokens,'reasoning_tokens':((response.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},latency_seconds=response.latency_seconds)
-                if tool_contracts is not None:
-                    calls=getattr(response,'tool_calls',None) or []
-                    trace['tool_calls']=redact([{'id':c.get('id'),'name':c.get('name')} for c in calls])
-                decision=output_mapper(response,mapping_context)
-                if tool_contracts is not None and trace['tool_calls'] and isinstance(decision,dict) and decision.get('kind')=='tool':
-                    trace['tool_calls'][0]['arguments']=redact(decision.get('arguments'))
+                decision,mapping_context=invoke_neural(controller.client,request,input_mapper,output_mapper,trace=trace,purpose='reactive')
                 if not isinstance(decision,dict):raise ValueError('decision must be an object')
                 if decision.get('kind')!='tool':state.pop('repeated_failure',None)
                 if decision.get('kind')=='respond':

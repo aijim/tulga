@@ -56,17 +56,10 @@ class SkillPlanner:
             text=reply.text.strip();m=re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```',text);return SkillPlan.model_validate(json.loads(m.group(1) if m else text))
         except Exception as exc:trace['error']=redact(str(exc));raise
     def interpret(self,observation,requirement,expected_type):
-        prompt={'instruction':'Extract only supported information from this reply. Return JSON {"status":"resolved|clarify","value":...,"question":...}. Never guess.','requirement':requirement,'expected_type':expected_type,'observation':observation}
-        try:reply=self.client.complete(json.dumps(prompt,ensure_ascii=False))
-        except Exception as exc:
-            self.traces.append({'purpose':'interpretation','prompt':redact(prompt),'error':redact(f'{type(exc).__name__}: {exc}')});raise
-        trace={'purpose':'interpretation','prompt':redact(prompt),'output':redact(reply.text),'usage':{'input_tokens':reply.input_tokens,'output_tokens':reply.output_tokens,'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'latency_seconds':reply.latency_seconds,'model_id':(reply.raw or {}).get('model')};self.traces.append(trace)
-        try:
-            import re
-            text=reply.text.strip();m=re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```',text);result=json.loads(m.group(1) if m else text)
-            if result.get('status') not in ('resolved','clarify'):raise ValueError('invalid interpretation')
-            return result
-        except Exception as exc:trace['error']=redact(str(exc));raise
+        from runtime.unified.semantic_extraction import interpret_information
+        trace={'purpose':'interpretation'};self.traces.append(trace)
+        try:return interpret_information(self.client,observation,requirement,expected_type,trace=trace,_validate_result=False)['result']
+        except Exception as exc:trace['error']=redact(f'{type(exc).__name__}: {exc}');raise
 
 class SkillExecutor:
     def __init__(self,runtime,planner,send_fn=None,notify_fn=None,native_fn=None,replan_fn=None):
@@ -250,7 +243,7 @@ class SkillExecutor:
             proposal=self._trace(self.planner.interpret,payload,self._requirement(fid,one_reply),expected)
             if proposal.get('status')=='clarify':state['phase']='new';state['question']=proposal.get('question') or question;return
             value=proposal.get('value');validate_value(expected,value)
-            self.r.resolve_binding(fid,output,value,{'observation_id':obs['id']});self.r.complete_task(fid);state['phase']='completed'
+            self.r.resolve_binding(fid,output,value,{'observation_id':obs['id'],'source':'model interpretation','invocation_id':self.planner.traces[-1].get('invocation_id') if self.planner.traces else None});self.r.complete_task(fid);state['phase']='completed'
     def run_until_idle(self,now=None,max_steps=100,deadline_at=None):
         if deadline_at is not None:
             deadline=datetime.fromisoformat(deadline_at.replace('Z','+00:00'))
@@ -349,6 +342,7 @@ class SkillExecutor:
                                     rows.append({'name':n,'feedback':v.get('feedback'),'score':v.get('score')})
                                 value=report(args['path'],rows)
                             source={'skill':step['skill'],'source_bindings':deepcopy(st.get('source_bindings',[]))}
+                            if step['skill']=='interpret_information':source.update(source='model interpretation',invocation_id=self.planner.traces[-1].get('invocation_id') if self.planner.traces else None)
                             if step['skill']=='native_action':self.r.resolve_action_output(root,bid,args['name'],value,source)
                             else:self.r.resolve_binding(fid,bid,value,source)
                             self.r.complete_task(fid);progress=True

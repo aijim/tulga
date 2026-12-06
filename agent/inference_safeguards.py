@@ -71,8 +71,10 @@ class GuardedClient:
                 pass
         return value
 
-    def _call(self, method, prompt, tools=None, *, invocation_id=None):
-        purpose = self._purpose(prompt)
+    def _call(self, method, prompt, tools=None, *, invocation_id=None, purpose=None):
+        purpose = purpose or self._purpose(prompt)
+        if purpose not in self.limits:
+            raise ValueError('unknown inference limit purpose')
         serialized = json.dumps({'prompt': prompt, 'tools': tools}, ensure_ascii=False, default=str)
         size = len(serialized.encode('utf-8'))
         call_id = invocation_id or uuid.uuid4().hex
@@ -98,11 +100,11 @@ class GuardedClient:
                      'latency_seconds': response.latency_seconds})
         return response
 
-    def complete(self, prompt, *, invocation_id=None):
-        return self._call(self.client.complete, prompt, invocation_id=invocation_id)
+    def complete(self, prompt, *, invocation_id=None, purpose=None):
+        return self._call(self.client.complete, prompt, invocation_id=invocation_id, purpose=purpose)
 
-    def complete_tools(self, prompt, tools, *, invocation_id=None):
+    def complete_tools(self, prompt, tools, *, invocation_id=None, purpose=None):
         method = getattr(self.client, 'complete_tools', None)
         if not callable(method):
             raise ValueError('model client does not support native tool calling')
-        return self._call(method, prompt, tools, invocation_id=invocation_id)
+        return self._call(method, prompt, tools, invocation_id=invocation_id, purpose=purpose)
