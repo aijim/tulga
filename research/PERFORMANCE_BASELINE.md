@@ -1,6 +1,6 @@
-# Tulga performance baseline — proposed evaluation
+# Tulga performance baseline
 
-**Status: proposal only; no new benchmark inference has been run.** The [task manifest](../benchmarks/manifests/performance_baseline_proposal_20261206.json) lists the 30 proposed tasks, model and resource limits. Production source is checkpoint `795278a` (the subsequent `a9d174a` only added an experiment manifest). It includes the structured inspection correction. Use the existing conservative input mapper; do not introduce the proposed demand-driven mapper before evaluation. Model aliases are not immutable provider snapshots, and executable harnesses and environments still require the preflight below.
+**Current status: retail completed; original AppWorld baseline retained; four corrected-interface retests passed; workplace readiness blocked.** The sections below preserve the original proposal and subsequent execution history. The [task manifest](../benchmarks/manifests/performance_baseline_proposal_20261206.json) lists the 30 proposed tasks, model and resource limits. Production source is checkpoint `795278a` (the subsequent `a9d174a` only added an experiment manifest). It includes the structured inspection correction. Use the existing conservative input mapper; do not introduce the proposed demand-driven mapper before evaluation. Model aliases are not immutable provider snapshots, and executable harnesses and environments still require the preflight below.
 
 ## Historical reference scoreboard
 
@@ -44,7 +44,7 @@ Historical usage suggests a **very rough $20–$65** for the 30 current-Tulga ru
 4. Freeze and validate the experiment harness, runnable source snapshot, provider/model settings and limits; run deterministic readiness checks. Run a small cross-benchmark smoke first and review its evidence before expanding. Preserve every completed, failed and interrupted attempt.
 5. Verify applicable current pricing and actual provider limits before execution. The estimates above use historical assumptions; unknown or unavailable pricing must remain explicit.
 
-Current accuracy and cost cells remain **not run**. The evaluation is a development baseline; it is not an untouched held-out study or a controlled mechanism ablation.
+The preceding proposal describes the state before execution; current results appear below. The evaluation is a development baseline; it is not an untouched held-out study or a controlled mechanism ablation.
 
 ## Approved retail smoke — interrupted by reservation guard
 
@@ -61,3 +61,170 @@ Private partial evidence is retained in `results/performance_baseline_20261206/r
 The later [accuracy-first budget review](benchmarks/ACCURACY_FIRST_BUDGET_REVIEW_20261206.md) proposes a $4 retail per-task cap and conservative usage-based settlement while retaining the approved aggregate partitions. It identifies unresolved evaluator and workplace metering preconditions; its arithmetic prototype is not an enforcing ledger. No additional paid inference has been run.
 
 The approved [accuracy-first retail smoke](benchmarks/ACCURACY_FIRST_RETAIL_SMOKE_20261206.md) subsequently completed current Tulga task 27 with official reward 0.0. Its history counterpart was interrupted by a missing provider service-tier field in the transformed response; it has no official score. The broad baseline and other benchmark tasks remain unrun.
+
+The [history-tier retail retry](benchmarks/HISTORY_TIER_RETAIL_RETRY_20261206.md) completed the matched task 27 smoke: both history and Tulga received official reward 0.0. Its provider-tier recording was verified; the broader evaluation has not run and evaluator/workplace metering requirements remain.
+
+## Retail continuation setup interruption
+
+The proposed 11-task retail continuation stopped during the first task, `10`, before any official result. The preflight was mistakenly invoked with system Python, which lacked `tau2`; the shell nevertheless proceeded. The launch also used the repository as its working directory, causing Python to import the repository's legacy experimental runner instead of the frozen candidate despite `PYTHONPATH`. The run was interrupted immediately after this was noticed. One simulator request was durably marked started, with no completed response; actual charges are unknown. Its $0.0067104 legacy reservation remains in the retail ledger. The error was in the evaluation setup, not a Tulga task outcome. The partial record is `results/performance_baseline_continuation_20261206/retail/10_full_history_inferences.json`, and the [sanitized interruption manifest](../benchmarks/manifests/performance_baseline_continuation_interrupted_20261206.json) records the conditions. No other continuation task was launched. The continuation's stop rule applies; future execution requires a separately frozen and verified harness and must preserve this attempt.
+
+## Metered retail continuation: interrupted by harness defect
+
+A separately frozen continuation completed task `10` (1.0), task `15` (1.0), and task `16` (1.0), then stopped during task `21`. The predeclared evaluator wrapper was inadvertently not activated in the experimental runner: the source replacement silently missed its target. Task 16's official reward includes a language-assertion result, but no evaluator inference appears in the journal, so evaluator usage and any associated charges are unknown. This is an experimental accounting defect; do not present task 16's cost as complete. The batch was stopped as soon as the missing evaluator record was noticed. Task 21 has no official score, one agent request marked started and an outstanding $0.356335 reservation. See the [interruption manifest](../benchmarks/manifests/performance_baseline_metered_retail_interruption_20261206.json). All records remain under the ignored `results/performance_baseline_metered_20261206/retail/` directory. The production Tulga runtime and official evaluators were not changed.
+
+## Current frozen-source evaluation — 6 December 2026
+
+Production runtime remains at `795278a`; the evaluator-metering and benchmark-runner changes are experiment-only. The [retail continuation manifest](../benchmarks/manifests/performance_baseline_metered_retail_v2_20261206.json) freezes the source hashes, benchmark commit, model, evaluator and budgets. Task 27 and the first three completed tasks used earlier individually frozen candidates documented above. The final retail score is **16/20**; four scores were zero and all 20 runs terminated with `USER_STOP`. These are official rewards, not independently established substantive task success. The single matched current history task 27 scored 0, as did reactive Tulga. No general comparative accuracy or cost conclusion follows from one pair.
+
+| Retail task | Official reward | Agent calls | Agent input / output | Cache writes / reads | Simulator calls | Evaluator calls | Elapsed s | Known estimated total USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 1 | 8 | 68,205 / 500 | 68,181 / 0 | 4 | 0 | 26.2 | $0.1766 |
+| 15 | 1 | 10 | 94,381 / 607 | 94,351 / 0 | 5 | 0 | 31.7 | $0.2437 |
+| 16 | 1 | 12 | 133,359 / 779 | 133,323 / 0 | 4 | unknown | 34.8 | $0.3425 + unknown |
+| 21 | 0 | 18 | 251,728 / 1,325 | 251,674 / 0 | 5 | 1 | 53.1 | $0.6488 |
+| 24 | 1 | 9 | 80,531 / 394 | 80,504 / 0 | 5 | 1 | 29.0 | $0.2089 |
+| 27 | 0 | 8 | 73,253 / 451 | 73,229 / 0 | 3 | 0 | 23.3 | $0.1884 |
+| 39 | 0 | 6 | 46,105 / 510 | 46,087 / 0 | 4 | 1 | 24.6 | $0.1244 |
+| 44 | 1 | 9 | 82,007 / 1,044 | 81,980 / 0 | 4 | 1 | 35.7 | $0.2187 |
+| 51 | 1 | 8 | 69,066 / 439 | 69,042 / 0 | 4 | 0 | 23.8 | $0.1783 |
+| 59 | 1 | 9 | 80,274 / 834 | 80,247 / 0 | 5 | 1 | 34.9 | $0.2138 |
+| 61 | 1 | 7 | 64,527 / 468 | 64,506 / 0 | 3 | 0 | 21.4 | $0.1670 |
+| 73 | 1 | 7 | 56,730 / 433 | 56,709 / 0 | 4 | 0 | 20.5 | $0.1472 |
+| 74 | 1 | 14 | 179,190 / 1,287 | 179,148 / 0 | 5 | 0 | 45.7 | $0.4626 |
+| 76 | 1 | 15 | 199,631 / 850 | 199,586 / 0 | 4 | 1 | 44.0 | $0.5131 |
+| 86 | 1 | 14 | 165,652 / 920 | 165,610 / 0 | 4 | 0 | 39.5 | $0.4245 |
+| 92 | 1 | 11 | 107,024 / 851 | 106,991 / 0 | 6 | 0 | 35.4 | $0.2784 |
+| 93 | 0 | 12 | 137,245 / 782 | 137,209 / 0 | 6 | 0 | 36.2 | $0.3530 |
+| 99 | 1 | 15 | 202,769 / 977 | 202,724 / 0 | 4 | 0 | 42.6 | $0.5186 |
+| 100 | 1 | 17 | 251,469 / 1,455 | 251,418 / 0 | 4 | 0 | 51.8 | $0.6449 |
+| 113 | 1 | 11 | 113,657 / 537 | 113,624 / 0 | 4 | 1 | 30.7 | $0.2929 |
+
+Across the 20 completed reactive runs, recorded agent usage was **2,456,803 input / 15,443 output tokens**, with **2,456,143 cache-write and zero cache-read tokens**, over 220 calls. The simulator used 64,639 input / 3,854 output over 87 calls; seven recorded evaluator calls used 21,007 input / 864 output. Estimated recorded agent, simulator and evaluator costs total **$6.3464**, excluding task 16’s unmetered evaluator, interrupted requests, and other unknown charges. Provider token counts and reported cache categories are measured; dollar amounts are estimates using the frozen accounting rates, not invoices. Cache-write tokens are a subset of input, not additional input. Sum of measured run durations is 684.7 seconds.
+
+Task 16 has an official score but its evaluator usage is unknown because the first experimental instrumentation was not activated. The missing evaluator charge is not zero; a $1 unknown-charge allowance remains reserved, which is a safeguard rather than proof of an upper bound. Before the corrected continuation, task 10 was interrupted after a simulator request and task 21 after an agent request; both were subsequently run afresh. Their partial records and reservations remain preserved, and unknown charges are not included in the completed-run estimate. The corrected v2 metering was verified offline against an actual official scorer path. Official evaluator calls used their original models, with the frozen 2,048-output-token cap and no retries: that difference can affect evaluator completion, and the benchmark scoring rules were not modified.
+
+### Matched retail pilot
+
+| Condition | Official score | Agent calls | Input / output | Cache writes / reads | Simulator calls | Seconds | Known estimated USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| H | 0 | 8 | 36,034 / 463 | 2,525 / 21,597 | 3 | 22.9 | $0.0377 |
+| R | 0 | 8 | 73,253 / 451 | 73,229 / 0 | 3 | 23.3 | $0.1884 |
+
+The H and R runs used the same benchmark task, seed, model family and authorized environment, but their interfaces and stochastic simulator conversations differ. An earlier H attempt stopped because a transformed provider response lacked service-tier evidence; its outstanding reservation and unknown charge remain preserved. The historical 15/20 history and 12/20 older Tulga results are not a matched current comparison: budgets, runtime, and interfaces differ.
+
+### AppWorld — incomplete at the reservation guard
+
+The [frozen AppWorld candidate](../benchmarks/manifests/performance_baseline_appworld_v2_20261206.json) ran `50e1ac9_1` in reactive mode and preserved [its interruption manifest](../benchmarks/manifests/performance_baseline_appworld_interrupted_20261206.json). Seven model calls completed: 632,970 input / 578 output tokens, including 632,949 cache writes and zero cache reads, with an estimated **$1.5882** agent cost and 29.5 seconds elapsed. The official evaluator was not run; task completion, official score and independently verified correctness are unknown. No completed matching H run exists. The remaining four R tasks and H pilot were not started because the frozen launcher stops the batch on a guard rejection.
+
+The ledger settled $3.170630 in conservative budget charges for those seven calls, not actual billing. The next planner journal entry contains a 473,650-byte request and is labeled `submitted` by the runtime journal before the experiment recorder attempts the reservation; the recorder rejected the reservation before provider submission. Its separate request wrapper can add bytes. Even the journal byte count yields approximately $4.8672 for the next reservation under the guard formula, taking the total above the $8 per-run ceiling. This is a resource-guard interruption, not a measured agent failure. Preserve both the partial run and ledger. The full API catalog contributes substantial context, but this run does not establish whether it was necessary or whether a smaller context would preserve accuracy.
+
+AppWorld readiness included five official task initializations and offline fake-client tests of both H and R with the official evaluator; a synthetic attempted network connection was detected. The evaluator was run with the API key removed and Python socket connections blocked, not with OS-level network isolation; hidden network routes therefore cannot be claimed impossible. No paid evaluator inference was observed in the partial run because evaluation did not begin.
+
+### Workplace — readiness blocked before execution
+
+The five frozen official task images were downloaded by digest and started with `--network none` for import checks. All tested images had pandas and cryptography; openpyxl was absent from `finance-find-signatories` and `admin-employee-info-reconciliation`, and its necessity for those tasks is not established. No selected workplace task or matched H pilot was run and no score is available.
+
+Official initialization calls a reset endpoint that stops, removes and recreates existing ownCloud/Rocket.Chat services and restores their data; these use persistent shared volumes in the existing benchmark stack. Independent fixture isolation and preservation of that state have not been established. Workplace evaluator/NPC metering is also not yet proven fail-closed across all paths; evaluator helpers include model-client code. Running with those unknowns could destroy service state or bypass the approved budget, so the tasks remain setup-blocked. Private readiness evidence is retained under `results/performance_budget_review_20261206/`. No official evaluator semantics were changed.
+
+### Resource accounting and limitations
+
+The shared retail ledger currently retains $0.9103718 of carried earlier reservations, $12.9657941 settled conservative reservations, $0.356335 outstanding, and a $1 allowance for unknown evaluator usage. The separate history ledger has $0.1870088 settled and $0.179215 outstanding. The AppWorld ledger has $3.170630 settled and no outstanding request. These reservation figures are not billed cost and overlap estimates from the same calls; do not add them as independent expenditures. Charges from incomplete or unmetered calls remain unknown. Local ledgers do not cap account-wide usage.
+
+The evaluator helper tests passed **2 tests** after using the benchmark virtual environment with the local pytest installation; direct attempts with `.venv` and system Python failed collection due to missing pytest and `tau2`, respectively. Earlier end-to-end offline metering and AppWorld tests are described in the frozen manifests. No production implementation or scoring rule was changed. These checks do not establish autonomous accuracy.
+
+**Future work only:** cache-aware context construction is recorded in [the roadmap](../docs/roadmap.md). The zero cache reads in the observed Tulga retail runs and high AppWorld prompt sizes justify investigation, but the current study does not establish why cache reuse differed or that modifying context will improve quality. A controlled, separately approved study would be required.
+
+## AppWorld $12-cap continuation — 6 December 2026
+
+Following owner approval, the [separately frozen v3 manifest](../benchmarks/manifests/performance_baseline_appworld_v3_20261206.json) increased the per-run reservation ceiling from $8 to $12 while retaining the existing $40 reactive partition and $13.50 history partition. A new run identity distinguishes the retry; the previous $8-guard interruption and its charges remain in the shared partition ledger. All frozen-source and launcher hashes were checked, and the offline missing-tier guard test passed. This changed experiment accounting only, not Tulga production code, scoring rules, model configuration, tasks, or authorized capability set.
+
+| Task | Mode | Official success | World completion | Agent calls | Agent input / output | Cache writes / reads | World interactions | Seconds | Estimated agent USD |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 50e1ac9_1 | R | no | no | 8 | 734,122 / 588 | 648,098 / 86,000 | 7 | 30.0 | $1.6348 |
+| 50e1ac9_1 | H | no | no | 8 | 714,742 / 648 | 714,718 / 0 | 7 | 26.8 | $1.7933 |
+| b119b1f_1 | R | no | no | 13 | 1,162,952 / 920 | 1,162,913 / 0 | 12 | 44.8 | $2.9166 |
+| 0d8a4ee_1 | R | no | no | 14 | 1,267,411 / 1,415 | 1,267,369 / 0 | 13 | 53.5 | $3.1827 |
+| 68ee2c9_1 | R | unknown | unknown | 16 | 1,477,650 / 2,115 | 1,477,602 / 0 | unknown | 68.4 | $3.7153 |
+
+Three of five preselected reactive tasks were evaluated and each had official success false; the fourth, `68ee2c9_1`, stopped at its $12 reservation limit before evaluation, and `6c2c621_1` was not started under the frozen batch stop rule. The matched `50e1ac9_1` history run also had official success false. **Harness status `completed` means the controller returned; `world_completed` was false in all four scored runs.** Independent substantive correctness has not been verified. These are not complete benchmark scores for the selected five tasks.
+
+For both `50e1ac9_1` conditions, the recorded model decisions used the same sequence of seven documented tool actions and then returned a response; neither selected the external supervisor completion operation, and the official evaluator recorded no submitted answer. On `b119b1f_1` and `0d8a4ee_1`, the reactive agent likewise responded without the external completion operation. These are observed lifecycle/interface bottlenecks; the exact underlying cause and whether the substantive goal was achieved require further independent analysis. No changes were made to the controller or benchmark.
+
+The guarded `68ee2c9_1` run had completed 16 model calls and issued file-system actions before its next reservation was rejected. Its final external state and substantive correctness are unverified, and no score is inferred. Incomplete runs cannot establish efficiency or task accuracy. Private traces, snapshots and per-run records remain under `results/performance_baseline_appworld_v3_20261206/runs/`.
+
+The AppWorld ledger has **$26.431685** in settled conservative reservations including the previous interrupted attempt, with no outstanding entry at the stop; the shared history ledger has **$3.7671988** settled and **$0.179215** outstanding. These are guard accounting figures, not invoices. Summing recorded provider-priced estimates across the five v3 records gives **$13.2426**, including the incomplete run, plus **$1.5882** for the earlier interrupted AppWorld run; unknown charges remain unknown. Cache-write and read counts above are provider-reported categories. Model aliases and H/R interface differences limit comparability.
+
+The $12 ceiling was reached before the end of the preselected batch. Do not silently raise it or restart an interrupted task; a further attempt requires a newly frozen manifest and owner approval. Workplace tasks remain setup-blocked for the separately documented reasons.
+
+## AppWorld $20-cap continuation — 6 December 2026
+
+Following owner approval, the [v4 manifest](../benchmarks/manifests/performance_baseline_appworld_v4_20261206.json) froze a $20 per-run reservation ceiling and $60 reactive partition. Previously incurred settled reservations remained in the same ledger. The retry used a separate run identity and isolated world; it did not resume the prior execution. All candidate source and launcher hashes were verified, and the offline missing-tier guard test passed. The production runtime, task definitions, scoring rules and model settings were unchanged.
+
+| Task | Official success | Runtime status | World completion | Agent calls | Input / output | Cache writes / reads | World interactions | Seconds | Estimated agent USD |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 68ee2c9_1 | no | active | no | 30 | 2,898,212 / 4,298 | 2,812,105 / 86,017 | 30 | 135.2 | $7.0820 |
+| 6c2c621_1 | unknown | guard_stopped | unknown | 29 | 2,895,493 / 5,256 | 2,895,406 / 0 | unknown | 144.4 | $7.2912 |
+
+The fresh `68ee2c9_1` execution reached the frozen limit of 30 model decisions with the runtime still active. Its official evaluator returned failure and `world_completed` was false. The recorded decisions repeatedly read and moved files; no independent verification of the requested final state was performed. Its earlier 16-call interruption remains a distinct run.
+
+`6c2c621_1` stopped before its official evaluator after 29 completed model calls. The runtime journal recorded a 493,647-byte next request before the experiment ledger rejected its reservation; it was not sent to the provider. The lower-bound proposed reservation was about $5.067, which would have taken the settled $55.495750 shared partition above its $60 ceiling. This is a budget interruption, not an official task failure. The runtime state, partial execution and any external-state changes remain preserved but independently unverified.
+
+Overall, **four of the five selected reactive AppWorld tasks received official failure; the fifth is incomplete and unscored**. The one matched history pilot also failed. The official results do not demonstrate general architectural inferiority, because the sample is small, only one H/R pair is matched, controller interfaces differ, and completion and underlying work may diverge. Workplace remains setup-blocked.
+
+The two new runs recorded estimated agent inference costs of $7.0820 and $7.2912, respectively, in addition to earlier attempts. The AppWorld ledger now holds **$55.495750 settled conservative reservations**, no outstanding reservation, against the $60 partition; guard amounts are not billed cost. Actual billing and unknown charges remain separate. Private results and inference records are retained under `results/performance_baseline_appworld_v4_20261206/runs/`. Do not increase the cap without renewed approval.
+
+## Offline AppWorld adapter and harness diagnosis
+
+The results above must be interpreted with two confirmed integration problems. This inspection used the frozen source and existing private traces only; no model calls or evaluator changes were made.
+
+1. **Failed external executions are reported as completed by the adapter.** The pinned AppWorld `AppWorld.execute` returns an `Execution failed. Traceback:` string for execution errors, timeouts and some safety failures. `adapters/appworld/backend.py:38-46` wraps every returned string in `status: completed`. A network-free fake-world reproduction confirmed that an execution-failure string receives completed status. In the saved `0d8a4ee_1` reactive run, history entries 7 and 10 contain failed `venmo__show_profile` executions wrapped as completed (`results/performance_baseline_appworld_v3_20261206/runs/0d8a4ee_1_R.json`, `runtime_snapshot.agent_state.__flat_reactive__.task.history`). The failure text remained visible in the result, so the trace does not prove the model missed it or that this defect caused the official failure. In general, timeouts and failures after side effects may have uncertain outcomes; they cannot safely all be classified as pre-effect failures.
+2. **The benchmark harness does not enforce the external completion protocol.** The pinned AppWorld README requires the agent to call `supervisor.complete_task`, with an answer when appropriate. The generic reactive interface allows `respond` to complete the Tulga task; `experiments/performance_appworld_runner.py:43-47,51-61` supplies no explicit AppWorld completion obligation and evaluates after controller completion. The documented supervisor action and its schema did appear in the full catalog, so the agent had a route to comply; absence of an explicit obligation and accepting ordinary termination constitute an integration-protocol gap, not proof the model could not have selected the action. Both scored `50e1ac9_1` runs returned a response without calling it, with `world_completed=false` and no submitted answer. The `b119b1f_1` and `0d8a4ee_1` reactive runs also terminated without the completion call. The `68ee2c9_1` run reached its 30-decision limit while active; its cause is different and completion cannot explain everything. The unfinished `6c2c621_1` run is unscored.
+
+These observations do not establish that submitting the model's answers would make any task correct, nor do they justify changing official scores or automatically converting every response to an external submission. A separately reviewed generic benchmark-lifecycle contract and correct failure-status mapping could be tested offline in a future candidate, while preserving error details and uncertain-effect safeguards. The frozen evaluation remains unchanged.
+
+### Subsequent offline correction
+
+After the frozen evaluation, the AppWorld adapter was corrected to return a failed result when the official environment reports an execution failure; effects remain unknown rather than assumed absent. The experiment runner now tells both evaluated interfaces about AppWorld's public completion requirement and rejects a final response until the supervisor completion operation has occurred. It does not infer or submit an answer on the model's behalf. This is a separately changed candidate; the preceding scores and frozen artifacts are unchanged.
+
+With Python socket connections disabled, nine adapter and directory tests passed. An additional local AppWorld integration test used fixture model responses in both R and H: an early final response was rejected with visible feedback, the supervisor completion action succeeded, and the official evaluator ran. A real local `venmo__show_profile` call with an invalid fixture token was reported as failed. Those checks validate integration behavior, not autonomous task accuracy. No paid inference was run; the modified runner must undergo a fresh metering and source-freeze review before any future live use.
+
+## Fixed-adapter AppWorld continuation — 6 December 2026
+
+The [v5 candidate](../benchmarks/manifests/performance_baseline_appworld_v5_20261206.json) separately froze the AppWorld execution-status and completion-protocol corrections, keeping the original 30-decision task limit. It ran a fresh `6c2c621_1` reactive execution under the previously proposed $20 per-run and $80 shared AppWorld reservation limits. This corrected candidate is not part of the original frozen baseline, and no earlier official score is changed.
+
+The run stopped at the **per-run reservation guard** after 29 completed agent calls; no official evaluator was run, and completion and substantive correctness are unknown. The recorded decisions included 11 note reads and 10 file-creation calls, among other operations; their correctness and final world state have not been independently verified. The next planner journal entry was 532,351 bytes and was rejected before provider submission. Even using that byte count as a lower bound, the next reservation was about $5.4542; combined with $15.091020 already settled for this run, it exceeded the $20 limit. The shared AppWorld ledger contains $70.586770 in settled conservative reservations against the $80 partition, with no outstanding reservation. These are guard figures, not billed costs.
+
+Recorded provider usage was 3,001,710 agent input and 8,247 output tokens, including 3,001,623 cache-write and zero cache-read tokens. Estimated agent cost was **$7.5867**, and elapsed time was 177.2 seconds. Unknown charges and actual billing remain separate. The partial execution and inference records are retained privately under `results/performance_baseline_appworld_v5_20261206/runs/`. A network-disabled fixture test passed on the frozen source before inference; it does not establish autonomous accuracy. The earlier AppWorld baseline still comprises four official failures and one unscored task; this additional run remains unscored as well.
+
+A subsequent [offline failure-cause review](APPWORLD_FAILURE_CAUSE_20261206.md) found that three of the four scored reactive AppWorld tasks passed every substantive assertion in their saved evaluator breakdowns and failed only the missing-submission assertion. On the answer-seeking task, both matched agents' final responses also matched the saved evaluator's expected ordered titles, but neither submitted them. The fourth scored task remained incomplete at its decision limit. These findings qualify the official 0/4 result without changing it; the fifth task remains unscored.
+
+## Prepared completion-interface retest
+
+The [four-run retest manifest](../benchmarks/manifests/appworld_completion_retest_20261206.json) freezes the corrected AppWorld adapter and runner, the original benchmark commit and model settings, a 30-decision / 60-interaction limit, and a $20 per-run conservative reservation limit. It selects song ranking under R and H, music player under R, and family messages under R. The retest uses unique run identities and AppWorld experiment names, preserving previous records; no task-specific answers or evaluator expectations are supplied. Prompt and control differences from the original benchmark are limited to the generic AppWorld completion instruction and lifecycle guard, plus corrected external error reporting. Other production mapping and runtime mechanisms are unchanged.
+
+Both interfaces receive the same public completion instruction and may invoke the documented `supervisor__complete_task` operation. A final response before that action is rejected with feedback, rather than automatically treated as a valid world completion or automatically submitted. AppWorld error strings are represented as failed operations with their error text retained and without assuming a safe-to-retry effect status. The official evaluator is unmodified. The R and H fixture tests ran against the frozen candidate, using a fake model and Python socket blocking: premature responses were rejected, the explicit completion action succeeded and the official evaluator ran; an invalid-token official API call was reported as failed. Nine local adapter/directory tests also passed. Python socket blocking does not constitute OS-level network isolation.
+
+The analogous four original runs consumed approximately $9.5273 in estimated recorded agent inference; this is a planning reference, not a cap or prediction, and longer retests can cost more. The shared AppWorld reactive ledger has $70.586770 settled against its current $80 reservation partition, leaving about $9.41 before further reservations; the history ledger separately has $3.7671988 settled and $0.179215 outstanding against $13.50. Those are conservative reservations, not invoiced charges, and unknown charges remain possible. The prepared manifest proposes increasing the reactive partition from $80 to $120 while retaining the $20 per-run limit and the existing history partition. The owner subsequently authorized the retest. Local guards do not impose an account-wide billing cap.
+
+## Completion-interface live retest
+
+The owner authorized the four-run retest after the offline checks and cost estimate. The model, official evaluator, visible task instructions and benchmark version were unchanged; the correction adds the public AppWorld completion instruction and lifecycle check to both conditions and reports AppWorld execution errors accurately. The first history launch failed before inference because its old $13.50 partition was smaller than the $20 per-run reservation setting. The log is preserved; the [separately frozen continuation](../benchmarks/manifests/appworld_completion_retest_continuation_20261206.json) raised the history partition to $25 and ran the remaining three conditions. No task-specific answers or hidden evaluator expectations were supplied.
+
+| Task | Mode | Official success | Passed / checks | World completed | Agent calls | Input / output | Cache writes / reads | Reasoning tokens | Actions | Seconds | Estimated agent USD |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 50e1ac9_1 | R | yes | 2 / 2 | yes | 9 | 851,862 / 660 | 851,835 / 0 | 29 | 8 | 37.8 | $2.1362 |
+| 50e1ac9_1 | H | yes | 2 / 2 | yes | 9 | 810,523 / 669 | 810,496 / 0 | 39 | 8 | 29.4 | $2.0330 |
+| b119b1f_1 | R | yes | 6 / 6 | yes | 14 | 1,256,317 / 896 | 1,256,275 / 0 | 0 | 13 | 46.3 | $3.1497 |
+| 0d8a4ee_1 | R | yes | 5 / 5 | yes | 15 | 1,354,566 / 1,401 | 1,354,521 / 0 | 0 | 14 | 55.0 | $3.4004 |
+
+All four retests passed their official evaluators and registered world completion. All corresponding substantive evaluator checks passed; no separate independent artifact or external-state audit was performed for these new runs. The three original R results and the original H pilot remain official failures and are retained unchanged. These development retests support the diagnosed completion-interface defect; they are not a held-out study, do not isolate every change or establish general architectural superiority. The file-organization baseline failure and note-export interruption were not retested.
+
+The four retests recorded **$10.7194 estimated agent inference cost**; this is based on provider usage and pricing assumptions, not an invoice. All cache categories above are reported provider values; cache writes are included within input tokens. The evaluator was invoked locally with Python network socket blocking and the provider key removed; OS-level network isolation was unavailable. Unknown or failed-request charges remain unknown. The song-ranking R/H estimates were approximately $2.1362 / $2.0330 (1.05×), but a single task and differing interfaces do not establish an aggregate cost ratio. Private records are in `results/appworld_completion_retest_20261206/runs/` and `results/appworld_completion_retest_continuation_20261206/runs/`. No production architecture, task-specific answer, evaluator scoring or benchmark batch was changed during the runs.
+
+## Note-export corrected-interface retest
+
+At the owner's request, the [frozen Note export retest](../benchmarks/manifests/appworld_note_export_retest_20261206.json) reran `6c2c621_1` in a fresh AppWorld world with the corrected adapter, unchanged 30-decision budget and a $30 per-run reservation ceiling. The existing $120 AppWorld partition and earlier attempts were retained. The accounting guard passed a local offline check before inference.
+
+The official result was **failure**, with **4/8 checks passed**. The controller remained active and AppWorld's task remained incomplete when the 30-decision limit was reached. The agent issued 12 note-read decisions and 11 file-create decisions; none of the recorded create results contained an AppWorld execution-failure string. The last decision read another note, leaving no subsequent decision within the limit to write it or submit completion. Four checks passed for authorized model changes, no changed or removed existing files, destination directory and `.md` extension. The evaluator failed its submission check and three checks comparing complete expected output paths, contents and path-to-content mapping. These checks show incomplete or mismatched output; the record does not independently isolate which specific files or contents were wrong. No separate artifact verification was performed.
+
+The run consumed 30 agent calls, 3,009,532 input tokens, 5,396 output tokens, 2,923,398 cache-write tokens and 86,044 cache-read tokens, with zero reported reasoning tokens. It recorded 30 AppWorld interactions, 141.9 seconds elapsed and an estimated **$7.3712** agent cost. This is provider-usage-based pricing, not a billing statement; unknown charges remain possible. The official evaluator was unmodified. Private result, snapshot and inference records are retained under `results/appworld_note_export_retest_20261206/runs/`. The result is a new run, not a retroactive score for either earlier guard-stopped attempt.

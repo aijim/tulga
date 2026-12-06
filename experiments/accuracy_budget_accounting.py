@@ -15,6 +15,10 @@ def _rates(model, input_bound):
         return (Decimal('10'), Decimal('15')) if input_bound > 272000 else (Decimal('5'), Decimal('10'))
     if model == 'gpt-4.1-mini':
         return Decimal('0.8'), Decimal('3.2')
+    if model == 'gpt-5.4-mini-2026-03-17':
+        return Decimal('1.5'), Decimal('9')
+    if model == 'gpt-5.5':
+        return (Decimal('10'), Decimal('45')) if input_bound > 272000 else (Decimal('5'), Decimal('30'))
     raise ValueError('unsupported model')
 
 

@@ -1,0 +1,15 @@
+{
+  "status": "interrupted_during_simulator_request_after_failed_preflight",
+  "task": "10",
+  "condition": "full_history",
+  "official_score": null,
+  "official_evaluator_run": false,
+  "model_calls_recorded_started": 1,
+  "model_calls_recorded_completed": 0,
+  "wrong_python_preflight": "system python lacked tau2; launch shell incorrectly continued",
+  "source_import_error": "repository working directory took precedence over frozen PYTHONPATH; legacy experimental harness loaded",
+  "legacy_outstanding_reservation_usd": 0.0067104,
+  "actual_billing": "unknown",
+  "raw": "results/performance_baseline_continuation_20261206/retail/10_full_history_inferences.json",
+  "next": "retain reservation; no automatic retry; stop batch and prepare a separately verified candidate"
+}

@@ -1,0 +1,33 @@
+{
+  "status": "frozen_before_inference",
+  "baseline_selection": "benchmarks/manifests/performance_baseline_proposal_20261206.json",
+  "runtime_and_harness_manifest": "benchmarks/manifests/accuracy_first_retail_smoke_20261206.json",
+  "runtime_and_harness_manifest_sha256": "be13a18fa0c569531c65197d5e86153a18c21846ebd4b4cbd21e352b798105d3",
+  "runtime_commit": "795278a",
+  "condition": "current Tulga reactive full_history",
+  "tasks": [
+    "10",
+    "15",
+    "51",
+    "61",
+    "73",
+    "74",
+    "86",
+    "92",
+    "93",
+    "99",
+    "100"
+  ],
+  "task_selection_note": "Remaining tasks from the preapproved 20 with no model-evaluated criteria; task 27 already completed. Eight model-evaluated tasks remain separately gated.",
+  "max_steps": 40,
+  "max_errors": 5,
+  "seed": 42,
+  "run_reservation_usd": 4,
+  "batch_reservation_usd": 30,
+  "ledger": "results/performance_baseline_accuracy_20261206/retail/tulga_ledger.json",
+  "prior_cost_policy": "retain earlier carried amount, unknown allowance and completed task 27; do not alter old entries",
+  "output": "results/performance_baseline_continuation_20261206/retail",
+  "stop_rule": "Sequential; stop and preserve evidence on budget, usage/tier, prompt, provider, initialization or recording failure; inspect each result before next task.",
+  "official_evaluator": "Pinned, unchanged; task criteria checked to exclude model evaluations for this batch.",
+  "limits": "Not held out; one run each. Actual account charges and unknown charge allowance may differ."
+}

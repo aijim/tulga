@@ -44,7 +44,7 @@ def capture_provider_evidence():
         yield captured
 
 
-def verify_provider_evidence(captured, transformed):
+def verify_provider_evidence(captured, transformed, expected_model='gpt-6.2-sol'):
     if len(captured) != 1 or not isinstance(transformed,dict):
         raise EvidenceError('expected exactly one provider response')
     raw=captured[0]
@@ -60,7 +60,7 @@ def verify_provider_evidence(captured, transformed):
         not isinstance(raw.get('bridge_result_id'),str) or
         raw['bridge_result_id'] != (transformed.get('raw_data') or {}).get('id')):
         raise EvidenceError('provider response identity mismatch')
-    if not isinstance(raw.get('model'),str) or not raw['model'].startswith('gpt-6.2-sol'):
+    if not isinstance(raw.get('model'),str) or not raw['model'].startswith(expected_model):
         raise EvidenceError('unexpected provider model')
     a=raw.get('usage') or {};b=transformed.get('usage') or {}
     if (type(a.get('input_tokens')) is not int or type(a.get('output_tokens')) is not int or

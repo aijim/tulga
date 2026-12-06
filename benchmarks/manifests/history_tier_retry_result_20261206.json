@@ -1,0 +1,44 @@
+{
+  "status": "completed",
+  "source_manifest": "benchmarks/manifests/history_tier_retry_20261206.json",
+  "task": "27",
+  "official_score": 0.0,
+  "official_termination": "user_stop",
+  "independent_correctness": "not established",
+  "history": {
+    "in": 36034,
+    "out": 463,
+    "cached": 21597,
+    "write30": 2525,
+    "write12": 0,
+    "reasoning": 45,
+    "sim_in": 1675,
+    "sim_out": 91,
+    "calls": 8,
+    "sim_calls": 3,
+    "estimated_usd": 0.0377418
+  },
+  "matched_tulga": {
+    "in": 73253,
+    "out": 451,
+    "cached": 0,
+    "write30": 73229,
+    "write12": 0,
+    "reasoning": 48,
+    "sim_in": 1657,
+    "sim_out": 80,
+    "calls": 8,
+    "sim_calls": 3,
+    "estimated_usd": 0.18842129999999999
+  },
+  "tulga_official_score": 0.0,
+  "provider_tier_verified": "default for each history model call",
+  "history_ledger": {
+    "settled_usd": 0.1870088,
+    "outstanding_original_reservation_usd": 0.179215,
+    "total_usd": 0.3662238
+  },
+  "actual_billing": "unknown",
+  "private_results": "results/performance_baseline_history_retry_20261206/retail/",
+  "remaining_tasks": "not run; evaluator and workplace metering preconditions remain"
+}

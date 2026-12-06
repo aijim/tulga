@@ -1,0 +1,16 @@
+{
+  "status": "guard_stopped",
+  "frozen_manifest": "benchmarks/manifests/performance_baseline_appworld_v2_20261206.json",
+  "task": "50e1ac9_1",
+  "condition": "reactive",
+  "completed_agent_calls": 7,
+  "official_score": null,
+  "reason": "per-run conservative reservation limit",
+  "run_reservation_limit_usd": 8,
+  "settled_guard_reservations_usd": 3.17063,
+  "last_planning_journal_request_bytes": 473650,
+  "last_journal_status": "submitted before budget recorder attempted reservation; no provider submission or completed response for this decision",
+  "estimated_recorded_agent_cost_usd": 1.5881945,
+  "subsequent_tasks": "not started under frozen stop rule",
+  "private_evidence": "results/performance_baseline_appworld_v2_20261206/runs/50e1ac9_1_R.json"
+}

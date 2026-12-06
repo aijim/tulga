@@ -43,6 +43,23 @@ class AppWorldBackend:
         # interaction limits, world state and the official evaluator.
         code='print(apis.'+app+'.'+api+'(**'+repr(payload)+'))'
         output=self.world.execute(code)
+        # AppWorld reports cell failures as strings, including timeouts.  Their
+        # effects may be unknown, so do not claim that execution was safe to retry.
+        if output.startswith('Execution failed. Traceback:'):
+            return {'status':'failed','error':output}
         return {'status':'completed','value':{'output':output,'api':name,'execution_id':execution_id}}
+
+    def require_task_completion(self):
+        """Reject a local final response until AppWorld's public task is complete."""
+        if not self.world.task_completed():
+            raise ValueError('AppWorld task is still active. Call supervisor__complete_task with an answer when required before responding.')
+
+    def map_reactive_output(self,response,context):
+        """Apply the existing reactive output mapping and AppWorld lifecycle check."""
+        from runtime.unified.reactive_mapping import map_output
+        decision=map_output(response,context)
+        if isinstance(decision,dict) and decision.get('kind')=='respond':
+            self.require_task_completion()
+        return decision
 
     def poll(self,execution_id):raise KeyError('AppWorld calls complete synchronously')

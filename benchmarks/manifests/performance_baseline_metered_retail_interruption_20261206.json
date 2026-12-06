@@ -1,0 +1,14 @@
+{
+  "status": "stopped_for_evaluator_metering_defect",
+  "completed": {
+    "10": 1.0,
+    "15": 1.0,
+    "16": 1.0
+  },
+  "task_16_evaluator": "official NL-assertion result exists but no evaluator inference was captured; cost and occurrence of provider call unknown",
+  "task_21": "interrupted during agent inference; no official score",
+  "task_21_outstanding_reservation_usd": 0.356335,
+  "root_cause": "experimental runner failed to activate prepared evaluator wrapper because a source replacement did not match the exception clause",
+  "raw": "results/performance_baseline_metered_20261206/retail/",
+  "future": "retain all outcomes, unknown charges and outstanding reservation; do not relabel as model reasoning failure"
+}
