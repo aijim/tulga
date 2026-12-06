@@ -1,11 +1,11 @@
 import json,tempfile,unittest
 from pathlib import Path
-from runtime.unified import TaskRuntime,Action,ActionRegistry
-from runtime.unified.agent import HybridAgent
-from runtime.unified.planner import LLMPlanner,Decision,Interpretation,TaskPlan
-from agent.model_client import ModelResponse
-from workflows.meeting_feedback import SimulatedMessenger
-from workflows.neural_meeting import NeuralMeetingFeedback,NeuralActionMeetingFeedback
+from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+from tulga.runtime.unified.agent import HybridAgent
+from tulga.runtime.unified.planner import LLMPlanner,Decision,Interpretation,TaskPlan
+from tulga.agent.model_client import ModelResponse
+from tulga.workflows.meeting_feedback import SimulatedMessenger
+from tulga.workflows.neural_meeting import NeuralMeetingFeedback,NeuralActionMeetingFeedback
 
 class FakeClient:
  def __init__(self,replies):self.replies=list(replies);self.prompts=[]

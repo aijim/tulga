@@ -8,8 +8,8 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from agent.model_client import ModelResponse
-from runtime.unified.reactive_mapping import map_input, map_output, verify_references
+from tulga.agent.model_client import ModelResponse
+from tulga.runtime.unified.reactive_mapping import map_input, map_output, verify_references
 from tests.test_flat_reactive import Echo
 from tests.test_hybrid_agent import FakeClient
 from tulga import TulgaAgent
@@ -18,9 +18,9 @@ from tulga import TulgaAgent
 def test_runtime_executes_without_model_or_application_import():
     script = '''
 import sys
-from runtime.unified.core import Action, ActionRegistry, TaskRuntime
-assert 'adapters.workplace.event_agent' not in sys.modules
-assert 'agent.model_client' not in sys.modules
+from tulga.runtime.unified.core import Action, ActionRegistry, TaskRuntime
+assert 'tulga.adapters.workplace.event_agent' not in sys.modules
+assert 'tulga.agent.model_client' not in sys.modules
 registry=ActionRegistry()
 registry.register(Action('add', lambda x,y: x+y, {'x':'int','y':'int'}, 'int'))
 r=TaskRuntime(registry);task=r.create_task('exact')
@@ -114,7 +114,7 @@ def test_nested_adapter_references_are_checked():
 
 
 def test_default_json_prompt_shape_is_preserved():
-    from runtime.unified.reactive import POLICY
+    from tulga.runtime.unified.reactive import POLICY
     client=FakeClient([{'kind':'respond','text':'ok'}])
     agent=TulgaAgent(client,Echo())
     task=agent.submit('Test shape',task_id='shape',constraints=['keep'])
@@ -127,7 +127,7 @@ def test_default_json_prompt_shape_is_preserved():
 
 
 def test_default_native_prompt_and_tools_shape_is_preserved():
-    from runtime.unified.reactive import NATIVE_POLICY, native_tools
+    from tulga.runtime.unified.reactive import NATIVE_POLICY, native_tools
     from tests.test_native_reactive_and_safeguards import NativeClient
     client=NativeClient([ModelResponse('done')])
     agent=TulgaAgent(client,Echo(),reactive_interface='native')

@@ -1,10 +1,10 @@
 """Opt-in paid model integration tests: RUN_MODEL_TESTS=1 and OPENAI_API_KEY required."""
 import os,tempfile,unittest
 from pathlib import Path
-from agent.model_client import OpenAICompatibleClient
-from runtime.unified.planner import LLMPlanner
-from workflows.meeting_feedback import SimulatedMessenger
-from workflows.neural_meeting import NeuralMeetingFeedback
+from tulga.agent.model_client import OpenAICompatibleClient
+from tulga.runtime.unified.planner import LLMPlanner
+from tulga.workflows.meeting_feedback import SimulatedMessenger
+from tulga.workflows.neural_meeting import NeuralMeetingFeedback
 
 @unittest.skipUnless(os.environ.get('RUN_MODEL_TESTS')=='1' and os.environ.get('OPENAI_API_KEY'),'set RUN_MODEL_TESTS=1 and OPENAI_API_KEY for paid model tests')
 class LiveHybridTests(unittest.TestCase):

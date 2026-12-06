@@ -3,7 +3,7 @@
 `runtime.unified.ControlExecutor` provides a synchronous host-facing interface for composing registered actions in local task frames. It supports `sequence`, `foreach`, and `subtask`. It does not execute generated Python. The caller supplies an active parent frame and receives the ID of a result binding exported to that frame.
 
 ```python
-from runtime.unified import ControlExecutor
+from tulga.runtime.unified import ControlExecutor
 
 control = ControlExecutor(runtime)
 body = {

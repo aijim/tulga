@@ -1,10 +1,10 @@
 import json,tempfile,unittest
 from pathlib import Path
-from runtime.unified import TaskRuntime,Action,ActionRegistry
-from runtime.artifacts.views import binding_view
-from adapters.workplace.inspection import BindingInspectionBackend
-from adapters.workplace.browser_backend import CombinedBackend
-from adapters.workplace.artifact_agent import W2WorkplaceAgent,ArtifactTauAgent
+from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+from tulga.runtime.artifacts.views import binding_view
+from tulga.adapters.workplace.inspection import BindingInspectionBackend
+from tulga.adapters.workplace.browser_backend import CombinedBackend
+from tulga.adapters.workplace.artifact_agent import W2WorkplaceAgent,ArtifactTauAgent
 from tests.test_hybrid_agent import FakeClient
 
 class ArtifactBindingTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class W2IntegrationTests(unittest.TestCase):
   class Planner:
    def __init__(self):self.prompts=[]
    def complete(self,prompt):
-    from agent.model_client import ModelResponse
+    from tulga.agent.model_client import ModelResponse
     d=json.loads(prompt);self.prompts.append(d)
     if len(self.prompts)==1:answer={'kind':'tool','name':'fetch','arguments':{'query':'a'}}
     elif len(self.prompts)==2:
@@ -67,7 +67,7 @@ class W2IntegrationTests(unittest.TestCase):
     else:answer={'kind':'respond','text':'done'}
     return ModelResponse(json.dumps(answer))
   with tempfile.TemporaryDirectory() as tmp:
-   from adapters.workplace.browser_backend import CombinedBackend
+   from tulga.adapters.workplace.browser_backend import CombinedBackend
    inspector=BindingInspectionBackend();planner=Planner();a=W2WorkplaceAgent(planner,CombinedBackend(Source(),inspector),'inspect',artifact_root=Path(tmp)/'a',completion_contract={'required_actions':[{'action':'fetch','arguments':{'query':'a'}}]})
    self.assertEqual(a.advance()['status'],'running');self.assertEqual(a.advance()['status'],'running');self.assertEqual(a.advance()['status'],'completed')
    self.assertEqual(len(a.state.runtime.agent_state['__inspection_log__']),1)

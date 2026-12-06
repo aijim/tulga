@@ -3,7 +3,7 @@
 `TulgaAgent` supports the existing JSON decision interface and an experimental native function-calling interface. JSON remains the default so existing applications and research runs continue to use the same protocol. Select native explicitly with `reactive_interface="native"`; use a model client implementing `complete_tools(prompt, tools)`, such as `OpenAIResponsesClient`. The OpenAI-compatible chat-completions client and older custom clients currently implement text completion only. This configuration snippet assumes the host has supplied `base_url`, `model_name`, `api_key` and `backend`; constructing it does not make a native provider call:
 
 ```python
-from agent.model_client import OpenAIResponsesClient
+from tulga.agent.model_client import OpenAIResponsesClient
 from tulga import TulgaAgent
 
 model = OpenAIResponsesClient(base_url, model_name, api_key)

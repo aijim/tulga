@@ -1,5 +1,5 @@
 import json,unittest
-from adapters.tau2.context_agent import ContextClient
+from tulga.adapters.tau2.context_agent import ContextClient
 from tests.test_hybrid_agent import FakeClient
 class ContextTests(unittest.TestCase):
  def test_preserves_raw_if_no_binding_and_redacts_only_duplicate(self):

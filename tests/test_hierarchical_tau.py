@@ -1,7 +1,7 @@
 import unittest
 from tau2.runner import build_environment
 from tau2.data_model.message import UserMessage,ToolMessage
-from adapters.tau2.hierarchical_agent import HierarchicalTauAgent
+from tulga.adapters.tau2.hierarchical_agent import HierarchicalTauAgent
 from tests.test_hybrid_agent import FakeClient
 class HierarchicalTests(unittest.TestCase):
  def test_export_archive_context_and_retrieval(self):
@@ -9,7 +9,7 @@ class HierarchicalTests(unittest.TestCase):
   self.assertEqual(out.content,'Please confirm.');self.assertEqual(len(s.archived_messages),1);self.assertEqual(s.runtime.retrieve_binding('tau',call.id+':result').value,'customer123');prompt=a.calls[-1]['prompt'];self.assertFalse(any(x.get('role')=='tool' for x in prompt['local_history']));self.assertTrue(any(b['value']=='customer123' for b in prompt['active_context']['bindings']));self.assertEqual(s.interactions[0]['content'],'Find my order')
  def test_archive_retrieval(self):
   import json
-  from agent.model_client import ModelResponse
+  from tulga.agent.model_client import ModelResponse
   class ArchiveClient:
    def __init__(self):self.i=0
    def complete(self,prompt):
@@ -29,7 +29,7 @@ class HierarchicalTests(unittest.TestCase):
  def test_pending_frame_restored(self):
   import tempfile
   from pathlib import Path
-  from runtime.unified import TaskRuntime
+  from tulga.runtime.unified import TaskRuntime
   env=build_environment('retail');client=FakeClient([{'goal':'Find customer','inputs':[]},{'kind':'tool','name':'find_user_id_by_email','arguments':{'email':'a@example.com'}},{'kind':'respond','text':'Done'}]);a=HierarchicalTauAgent(env.get_tools(),env.get_policy(),client);s=a.get_init_state();out,s=a.generate_next_message(UserMessage(role='user',content='Find account'),s);call=out.tool_calls[0]
   with tempfile.TemporaryDirectory() as d:
    path=Path(d)/'state';s.runtime.save(path);s=a.attach_runtime(TaskRuntime.load(path));self.assertIsNotNone(s.active_frame);out,s=a.generate_next_message(ToolMessage(role='tool',id=call.id,content='"user123"',requestor='assistant',error=False),s);self.assertEqual(out.content,'Done')

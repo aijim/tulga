@@ -1,6 +1,6 @@
 import unittest,json
 from types import SimpleNamespace
-from adapters.appworld.persistent_directory import PersistentSemanticDirectory
+from tulga.adapters.appworld.persistent_directory import PersistentSemanticDirectory
 from tests.test_appworld_adapter import World
 from tests.test_appworld_semantic_directory import Embeddings
 class DirectorySnapshotTests(unittest.TestCase):

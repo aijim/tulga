@@ -1,6 +1,6 @@
 # Shared information and freshness
 
-The optional [`InformationResolver`](../runtime/unified/information.py) separates what a task requires from a value already acquired. Task frames control execution and visibility; a shared data object's lifetime can outlast a producing frame.
+The optional [`InformationResolver`](../tulga/runtime/unified/information.py) separates what a task requires from a value already acquired. Task frames control execution and visibility; a shared data object's lifetime can outlast a producing frame.
 
 ## Objects
 

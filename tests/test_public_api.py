@@ -43,8 +43,8 @@ class PublicAPITests(unittest.TestCase):
   self.assertEqual(list(agent._controller.runtime.frames),['reactive'])
  def test_autonomous_input_binding_used_by_registered_table_action(self):
   import json
-  from adapters.workplace.browser_backend import CombinedBackend
-  from adapters.workplace.table_processing import TableProcessingBackend
+  from tulga.adapters.workplace.browser_backend import CombinedBackend
+  from tulga.adapters.workplace.table_processing import TableProcessingBackend
   spec={'operation':'group_aggregate','missing':'reject','group_by':['employee'],'aggregates':[{'column':'days','function':'sum','as':'days'}]}
   plan={'steps':[{'id':'aggregate','skill':'native_action','goal':'group records','inputs':{'name':'process_table','arguments':{'binding':'t:attendance','right_binding':'','spec_json':json.dumps(spec)}},'output':'totals'}]}
   data={'schema':{'employee':'string','days':'integer'},'rows':[{'employee':'A','days':2},{'employee':'A','days':3}]}

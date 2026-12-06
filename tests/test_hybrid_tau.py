@@ -1,7 +1,7 @@
 import unittest
 from tau2.runner import build_environment
 from tau2.data_model.message import UserMessage,ToolMessage
-from adapters.tau2.hybrid_agent import HybridTauAgent
+from tulga.adapters.tau2.hybrid_agent import HybridTauAgent
 from tests.test_hybrid_agent import FakeClient
 class HybridTests(unittest.TestCase):
  def test_delegated_skill_archives_local_and_exports_count(self):

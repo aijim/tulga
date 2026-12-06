@@ -1,8 +1,8 @@
 import json,tempfile,unittest
 from pathlib import Path
-from agent.model_client import ModelResponse
-from adapters.workplace.event_agent import WorkplaceEventAgent
-from runtime.unified import Action,InformationResolver,InformationRequirement,FreshnessPolicy
+from tulga.agent.model_client import ModelResponse
+from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
+from tulga.runtime.unified import Action,InformationResolver,InformationRequirement,FreshnessPolicy
 
 class Planner:
  def __init__(self):self.prompts=[]
@@ -75,7 +75,7 @@ class EventWorkplaceTests(unittest.TestCase):
    self.assertEqual([x['name'] for x in b.actions],['request','request','read_catalog'])
    self.assertIn('result:'+ids['A'],[x['event_id'] for x in a._state()['frame_queues']['task__a']]);self.assertIn('result:'+ids['B'],[x['event_id'] for x in a._state()['frame_queues']['task__b']])
  def test_async_requires_binding_before_side_effect(self):
-  from runtime.unified.agent import HybridAgent
+  from tulga.runtime.unified.agent import HybridAgent
   b=Backend();a=WorkplaceEventAgent(Planner(),b);a.install_plan('collect',PLAN,budget=20);agent=HybridAgent(a.runtime,a.app.planners['task'],'task')
   with self.assertRaisesRegex(ValueError,'requires a future'):agent.execute_decision('task__a',{'kind':'execute_action','name':'request','arguments':{'recipient':'A'}})
   self.assertEqual(b.actions,[])
@@ -112,7 +112,7 @@ class EventWorkplaceTests(unittest.TestCase):
   self.assertEqual(a._state()['frame_queues']['task__a'][0]['status'],'presented');self.assertEqual(a._state()['frame_queues']['task__b'][0]['status'],'presented')
 
  def test_unroutable_wait_is_rejected_before_suspension(self):
-  from runtime.unified.agent import HybridAgent
+  from tulga.runtime.unified.agent import HybridAgent
   a=WorkplaceEventAgent(Planner(),Backend());a.install_plan('collect',PLAN,budget=20);worker=HybridAgent(a.runtime,a.app.planners['task'],'task')
   with self.assertRaisesRegex(ValueError,'event_type'):worker.execute_decision('task__a',{'kind':'suspend_task','condition':{'type':'user_reply'}})
   with self.assertRaisesRegex(ValueError,'matching pending action'):worker.execute_decision('task__a',{'kind':'suspend_task','condition':{'event_type':'tool_result','source':'workplace'}})
@@ -120,7 +120,7 @@ class EventWorkplaceTests(unittest.TestCase):
 
 class BrowserFrameTests(unittest.TestCase):
  def test_frame_contexts_and_urls_survive_restore(self):
-  from adapters.workplace.browser_backend import BrowserBackend
+  from tulga.adapters.workplace.browser_backend import BrowserBackend
   class Page:
    def __init__(self):self.url='about:blank'
    def goto(self,url,**kw):self.url=url
@@ -191,7 +191,7 @@ class EventProcessRestartTests(unittest.TestCase):
   import subprocess,sys
   script=r'''
 import json,os,sys
-from adapters.workplace.event_agent import WorkplaceEventAgent
+from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
 from tests.test_workplace_event_agent import Planner,Backend,PLAN
 path=sys.argv[2]
 if sys.argv[1]=='start':
@@ -207,13 +207,13 @@ else:
 
 class CorrelationSafetyTests(unittest.TestCase):
  def test_wrong_frame_subscription_cannot_receive_action_result(self):
-  from runtime.unified import TaskRuntime
-  from runtime.unified.events import Event,EventManager
+  from tulga.runtime.unified import TaskRuntime
+  from tulga.runtime.unified.events import Event,EventManager
   r=TaskRuntime();r.create_task('a',task_id='a');r.create_task('b',task_id='b');m=EventManager(r)
   m.subscribe('wrong','b','tool_result',{'correlation_id':'exec'});m.receive(Event('e','tool_result','2026-01-01T00:00:00+00:00','workplace',{},correlation_id='exec',task_id='a'));m.process_pending()
   self.assertEqual(r.frames['b'].status,'waiting');self.assertEqual(m.state['inbox']['e']['status'],'unmatched')
  def test_overlapping_same_sender_is_rejected_before_second_send(self):
-  from runtime.unified.agent import HybridAgent
+  from tulga.runtime.unified.agent import HybridAgent
   class ReplyBackend:
    def __init__(self):self.sent=[]
    def list_capabilities(self):return [{'name':'request','description':'Send and wait','asynchronous':True,'inputs':{'room_id':'str','sender':'str'}}]

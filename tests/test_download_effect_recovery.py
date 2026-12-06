@@ -7,9 +7,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from adapters.workplace.docker_backend import DockerWorkspaceBackend, _SCRIPT
-from runtime.unified.core import Action, ActionExecutionError, ActionRegistry, TaskRuntime
-from runtime.unified.skills import SkillExecutor, SkillPlanner
+from tulga.adapters.workplace.docker_backend import DockerWorkspaceBackend, _SCRIPT
+from tulga.runtime.unified.core import Action, ActionExecutionError, ActionRegistry, TaskRuntime
+from tulga.runtime.unified.skills import SkillExecutor, SkillPlanner
 from tests.test_hybrid_agent import FakeClient
 
 
@@ -33,10 +33,10 @@ class DownloadEffectTests(unittest.TestCase):
     def test_only_explicit_404_marker_is_pre_effect(self):
         backend=DockerWorkspaceBackend('fake',owncloud_credentials=('u','p'))
         marker={'_failure':{'effect_status':'failed_before_effect','error_code':'source_not_found'}}
-        with patch('adapters.workplace.docker_backend.subprocess.run',return_value=SimpleNamespace(returncode=0,stdout=json.dumps(marker),stderr='')):
+        with patch('tulga.adapters.workplace.docker_backend.subprocess.run',return_value=SimpleNamespace(returncode=0,stdout=json.dumps(marker),stderr='')):
             with self.assertRaises(ActionExecutionError) as cm:backend.execute('download_document',{'remote_path':'missing','path':'/workspace/file'},'x')
         self.assertEqual(cm.exception.error_code,'source_not_found')
-        with patch('adapters.workplace.docker_backend.subprocess.run',return_value=SimpleNamespace(returncode=1,stdout='',stderr='write failed')):
+        with patch('tulga.adapters.workplace.docker_backend.subprocess.run',return_value=SimpleNamespace(returncode=1,stdout='',stderr='write failed')):
             with self.assertRaises(RuntimeError) as cm:backend.execute('download_document',{'remote_path':'exists','path':'/workspace/file'},'x')
         self.assertNotIsInstance(cm.exception,ActionExecutionError)
 

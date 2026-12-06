@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from runtime.unified import Action, ActionRegistry, ControlExecutor, TaskRuntime
+from tulga.runtime.unified import Action, ActionRegistry, ControlExecutor, TaskRuntime
 
 
 class ControlTests(unittest.TestCase):

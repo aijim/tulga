@@ -3,7 +3,7 @@
 `examples/project_reporting.py` defines a reusable configured-workflow factory. It collects progress, blockers and next steps from a caller-provided set of contributors, interprets replies into a Markdown report and writes the report through the registered `write_file` capability. An optional `previous_report_path` adds a registered `read_file` step and passes the prior report alongside current replies for interpretation. The project, people, authorized contacts, deadline, report location and prior path are inputs; there are no benchmark-specific values or automatic skill learning.
 
 ```python
-from examples.project_reporting import project_report_workflow
+from tulga.examples.project_reporting import project_report_workflow
 
 # agent is configured with a workplace backend and credentials by the host.
 task = agent.execute(
@@ -34,7 +34,7 @@ Separate-process regression tests start the configured workflow, persist it, and
 For a host using the application wrapper:
 
 ```python
-from examples.project_app import ProjectReportingApp
+from tulga.examples.project_app import ProjectReportingApp
 
 app = ProjectReportingApp.start(
     agent, 'private/project.snapshot.json', 'weekly-report',

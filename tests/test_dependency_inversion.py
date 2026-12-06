@@ -13,14 +13,14 @@ from tulga import TulgaAgent
 def test_model_free_runtime_and_public_nonworkplace_example_without_workplace_imports():
     script = '''
 import sys
-from runtime.unified.core import Action, ActionRegistry, TaskRuntime
+from tulga.runtime.unified.core import Action, ActionRegistry, TaskRuntime
 r=ActionRegistry();r.register(Action('add',lambda x:x+1,{'x':'int'},'int'))
 t=TaskRuntime(r);task=t.create_task('compute');assert t.execute_action(task,'add',{'x':2})==3
-from examples.reactive_csv import main
+from tulga.examples.reactive_csv import main
 main()
-assert not any(name.startswith('adapters.workplace') for name in sys.modules)
-assert 'workflows.meeting_feedback' not in sys.modules
-assert 'agent.model_client' not in sys.modules
+assert not any(name.startswith('tulga.adapters.workplace') for name in sys.modules)
+assert 'tulga.workflows.meeting_feedback' not in sys.modules
+assert 'tulga.agent.model_client' not in sys.modules
 '''
     result=subprocess.run([sys.executable,'-c',script],capture_output=True,text=True,check=True,timeout=15)
     assert result.stdout.strip()=='Total: 3.30'
@@ -30,7 +30,7 @@ def test_generic_construction_has_no_workplace_session_state():
     agent=TulgaAgent(FakeClient([{'kind':'respond','text':'done'}]),Echo())
     task=agent.submit('answer',task_id='task');agent.advance()
     assert agent.inspect(task)['status']=='completed'
-    assert type(agent._controller).__module__=='runtime.unified.execution_host'
+    assert type(agent._controller).__module__=='tulga.runtime.unified.execution_host'
     state=agent._controller.runtime.agent_state
     assert '__execution_host__' in state and '__workplace_events__' not in state
     assert 'skill_sessions' not in state['__execution_host__']
@@ -55,7 +55,7 @@ def test_old_generic_snapshot_state_is_migrated_on_restore():
 
 
 def test_legacy_workplace_backend_selects_application_controller():
-    from adapters.workplace.event_agent import WorkplaceEventAgent
+    from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
     from tests.test_workplace_skill_collection import Backend, contacts, plan
     agent=TulgaAgent(FakeClient([]),Backend(),timeout_seconds=None)
     assert isinstance(agent._controller,WorkplaceEventAgent)
@@ -87,7 +87,7 @@ def test_generic_async_wait_and_restoration_without_application_adapter():
 
 
 def test_legacy_workplace_snapshot_with_pending_result_resumes_generically():
-    from adapters.workplace.event_agent import WorkplaceEventAgent
+    from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
     class AsyncBackend:
         def list_capabilities(self):
             return [{'name':'request','description':'wait','inputs':{'query':'str'},'asynchronous':True}]

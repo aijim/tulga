@@ -1,5 +1,5 @@
 import json,unittest
-from adapters.tau2.forced_views import ForcedViewClient
+from tulga.adapters.tau2.forced_views import ForcedViewClient
 from tests.test_hybrid_agent import FakeClient
 class ForcedViewTests(unittest.TestCase):
  def test_large_result_becomes_explicitly_partial_without_altering_input(self):

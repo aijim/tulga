@@ -1,6 +1,6 @@
 # Events and asynchronous execution
 
-[`EventManager`](../runtime/unified/events.py) implements an in-process inbox, subscriptions and timers. The host or adapter delivers external observations; the manager performs deterministic matching and resumes a waiting frame when a subscription matches.
+[`EventManager`](../tulga/runtime/unified/events.py) implements an in-process inbox, subscriptions and timers. The host or adapter delivers external observations; the manager performs deterministic matching and resumes a waiting frame when a subscription matches.
 
 ## Event lifecycle
 
@@ -10,7 +10,7 @@ An `Event` contains an ID, type, timezone-aware timestamp, source, payload and o
 
 ## Workplace asynchronous actions
 
-The [workplace bridge](../adapters/workplace/event_agent.py) registers backend capabilities as actions. An asynchronous request must identify an unresolved intention binding before the side effect. When a backend returns `waiting`, the bridge records a pending execution, its owning frame, arguments, continuation and deadline, then subscribes for the correlated `tool_result`. The immediate correlation record and the future reply are distinct values.
+The [workplace bridge](../tulga/adapters/workplace/event_agent.py) registers backend capabilities as actions. An asynchronous request must identify an unresolved intention binding before the side effect. When a backend returns `waiting`, the bridge records a pending execution, its owning frame, arguments, continuation and deadline, then subscribes for the correlated `tool_result`. The immediate correlation record and the future reply are distinct values.
 
 On a later `run_until_idle`, the bridge polls pending actions, receives terminal results, routes matching events, and lets the owning frame continue. Pending requests and per-frame event queues are included in the snapshot. The bridge also accepts `receive_result` and `receive_event` from its host. A late reply to a timed-out or cancelled request is retained as evidence; it is not silently treated as a successful current response.
 

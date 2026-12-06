@@ -1,8 +1,8 @@
 import tempfile,unittest
 from pathlib import Path
-from runtime.unified import TaskRuntime
-from runtime.unified.composite import CompositeExecution
-from runtime.unified.skills import SkillPlanner
+from tulga.runtime.unified import TaskRuntime
+from tulga.runtime.unified.composite import CompositeExecution
+from tulga.runtime.unified.skills import SkillPlanner
 from tests.test_hybrid_agent import FakeClient
 
 class CompositeTests(unittest.TestCase):

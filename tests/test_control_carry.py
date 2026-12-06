@@ -1,9 +1,9 @@
 import tempfile
 import unittest
 from pathlib import Path
-from runtime.unified import Action, ActionRegistry, ControlExecutor, TaskRuntime
-from runtime.execution_binding.references import resolve_reference
-from runtime.unified.core import ScopedStore
+from tulga.runtime.unified import Action, ActionRegistry, ControlExecutor, TaskRuntime
+from tulga.runtime.execution_binding.references import resolve_reference
+from tulga.runtime.unified.core import ScopedStore
 
 
 class CarryTests(unittest.TestCase):

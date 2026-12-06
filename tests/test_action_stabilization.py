@@ -1,7 +1,7 @@
 import unittest
-from runtime.unified import Action,ActionRegistry,TaskRuntime,LLMPlanner
-from runtime.unified.agent import HybridAgent
-from runtime.unified.events import EventManager,Event
+from tulga.runtime.unified import Action,ActionRegistry,TaskRuntime,LLMPlanner
+from tulga.runtime.unified.agent import HybridAgent
+from tulga.runtime.unified.events import EventManager,Event
 from tests.test_hybrid_agent import FakeClient
 class Stabilization(unittest.TestCase):
  def setup_case(self,decisions):

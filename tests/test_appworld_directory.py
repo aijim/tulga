@@ -1,5 +1,5 @@
 import json, unittest
-from adapters.appworld.directory import CapabilityDirectory
+from tulga.adapters.appworld.directory import CapabilityDirectory
 from tests.test_appworld_adapter import World
 
 class DirectoryTests(unittest.TestCase):

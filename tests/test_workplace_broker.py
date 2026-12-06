@@ -2,8 +2,8 @@ import json
 import unittest
 import tempfile
 from pathlib import Path
-from runtime.unified import TaskRuntime
-from adapters.workplace.broker import WorkplaceBroker
+from tulga.runtime.unified import TaskRuntime
+from tulga.adapters.workplace.broker import WorkplaceBroker
 
 class Backend:
     def __init__(self): self.calls=[]
@@ -40,7 +40,7 @@ class WorkplaceBrokerTests(unittest.TestCase):
 
 class DockerBackendTests(unittest.TestCase):
     def test_paths_and_tool_arguments_are_validated(self):
-        from adapters.workplace.docker_backend import DockerWorkspaceBackend
+        from tulga.adapters.workplace.docker_backend import DockerWorkspaceBackend
         b=DockerWorkspaceBackend('official-task-container')
         self.assertEqual(len(b.list_capabilities()),14)
         with self.assertRaises(ValueError): b.validate('read_file',{'path':'/utils/eval.py'})
@@ -53,7 +53,7 @@ class DockerBackendTests(unittest.TestCase):
 
 class PlannerBridgeTests(unittest.TestCase):
     def test_existing_planner_executes_a_registered_capability(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Instant(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read a file','inputs':{'path':'str'}}]
@@ -68,7 +68,7 @@ class PlannerBridgeTests(unittest.TestCase):
 
 class BrowserBoundaryTests(unittest.TestCase):
     def test_only_benchmark_services_allowed(self):
-        from adapters.workplace.browser_backend import approved
+        from tulga.adapters.workplace.browser_backend import approved
         self.assertTrue(approved('http://the-agent-company.com:3000/home'))
         self.assertFalse(approved('https://the-agent-company.com:3000/home'))
         self.assertFalse(approved('http://example.com:3000/home'))
@@ -76,7 +76,7 @@ class BrowserBoundaryTests(unittest.TestCase):
 
 class WorkplaceLifecycleTests(unittest.TestCase):
     def test_missing_contract_blocks_without_mutation(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Instant(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read a file','inputs':{'path':'str'}}]
@@ -84,7 +84,7 @@ class WorkplaceLifecycleTests(unittest.TestCase):
         self.assertEqual(agent.advance()['status'],'blocked')
         self.assertEqual(agent.state.runtime.frames['tau'].status,'active')
     def test_restore_waiting_and_complete(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Delayed(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read a file','inputs':{'path':'str'}}]
@@ -99,7 +99,7 @@ class WorkplaceLifecycleTests(unittest.TestCase):
             self.assertFalse(a.receive_result(step['execution_id'],{'status':'completed','value':{'content':'exact'}}));self.assertIsNone(a.next_message)
             self.assertEqual(len(backend.calls),1)
     def test_failed_action_cannot_satisfy_contract(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Failing(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read a file','inputs':{'path':'str'}}]
@@ -109,7 +109,7 @@ class WorkplaceLifecycleTests(unittest.TestCase):
 
 class WorkplaceBudgetTests(unittest.TestCase):
     def test_step_budget_is_persisted(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Instant(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read a file','inputs':{'path':'str'}}]
@@ -122,7 +122,7 @@ class WorkplaceBudgetTests(unittest.TestCase):
 
 class DecisionNormalizationTests(unittest.TestCase):
     def test_only_unambiguous_registered_action_is_normalized_and_recorded(self):
-        from adapters.workplace.decision_client import DecisionClient
+        from tulga.adapters.workplace.decision_client import DecisionClient
         from tests.test_hybrid_agent import FakeClient
         client=DecisionClient(FakeClient([{'kind':'read_file','arguments':{'path':'/workspace/a'}},{'kind':'read_file','name':'other','arguments':{}},{'kind':'unknown','arguments':{}}]),['read_file'])
         import json
@@ -135,7 +135,7 @@ class DecisionNormalizationTests(unittest.TestCase):
 class ReplyRoutingTests(unittest.TestCase):
     def test_correlated_sender_time_and_room(self):
         import json
-        from adapters.workplace.replies import RocketChatReplies
+        from tulga.adapters.workplace.replies import RocketChatReplies
         class Service:
             def execute(self,name,args,eid):
                 self.last_url=args['url']
@@ -147,7 +147,7 @@ class ReplyRoutingTests(unittest.TestCase):
 
     def test_reply_sender_can_be_user_id_or_username(self):
         import json
-        from adapters.workplace.replies import RocketChatReplies
+        from tulga.adapters.workplace.replies import RocketChatReplies
         class Service:
             def execute(self,name,args,eid):
                 return {'status':'completed','value':{'status_code':200,'body':json.dumps({'success':True,'messages':[
@@ -164,7 +164,7 @@ class ReplyRoutingTests(unittest.TestCase):
 
 class TimeoutAndSemanticTests(unittest.TestCase):
     def test_timeout_resumes_with_event_and_retains_late_reply(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Delayed(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read a file','inputs':{'path':'str'}}]
@@ -181,7 +181,7 @@ class TimeoutAndSemanticTests(unittest.TestCase):
         self.assertFalse(a.receive_result(first['execution_id'],{'status':'completed','value':'late'}));self.assertIn('late:'+first['execution_id'],a.state.runtime.observations)
         self.assertEqual(a.state.runtime.frames['tau'].status,'completed')
     def test_semantic_assessment_blocks_before_completion(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Empty(Backend):
             def list_capabilities(self):return []
@@ -191,14 +191,14 @@ class TimeoutAndSemanticTests(unittest.TestCase):
         result=a.advance();self.assertEqual(result['status'],'blocked');self.assertEqual(a.state.runtime.frames['tau'].status,'active')
         self.assertEqual(a.state.runtime.agent_state['__semantic_assessments__'][0]['status'],'uncertain')
     def test_missing_required_verifier_blocks(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Empty(Backend):
             def list_capabilities(self):return []
         a=WorkplaceAgent(FakeClient([{'kind':'respond','text':'Done'}]),Empty(),'Inspect',completion_contract={'required_actions':[]},require_semantic=True)
         self.assertIn('verification required',a.advance()['reason'])
     def test_llm_assessment_is_bounded_and_recorded(self):
-        from adapters.workplace.verification import LLMSemanticVerifier
+        from tulga.adapters.workplace.verification import LLMSemanticVerifier
         from tests.test_hybrid_agent import FakeClient
         verifier=LLMSemanticVerifier(FakeClient([{'status':'uncertain','reason':'not enough evidence'}]))
         self.assertEqual(verifier.verify({'goal':'Check report'})['status'],'uncertain');self.assertEqual(len(verifier.traces),1)
@@ -206,7 +206,7 @@ class TimeoutAndSemanticTests(unittest.TestCase):
 
 class SemanticEvidenceTests(unittest.TestCase):
     def test_verifier_receives_exact_output_and_explicit_evidence(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Instant(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read a file','inputs':{'path':'str'}}]
@@ -221,8 +221,8 @@ class SemanticEvidenceTests(unittest.TestCase):
 
 class SemanticBudgetTests(unittest.TestCase):
     def test_model_verifier_respects_persisted_budget(self):
-        from adapters.workplace.agent import WorkplaceAgent
-        from adapters.workplace.verification import LLMSemanticVerifier
+        from tulga.adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.verification import LLMSemanticVerifier
         from tests.test_hybrid_agent import FakeClient
         class Empty(Backend):
             def list_capabilities(self):return []
@@ -232,7 +232,7 @@ class SemanticBudgetTests(unittest.TestCase):
 
 class TimeoutRaceTests(unittest.TestCase):
     def test_reply_wins_over_due_timeout_and_cancels_timer(self):
-        from adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.agent import WorkplaceAgent
         from tests.test_hybrid_agent import FakeClient
         class Reply(Backend):
             def list_capabilities(self):return [{'name':'read_file','description':'Read','inputs':{'path':'str'}}]
@@ -242,8 +242,8 @@ class TimeoutRaceTests(unittest.TestCase):
         timer=next(iter(a.state.runtime.agent_state['__event_manager__']['timers'].values()));self.assertTrue(timer['cancelled'])
         self.assertEqual(a.state.runtime.agent_state['__skills__']['pending'][first['execution_id']]['status'],'completed')
     def test_llm_verifier_trace_is_saved_and_budget_charged(self):
-        from adapters.workplace.agent import WorkplaceAgent
-        from adapters.workplace.verification import LLMSemanticVerifier
+        from tulga.adapters.workplace.agent import WorkplaceAgent
+        from tulga.adapters.workplace.verification import LLMSemanticVerifier
         from tests.test_hybrid_agent import FakeClient
         class Empty(Backend):
             def list_capabilities(self):return []

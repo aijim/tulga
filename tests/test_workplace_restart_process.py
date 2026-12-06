@@ -10,7 +10,7 @@ class ProcessRestartTests(unittest.TestCase):
     def test_process_restart_preserves_pending_action_and_budget(self):
         script=r'''
 import json,sys
-from adapters.workplace.agent import WorkplaceAgent
+from tulga.adapters.workplace.agent import WorkplaceAgent
 from tests.test_hybrid_agent import FakeClient
 class Backend:
  def list_capabilities(self):return [{'name':'read_file','description':'Read','inputs':{'path':'str'}}]

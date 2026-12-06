@@ -1,8 +1,8 @@
 import json,unittest
 from tau2.runner import build_environment
 from tau2.data_model.message import UserMessage,ToolMessage
-from agent.model_client import ModelResponse
-from adapters.tau2.python_agent import PythonTauAgent,ExactInterpreter,cents,mask_identifiers
+from tulga.agent.model_client import ModelResponse
+from tulga.adapters.tau2.python_agent import PythonTauAgent,ExactInterpreter,cents,mask_identifiers
 class ScriptClient:
  def __init__(self,code):self.code=list(code);self.prompts=[]
  def complete(self,p):self.prompts.append(json.loads(p));return ModelResponse(self.code.pop(0))

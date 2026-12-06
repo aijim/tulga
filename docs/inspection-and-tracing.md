@@ -6,7 +6,7 @@ Inspection is intended to explain what the runtime recorded: task state, events,
 
 - `StatefulAgent.inspect()` returns frame summaries, active and archived bindings, inbox and subscriptions, timers, blocked frames, decision and failure records, transitions, budgets and recorded input/output usage.
 - `WorkplaceEventAgent.inspect()` adds the workplace state: pending actions, frame queues, timeline, backend state and related execution records. Skill plans, steps, traces and inference budgets live in runtime agent state under `__skills__`.
-- [`SnapshotViews`](../runtime/unified/storage.py) separates logical current-state and history views. These are derived from one runtime snapshot, not independently durable database tables.
+- [`SnapshotViews`](../tulga/runtime/unified/storage.py) separates logical current-state and history views. These are derived from one runtime snapshot, not independently durable database tables.
 - `python -m runtime.unified.inspect SNAPSHOT` prints a JSON summary of a saved snapshot. It can reveal sensitive values; use only in a controlled environment.
 
 Stable frame, binding, event and execution identifiers connect records. A binding's provenance can reference its producing action, an observation, a shared data object or source bindings; follow those references to inspect the evidence. Completed frames archive their histories and non-exported bindings, so inspecting only active context can miss earlier evidence.

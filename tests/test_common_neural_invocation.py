@@ -5,11 +5,11 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from agent.inference_safeguards import GuardedClient, InferenceLimitError
-from agent.model_client import ModelResponse
-from runtime.unified import reactive, semantic_extraction
-from runtime.unified.neural_mapping import invoke_neural
-from runtime.unified.semantic_extraction import interpret_information
+from tulga.agent.inference_safeguards import GuardedClient, InferenceLimitError
+from tulga.agent.model_client import ModelResponse
+from tulga.runtime.unified import reactive, semantic_extraction
+from tulga.runtime.unified.neural_mapping import invoke_neural
+from tulga.runtime.unified.semantic_extraction import interpret_information
 from tests.test_flat_reactive import Echo
 from tests.test_hybrid_agent import FakeClient
 from tulga import TulgaAgent
@@ -74,8 +74,8 @@ def test_semantic_guard_rejects_before_model():
 
 
 def test_skill_interpretation_retains_source_and_model_provenance():
-    from runtime.unified import TaskRuntime
-    from runtime.unified.skills import SkillExecutor,SkillPlanner
+    from tulga.runtime.unified import TaskRuntime
+    from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
     runtime=TaskRuntime();planner=SkillPlanner(FakeClient([{'status':'resolved','value':'summary'}]));runner=SkillExecutor(runtime,planner)
     plan={'steps':[{'id':'base','skill':'calculate','goal':'base','inputs':{'values':[1]},'output':'base'},
                    {'id':'extract','skill':'interpret_information','goal':'interpret','inputs':{'observations':[{'$output':'base'}],'requirement':'summarize','expected_type':'str'},'output':'result','depends_on':['base']}]}
@@ -128,7 +128,7 @@ def test_semantic_limit_applies_even_with_custom_prompt_shape():
 
 
 def test_skill_planner_preserves_legacy_result_validation_boundary():
-    from runtime.unified.skills import SkillPlanner
+    from tulga.runtime.unified.skills import SkillPlanner
     planner=SkillPlanner(FakeClient([{'status':'resolved','value':'not an integer'}]))
     # The executor historically performs the declared-type check, not this
     # direct planner method; standalone extraction performs it itself.
@@ -136,10 +136,10 @@ def test_skill_planner_preserves_legacy_result_validation_boundary():
 
 
 def test_event_reply_preserves_observation_and_invocation_provenance():
-    from runtime.unified import TaskRuntime
-    from runtime.unified.events import Event
-    from runtime.unified.skills import SkillExecutor, SkillPlanner
-    from workflows.meeting_feedback import SimulatedMessenger, registry
+    from tulga.runtime.unified import TaskRuntime
+    from tulga.runtime.unified.events import Event
+    from tulga.runtime.unified.skills import SkillExecutor, SkillPlanner
+    from tulga.workflows.meeting_feedback import SimulatedMessenger, registry
     messenger=SimulatedMessenger();runtime=TaskRuntime(registry(messenger))
     planner=SkillPlanner(FakeClient([{'status':'resolved','value':'yes'}]));runner=SkillExecutor(runtime,planner)
     plan={'steps':[{'id':'ask','skill':'request_information','goal':'ask','inputs':{'recipient':'A','requirement':'answer','expected_type':'str','question':'Answer?'},'output':'reply'}]}

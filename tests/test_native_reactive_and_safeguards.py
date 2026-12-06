@@ -5,8 +5,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from agent.inference_safeguards import GuardedClient, InferenceLimitError
-from agent.model_client import ModelResponse, OpenAIResponsesClient
+from tulga.agent.inference_safeguards import GuardedClient, InferenceLimitError
+from tulga.agent.model_client import ModelResponse, OpenAIResponsesClient
 from tests.test_flat_reactive import Echo
 from tulga import TulgaAgent
 
@@ -79,7 +79,7 @@ def test_reactive_limit_blocks_after_first_rejection():
 def test_response_api_native_transport():
     sdk = MagicMock()
     sdk.responses.create.return_value.model_dump.return_value = {'status': 'completed', 'output': [{'type': 'function_call', 'call_id': 'c1', 'name': 'echo', 'arguments': '{"value":"x"}'}], 'usage': {'input_tokens': 4, 'output_tokens': 3}}
-    with patch('agent.model_client.OpenAI', return_value=sdk):
+    with patch('tulga.agent.model_client.OpenAI', return_value=sdk):
         result = OpenAIResponsesClient('https://example.test', 'm').complete_tools('prompt', [{'type': 'function', 'name': 'echo'}])
     assert result.tool_calls[0]['name'] == 'echo'
     assert sdk.responses.create.call_args.kwargs['parallel_tool_calls'] is False
@@ -158,7 +158,7 @@ def test_incomplete_provider_result_and_usage_are_recorded():
     sdk.responses.create.return_value.model_dump.return_value = {
         'status': 'incomplete', 'output': [], 'usage': {'input_tokens': 12, 'output_tokens': 3}
     }
-    with TemporaryDirectory() as directory, patch('agent.model_client.OpenAI', return_value=sdk):
+    with TemporaryDirectory() as directory, patch('tulga.agent.model_client.OpenAI', return_value=sdk):
         guarded = GuardedClient(OpenAIResponsesClient('https://example.test', 'm'), record_dir=directory)
         with pytest.raises(ValueError, match='incomplete response'):
             guarded.complete('hello')

@@ -3,8 +3,8 @@ from copy import deepcopy
 
 import pytest
 
-from adapters.workplace.table_processing import TableProcessingBackend
-from runtime.data_processing.table import transform
+from tulga.adapters.workplace.table_processing import TableProcessingBackend
+from tulga.runtime.data_processing.table import transform
 
 
 TABLE = {'schema': {'Clock-in': 'string', 'Clock-out': 'string'}, 'rows': [

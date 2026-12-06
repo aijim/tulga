@@ -1,6 +1,6 @@
 import unittest
-from runtime.python_interface.core import Interpreter,UnsafeCode,render_context,commit_assignments
-from runtime.unified import TaskRuntime
+from tulga.runtime.python_interface.core import Interpreter,UnsafeCode,render_context,commit_assignments
+from tulga.runtime.unified import TaskRuntime
 class PythonInterfaceTests(unittest.TestCase):
  def test_comprehension_and_binding(self):
   x=Interpreter({'product':{'variants':{'a':{'available':True},'b':{'available':False}}}});x.evaluate('available = [v for v in product.variants.values() if v.available]\nanswer = len(available)');self.assertEqual(x.env['answer'],1)

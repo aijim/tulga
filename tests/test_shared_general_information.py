@@ -3,7 +3,7 @@ from pathlib import Path
 from tulga import TulgaAgent
 from tests.test_flat_reactive import Echo
 from tests.test_hybrid_agent import FakeClient
-from runtime.unified.information import InformationResolver
+from tulga.runtime.unified.information import InformationResolver
 
 class SharedGeneralInformation(unittest.TestCase):
  def test_reactive_output_shared_across_independent_tasks_and_restore(self):
@@ -46,7 +46,7 @@ class SharedGeneralInformation(unittest.TestCase):
    with self.assertRaises(PermissionError):TulgaAgent.resume(snap,FakeClient([]),Echo(),information_authorization={**auth,'principal':'other'})
    restored=TulgaAgent.resume(snap,FakeClient([]),Echo(),information_authorization=auth);self.assertEqual(restored.inspect(task)['status'],'active')
  def test_service_authorized_object_requires_host_context(self):
-  from runtime.unified.core import Action
+  from tulga.runtime.unified.core import Action
   auth={'environment':'test','tenant':'workspace','account':'acct','principal':'person','permissions':['read'],'source':'directory'}
   agent=TulgaAgent(FakeClient([]),Echo());r=agent._controller.runtime;r.create_task('source',task_id='source')
   r.registry.register(Action('directory',lambda:{'entries':['A']},{},'dict',execution_type='mutable_read'))

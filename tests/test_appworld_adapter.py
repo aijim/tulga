@@ -1,7 +1,7 @@
 import json,unittest
-from adapters.appworld.backend import AppWorldBackend
-from adapters.workplace.browser_backend import CombinedBackend
-from agent.model_client import ModelResponse
+from tulga.adapters.appworld.backend import AppWorldBackend
+from tulga.adapters.workplace.browser_backend import CombinedBackend
+from tulga.agent.model_client import ModelResponse
 from tulga import TulgaAgent
 
 class Docs:

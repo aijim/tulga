@@ -1,5 +1,5 @@
 import json,unittest
-from runtime.data_processing.arithmetic import calculate_exact
+from tulga.runtime.data_processing.arithmetic import calculate_exact
 from tulga import TulgaAgent
 from tests.test_flat_reactive import Echo
 from tests.test_hybrid_agent import FakeClient

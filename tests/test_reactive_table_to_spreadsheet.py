@@ -5,9 +5,9 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 import pytest
 
-from adapters.workplace.browser_backend import CombinedBackend
-from adapters.workplace.table_processing import TableProcessingBackend
-from runtime.unified.information import InformationResolver
+from tulga.adapters.workplace.browser_backend import CombinedBackend
+from tulga.adapters.workplace.table_processing import TableProcessingBackend
+from tulga.runtime.unified.information import InformationResolver
 from tests.test_hybrid_agent import FakeClient
 from tulga import TulgaAgent
 

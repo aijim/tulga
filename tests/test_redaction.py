@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from runtime.unified.redaction import redact
+from tulga.runtime.unified.redaction import redact
 
 
 class RedactionTests(unittest.TestCase):
@@ -34,8 +34,8 @@ class RedactionTests(unittest.TestCase):
         self.assertNotIn(token, json.dumps(redact(record)))
 
     def test_planner_keeps_action_arguments_but_redacts_diagnostic_trace(self):
-        from agent.model_client import ModelResponse
-        from runtime.unified.planner import LLMPlanner
+        from tulga.agent.model_client import ModelResponse
+        from tulga.runtime.unified.planner import LLMPlanner
         token = 'private-token-123456789'
         class Client:
             def complete(self, prompt):

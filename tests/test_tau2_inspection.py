@@ -1,7 +1,7 @@
 import json, unittest
 from tau2.runner import build_environment
 from tau2.data_model.message import UserMessage, ToolMessage
-from adapters.tau2.inspectable_reactive import InspectableTauAgent
+from tulga.adapters.tau2.inspectable_reactive import InspectableTauAgent
 from tests.test_hybrid_agent import FakeClient
 
 class InspectionTests(unittest.TestCase):

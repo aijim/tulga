@@ -1,7 +1,7 @@
 import tempfile,unittest
 from pathlib import Path
-from runtime.unified import Action,ActionRegistry,StatefulAgent,LLMPlanner
-from runtime.unified.events import Event
+from tulga.runtime.unified import Action,ActionRegistry,StatefulAgent,LLMPlanner
+from tulga.runtime.unified.events import Event
 from tests.test_hybrid_agent import FakeClient
 
 def plan(goal,task,binding,typ):return {'goal':goal,'tasks':[{'id':task,'goal':goal,'outputs':[{'id':binding,'name':binding,'data_type':typ}]}],'final_outputs':[binding]}

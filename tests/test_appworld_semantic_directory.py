@@ -1,6 +1,6 @@
 import unittest,json
 from types import SimpleNamespace
-from adapters.appworld.semantic_directory import SemanticDirectory
+from tulga.adapters.appworld.semantic_directory import SemanticDirectory
 from tests.test_appworld_adapter import World
 class Embeddings:
  def create(self,model,input,encoding_format):

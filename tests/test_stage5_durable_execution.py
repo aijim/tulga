@@ -92,7 +92,7 @@ def test_inconsistent_pending_state_is_rejected_on_restore():
         path=Path(root)/'snapshot.json';snapshot=json.loads(path.read_text())
         snapshot['agent_state']['__workplace_events__']['pending'].clear()
         path.write_text(json.dumps(snapshot))
-        from runtime.unified.execution_host import SnapshotConsistencyError
+        from tulga.runtime.unified.execution_host import SnapshotConsistencyError
         with pytest.raises(SnapshotConsistencyError, match='missing pending execution') as exc:
             TulgaAgent.resume(path,FakeClient([]),FixtureBackend(root))
         assert exc.value.diagnostics

@@ -1,7 +1,7 @@
 import json,unittest
 from tau2.runner import build_environment
 from tau2.data_model.message import UserMessage,ToolMessage
-from adapters.tau2.v01_reactive import TulgaReactiveTauAgent
+from tulga.adapters.tau2.v01_reactive import TulgaReactiveTauAgent
 from tests.test_hybrid_agent import FakeClient
 
 class TauV01Tests(unittest.TestCase):
@@ -13,7 +13,7 @@ class TauV01Tests(unittest.TestCase):
   self.assertEqual(out.content,'done');self.assertEqual(state.agent.inspect(state.active_task)['status'],'active');self.assertTrue(state.agent._controller.runtime.agent_state['__flat_reactive__'][state.active_task]['awaiting_user']);self.assertEqual(state.agent.inspect(state.active_task)['model_calls'],2)
   self.assertIn('user_1',json.dumps(state.agent.evidence(state.active_task)));self.assertEqual(len(state.agent._controller.runtime.frames),1)
  def test_validation_rejects_invalid_parameters_before_dispatch(self):
-  from adapters.tau2.v01_reactive import DelegatedTauBackend
+  from tulga.adapters.tau2.v01_reactive import DelegatedTauBackend
   env=build_environment('airline');b=DelegatedTauBackend(env.get_tools());names=[x['name'] for x in b.list_capabilities()];self.assertTrue(names)
   with self.assertRaises(Exception):b.validate(names[0],{'arguments_json':'{"unknown": 1}'})
   self.assertEqual(b.queue,[])

@@ -47,17 +47,17 @@ These are logical boundaries rather than a required package layout. The core is 
 
 ### Current implementation and dependency direction
 
-The public [`TulgaAgent`](../tulga/agent.py) uses the generic [`ExecutionHost`](../runtime/unified/execution_host.py). A workplace application may compose [`WorkplaceEventAgent`](../adapters/workplace/event_agent.py), which extends that host over the same unified runtime. The host owns credentials, authorization, persistence location, polling and deployment.
+The public [`TulgaAgent`](../tulga/agent.py) uses the generic [`ExecutionHost`](../tulga/runtime/unified/execution_host.py). A workplace application may compose [`WorkplaceEventAgent`](../tulga/adapters/workplace/event_agent.py), which extends that host over the same unified runtime. The host owns credentials, authorization, persistence location, polling and deployment.
 
 | Component | Responsibility | Source |
 |---|---|---|
 | Public facade | Submit, advance, inspect, save and cancel tasks | [tulga/agent.py](../tulga/agent.py) |
-| Execution state | Frames, scoped bindings, actions, receipts and transitions | [runtime/unified/core.py](../runtime/unified/core.py) |
-| Control | Reactive decisions, skills and event coordination | [execution_host.py](../runtime/unified/execution_host.py), [reactive.py](../runtime/unified/reactive.py), [skills.py](../runtime/unified/skills.py), [events.py](../runtime/unified/events.py) |
-| Information | Artifact-backed values, views, requirements and freshness policies | [runtime/artifacts](../runtime/artifacts), [information.py](../runtime/unified/information.py) |
-| Integration | Host-provided capabilities and workplace adapters | [adapters/workplace](../adapters/workplace) |
+| Execution state | Frames, scoped bindings, actions, receipts and transitions | [runtime/unified/core.py](../tulga/runtime/unified/core.py) |
+| Control | Reactive decisions, skills and event coordination | [execution_host.py](../tulga/runtime/unified/execution_host.py), [reactive.py](../tulga/runtime/unified/reactive.py), [skills.py](../tulga/runtime/unified/skills.py), [events.py](../tulga/runtime/unified/events.py) |
+| Information | Artifact-backed values, views, requirements and freshness policies | [runtime/artifacts](../tulga/runtime/artifacts), [information.py](../tulga/runtime/unified/information.py) |
+| Integration | Host-provided capabilities and workplace adapters | [adapters/workplace](../tulga/adapters/workplace) |
 
-The older [execution binding](../runtime/execution_binding) and [Python interface](../runtime/python_interface), other agent variants and benchmark adapters are retained for compatibility and research; they are not all on the public execution path.
+The older [execution binding](../tulga/runtime/execution_binding) and [Python interface](../tulga/runtime/python_interface), other agent variants and benchmark adapters are retained for compatibility and research; they are not all on the public execution path.
 
 The intended dependency direction is from controllers and neural interfaces toward core contracts, with application-specific behavior in adapters. The core should not require a particular model provider, benchmark or application. Provider-specific message and tool-call formats belong in model adapters. These are design principles, not a claim that every existing import already satisfies them. Stable contracts for information, operations and execution should permit mapping policies and control strategies to evolve independently.
 
@@ -219,7 +219,7 @@ A deterministic procedure may call a neural operation; a reactive controller may
 The following documented example assumes that `runtime`, an active `parent` frame and the registered `double` operation have already been created.
 
 ```python
-from runtime.unified import ControlExecutor
+from tulga.runtime.unified import ControlExecutor
 
 control = ControlExecutor(runtime)
 body = {

@@ -1,6 +1,6 @@
 import ast,json,unittest
-from runtime.python_interface.context_renderer import render_runtime_context
-from adapters.tau2.python_context_agent import RenderClient
+from tulga.runtime.python_interface.context_renderer import render_runtime_context
+from tulga.adapters.tau2.python_context_agent import RenderClient
 from tests.test_hybrid_agent import FakeClient
 class RendererTests(unittest.TestCase):
  def test_values_identity_and_descriptions(self):

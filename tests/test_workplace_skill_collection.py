@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from adapters.workplace.event_agent import WorkplaceEventAgent
+from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
 from tests.test_hybrid_agent import FakeClient
 
 

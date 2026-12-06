@@ -1,6 +1,6 @@
 import json,unittest
 from tau2.runner import build_environment
-from adapters.tau2.required_reactive import RequiredTauAgent
+from tulga.adapters.tau2.required_reactive import RequiredTauAgent
 from tau2.data_model.message import UserMessage,ToolMessage
 from tests.test_hybrid_agent import FakeClient
 class RequiredReferenceTests(unittest.TestCase):

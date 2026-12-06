@@ -5,8 +5,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from adapters.workplace.visual_documents import VisualDocumentBackend
-from agent.model_client import ModelResponse
+from tulga.adapters.workplace.visual_documents import VisualDocumentBackend
+from tulga.agent.model_client import ModelResponse
 
 PNG=b'\x89PNG\r\n\x1a\n'+b'controlled-image'
 PDF=b'%PDF-1.4\nexample'
@@ -23,7 +23,7 @@ class VisualDocumentsTests(unittest.TestCase):
    client=Client();b=VisualDocumentBackend('sandbox',directory,client)
    fake_pdf=SimpleNamespace(returncode=0,stdout=json.dumps({'base64':base64.b64encode(PDF).decode()}),stderr='')
    fake_image=SimpleNamespace(returncode=0,stdout=PNG,stderr=b'')
-   with patch('adapters.workplace.visual_documents.subprocess.run',side_effect=[fake_pdf,fake_image]):
+   with patch('tulga.adapters.workplace.visual_documents.subprocess.run',side_effect=[fake_pdf,fake_image]):
     result=b.execute('render_pdf_pages',{'path':'/workspace/a.pdf','pages_json':'[1]'},'e1')['value']
    b=VisualDocumentBackend('sandbox',directory,client)
    self.assertEqual(base64.b64decode(b.store.get(result['source_pdf'])['data_base64']),PDF)
@@ -49,14 +49,14 @@ class VisualDocumentsTests(unittest.TestCase):
    self.assertFalse(hasattr(client,'images'))
 
  def test_broker_binds_exact_page_result(self):
-  from runtime.unified import TaskRuntime
-  from adapters.workplace.broker import WorkplaceBroker
+  from tulga.runtime.unified import TaskRuntime
+  from tulga.adapters.workplace.broker import WorkplaceBroker
   with tempfile.TemporaryDirectory() as directory:
    runtime=TaskRuntime();runtime.create_task('Read document',task_id='r')
    backend=VisualDocumentBackend('sandbox',directory,Client());broker=WorkplaceBroker(runtime,backend)
    fake_pdf=SimpleNamespace(returncode=0,stdout=json.dumps({'base64':base64.b64encode(PDF).decode()}),stderr='')
    fake_image=SimpleNamespace(returncode=0,stdout=PNG,stderr=b'')
-   with patch('adapters.workplace.visual_documents.subprocess.run',side_effect=[fake_pdf,fake_image]):
+   with patch('tulga.adapters.workplace.visual_documents.subprocess.run',side_effect=[fake_pdf,fake_image]):
     result=broker.submit('r','render_pdf_pages',{'path':'/workspace/a.pdf','pages_json':'[1]'})
    pending=runtime.agent_state['__skills__']['pending'][result['request']['id']]
    binding=runtime.retrieve_binding('r',pending['binding'])

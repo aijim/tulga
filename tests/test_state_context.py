@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
-from adapters.workplace.state_context import remove_redundant_history
-from adapters.workplace.inspection import BindingInspectionBackend
+from tulga.adapters.workplace.state_context import remove_redundant_history
+from tulga.adapters.workplace.inspection import BindingInspectionBackend
 
 class StateContextTests(unittest.TestCase):
  def test_only_redundant_events_removed(self):
@@ -27,7 +27,7 @@ class StateContextTests(unittest.TestCase):
 
 class TimeoutFallbackTests(unittest.TestCase):
  def test_timeout_allows_alternative_without_repeating_request(self):
-  from adapters.workplace.agent import WorkplaceAgent
+  from tulga.adapters.workplace.agent import WorkplaceAgent
   from tests.test_hybrid_agent import FakeClient
   class Backend:
    def __init__(self):self.actions=[]
@@ -43,7 +43,7 @@ class TimeoutFallbackTests(unittest.TestCase):
   self.assertEqual(len(client.prompts),3)
 
  def test_default_timeout_is_scheduled_and_can_be_disabled(self):
-  from adapters.workplace.agent import WorkplaceAgent
+  from tulga.adapters.workplace.agent import WorkplaceAgent
   from tests.test_hybrid_agent import FakeClient
   class Backend:
    def list_capabilities(self):return [{'name':'request','description':'Request','inputs':{'recipient':'str'}}]
@@ -54,7 +54,7 @@ class TimeoutFallbackTests(unittest.TestCase):
    out=a.advance();item=a.state.runtime.agent_state['__skills__']['pending'][out['execution_id']]
    self.assertEqual('timeout_timer' in item,expected)
  def test_duplicate_timed_out_request_is_not_sent_again(self):
-  from adapters.workplace.agent import WorkplaceAgent
+  from tulga.adapters.workplace.agent import WorkplaceAgent
   from tests.test_hybrid_agent import FakeClient
   class Backend:
    def __init__(self):self.actions=[]
@@ -72,9 +72,9 @@ class ContextRestoreTests(unittest.TestCase):
  def test_state_projection_agent_restores_waiting_frame(self):
   import tempfile
   from pathlib import Path
-  from adapters.workplace.state_context import StateContextWorkplaceAgent
-  from adapters.workplace.inspection import BindingInspectionBackend
-  from adapters.workplace.browser_backend import CombinedBackend
+  from tulga.adapters.workplace.state_context import StateContextWorkplaceAgent
+  from tulga.adapters.workplace.inspection import BindingInspectionBackend
+  from tulga.adapters.workplace.browser_backend import CombinedBackend
   from tests.test_hybrid_agent import FakeClient
   class Delayed:
    def list_capabilities(self):return [{'name':'request','description':'Request info','inputs':{'recipient':'str'}}]
@@ -91,8 +91,8 @@ class ContextRestoreTests(unittest.TestCase):
 
 class FrameCorrelationTests(unittest.TestCase):
  def test_misrouted_result_does_not_enter_other_frame_history(self):
-  from adapters.tau2.adaptive_agent import AdaptiveTauAgent
-  from runtime.unified.skills import SkillExecutor
+  from tulga.adapters.tau2.adaptive_agent import AdaptiveTauAgent
+  from tulga.runtime.unified.skills import SkillExecutor
   from tau2.data_model.message import ToolMessage
   from tests.test_hybrid_agent import FakeClient
   agent=AdaptiveTauAgent([],'policy',FakeClient([]));state=agent.get_init_state()

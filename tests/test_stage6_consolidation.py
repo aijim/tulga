@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from agent.inference_safeguards import GuardedClient, InferenceLimitError
-from runtime.unified.execution_host import SnapshotConsistencyError
-from runtime.unified.planner import LLMPlanner
-from runtime.unified.skills import SkillPlanner
+from tulga.agent.inference_safeguards import GuardedClient, InferenceLimitError
+from tulga.runtime.unified.execution_host import SnapshotConsistencyError
+from tulga.runtime.unified.planner import LLMPlanner
+from tulga.runtime.unified.skills import SkillPlanner
 from tests.stage5_session_helper import FixtureBackend
 from tests.test_flat_reactive import Echo
 from tests.test_hybrid_agent import FakeClient

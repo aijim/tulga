@@ -1,6 +1,6 @@
 import unittest
-from examples.project_reporting import project_report_workflow
-from adapters.workplace.event_agent import WorkplaceEventAgent
+from tulga.examples.project_reporting import project_report_workflow
+from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
 from tests.test_workplace_skill_collection import Backend,contacts
 from tests.test_hybrid_agent import FakeClient
 
@@ -19,5 +19,5 @@ class ProjectExampleTests(unittest.TestCase):
   self.assertEqual(len(agent.skill_runner.validate_plan(prior).steps),4)
   with self.assertRaises(ValueError):project_report_workflow({'project':'x','people':['A','A'],'deadline':'2099-01-01T00:00:00+00:00','output_path':'/workspace/a.md'})
  def test_nested_missing_reply_is_not_summarized(self):
-  from runtime.unified.skills import _contains_missing_response
+  from tulga.runtime.unified.skills import _contains_missing_response
   self.assertTrue(_contains_missing_response([[{'name':'A','value':None}],{'value':'prior report'}]))

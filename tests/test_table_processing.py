@@ -2,11 +2,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from adapters.workplace.browser_backend import CombinedBackend
-from adapters.workplace.event_agent import WorkplaceEventAgent
-from adapters.workplace.table_processing import TableProcessingBackend
-from runtime.data_processing.table import transform
-from runtime.unified import TaskRuntime
+from tulga.adapters.workplace.browser_backend import CombinedBackend
+from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
+from tulga.adapters.workplace.table_processing import TableProcessingBackend
+from tulga.runtime.data_processing.table import transform
+from tulga.runtime.unified import TaskRuntime
 
 
 class TableProcessingTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class TableProcessingTests(unittest.TestCase):
   table['rows'][0]['days']=1;table['rows'][0]['end']='02:00'
   with self.assertRaisesRegex(ValueError,'overnight'):transform(table,self.op('derive',derived=rules))
  def test_csv_and_spreadsheet_rows_are_bounded_and_authorized(self):
-  from runtime.unified.information import InformationResolver
+  from tulga.runtime.unified.information import InformationResolver
   with tempfile.TemporaryDirectory() as tmp:
    r=TaskRuntime();r.enable_artifacts(tmp);r.create_task('root',task_id='root');r.create_binding('root',{'id':'csv','name':'CSV','data_type':'str'});r.resolve_binding('root','csv','Name,Count\n=unsafe,2\n',{})
    b=TableProcessingBackend(r);b.activate_frame('root');parsed=b.execute('parse_csv_table',{'binding':'csv','schema_json':json.dumps({'Name':'string','Count':'integer'})},'parse')['value']
@@ -87,7 +87,7 @@ class TableProcessingTests(unittest.TestCase):
    self.assertEqual(delegated['value']['artifact_ref'],v['artifact_ref'])
    self.assertEqual(r.receipts['test:table']['signature']['action'],'process_table')
    self.assertEqual(backend._input('delegated')[1],v['artifact_ref'])
-   from runtime.unified.information import InformationResolver
+   from tulga.runtime.unified.information import InformationResolver
    r.create_binding('root',{'id':'output','name':'output','data_type':'dict'});InformationResolver(r).bind_object('root',v['data_ref'],'output',backend._authorization())
    args.update(binding='output',spec_json=json.dumps(self.op('group_aggregate',group_by=['employee'],aggregates=[{'column':'days','function':'sum','as':'days'}])))
    second=backend.execute('process_table',args,'second')['value'];self.assertEqual(r.store.artifact_store.get(second['artifact_ref'])['rows'][0]['days'],5)
@@ -100,7 +100,7 @@ class TableProcessingTests(unittest.TestCase):
    b=TableProcessingBackend(r);b.activate_frame('x')
    with self.assertRaises(PermissionError):b.execute('process_table',{'binding':'fake','right_binding':'','spec_json':json.dumps(self.op('select',columns=['employee']))},'e')
  def test_authorized_shared_artifact_binding(self):
-  from runtime.unified import Action, InformationResolver, InformationRequirement, FreshnessPolicy
+  from tulga.runtime.unified import Action, InformationResolver, InformationRequirement, FreshnessPolicy
   auth={'environment':'test','tenant':'team','account':'acct','principal':'user','permissions':['read'],'source':'catalog'}
   with tempfile.TemporaryDirectory() as tmp:
    r=TaskRuntime();r.enable_artifacts(tmp,threshold=1);r.create_task('root',task_id='root')

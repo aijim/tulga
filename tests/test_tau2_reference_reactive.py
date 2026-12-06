@@ -1,6 +1,6 @@
 import json,unittest
 from tau2.runner import build_environment
-from adapters.tau2.reference_reactive import ReferenceTauAgent
+from tulga.adapters.tau2.reference_reactive import ReferenceTauAgent
 from tau2.data_model.message import UserMessage,ToolMessage
 from tests.test_hybrid_agent import FakeClient
 class ReferenceTests(unittest.TestCase):
@@ -23,8 +23,8 @@ class ReferenceTests(unittest.TestCase):
  def test_scoped_reference_survives_snapshot_restoration(self):
   import tempfile
   from pathlib import Path
-  from runtime.unified import TaskRuntime
-  from adapters.tau2.reference_reactive import ReferenceTauBackend
+  from tulga.runtime.unified import TaskRuntime
+  from tulga.adapters.tau2.reference_reactive import ReferenceTauBackend
   with tempfile.TemporaryDirectory() as tmp:
    r=TaskRuntime();r.enable_artifacts(Path(tmp)/'artifacts',threshold=1);r.create_task('root',task_id='root');r.create_binding('root',{'id':'order','name':'order','data_type':'dict'});r.resolve_binding('root','order',{'id':'#W1234567'},{'source':'test'})
    path=Path(tmp)/'snapshot.json';r.save(path);restored=TaskRuntime.load(path);backend=ReferenceTauBackend(build_environment('retail').get_tools(),'reference_contract');backend.attach_runtime(restored);backend.activate_frame('root')

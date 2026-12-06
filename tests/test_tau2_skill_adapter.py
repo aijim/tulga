@@ -2,9 +2,9 @@ import json,tempfile,unittest
 from pathlib import Path
 from tau2.runner import build_environment
 from tau2.data_model.message import UserMessage,ToolMessage
-from adapters.tau2.skill_agent import SkillTauAgent
-from runtime.unified import TaskRuntime
-from runtime.unified.skills import SkillExecutor,SkillPlanner
+from tulga.adapters.tau2.skill_agent import SkillTauAgent
+from tulga.runtime.unified import TaskRuntime
+from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
 from tests.test_hybrid_agent import FakeClient
 
 class Continuations(unittest.TestCase):

@@ -5,10 +5,10 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 
-from adapters.workplace.table_processing import TableProcessingBackend
-from runtime.data_processing.table import transform
-from runtime.unified.core import TaskRuntime
-from runtime.unified.information import InformationResolver
+from tulga.adapters.workplace.table_processing import TableProcessingBackend
+from tulga.runtime.data_processing.table import transform
+from tulga.runtime.unified.core import TaskRuntime
+from tulga.runtime.unified.information import InformationResolver
 from tests.test_flat_reactive import Echo
 from tests.test_hybrid_agent import FakeClient
 from tulga import TulgaAgent

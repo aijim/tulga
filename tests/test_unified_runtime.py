@@ -1,8 +1,8 @@
 import tempfile,unittest
 from pathlib import Path
 from openpyxl import load_workbook
-from runtime.unified import TaskRuntime,Action,ActionRegistry,WorkflowController
-from workflows.meeting_feedback import MeetingFeedback,SimulatedMessenger
+from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry,WorkflowController
+from tulga.workflows.meeting_feedback import MeetingFeedback,SimulatedMessenger
 
 class CoreTests(unittest.TestCase):
  def test_scope_export_archive_and_constraints(self):

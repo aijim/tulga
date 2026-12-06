@@ -14,7 +14,7 @@ python3 -m venv .venv
 Workplace integrations require the `workplace` extra and browser integration also needs a compatible browser. See [integrations and evaluation](integrations-and-evaluation.md) for testing and external benchmark dependencies. The deterministic example below makes no model call and no external request:
 
 ```python
-from runtime.unified import Action, ActionRegistry, TaskRuntime
+from tulga.runtime.unified import Action, ActionRegistry, TaskRuntime
 
 registry = ActionRegistry()
 registry.register(Action('double', lambda x: x * 2, {'x': 'int'}, 'int'))
@@ -28,7 +28,7 @@ runtime.complete_task('demo', outputs=['answer'])
 runtime.save('results/example-snapshot.json')
 ```
 
-[`workflows.demo_feedback`](../workflows/demo_feedback.py) is a larger deterministic example using a simulated messenger and spreadsheet. It writes a report and snapshots under `results/`; it does not send real messages.
+[`workflows.demo_feedback`](../tulga/workflows/demo_feedback.py) is a larger deterministic example using a simulated messenger and spreadsheet. It writes a report and snapshots under `results/`; it does not send real messages.
 
 ## Save, restore and inspect
 
@@ -42,11 +42,11 @@ Inspect a trusted snapshot with:
 .venv/bin/python -m runtime.unified.inspect results/example-snapshot.json
 ```
 
-The inspector is read-only but prints state, binding values and event records. Treat its output as sensitive. `StatefulAgent.inspect()` and `WorkplaceEventAgent.inspect()` expose additional state in process; [`SnapshotViews`](../runtime/unified/storage.py) separates logical current-state and history views without providing a separate database.
+The inspector is read-only but prints state, binding values and event records. Treat its output as sensitive. `StatefulAgent.inspect()` and `WorkplaceEventAgent.inspect()` expose additional state in process; [`SnapshotViews`](../tulga/runtime/unified/storage.py) separates logical current-state and history views without providing a separate database.
 
 ## Security and operating limits
 
-- Keep credentials in environment or a dedicated secret manager; avoid logging environment dumps, authorization headers or raw HTTP requests. [`redaction.py`](../runtime/unified/redaction.py) is best-effort diagnostic redaction, not a complete security boundary.
+- Keep credentials in environment or a dedicated secret manager; avoid logging environment dumps, authorization headers or raw HTTP requests. [`redaction.py`](../tulga/runtime/unified/redaction.py) is best-effort diagnostic redaction, not a complete security boundary.
 - Raw snapshots, artifact values, browser storage and old traces may contain service credentials or private data. Restrict access; snapshots are not encrypted. `results/` and `.env` are excluded from Git, but ignored files still require backups and access controls.
 - The workplace Docker and browser adapters are benchmark prototypes. Endpoint restrictions, caller-provided authorization labels and a restricted Python interpreter do not provide production isolation or a complete IAM system.
 - A receipt, restored browser storage or a successfully executed tool is not proof of exactly-once external delivery or semantic task completion.

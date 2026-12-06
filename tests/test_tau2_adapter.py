@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 try:
     from tau2.data_model.message import AssistantMessage, UserMessage, ToolMessage, ToolCall, MultiToolMessage
-    from adapters.tau2.agents import ResearchAgent
+    from tulga.adapters.tau2.agents import ResearchAgent
     HAS_TAU = True
 except ImportError:
     HAS_TAU = False
@@ -22,7 +22,7 @@ class AdapterTests(unittest.TestCase):
                         self.assertIn('valid, stale, or invalid', messages[0].content)
                         return AssistantMessage.text(json.dumps({'bindings': [{'id': 'order', 'name': 'order_id', 'value': '123', 'resolution': 'resolved', 'meaning': 'requested order', 'intention': 'assist user'}]}), usage={'prompt_tokens': 2, 'completion_tokens': 3})
                     return AssistantMessage.text('How can I help?', usage={'prompt_tokens': 2, 'completion_tokens': 3})
-                with patch('adapters.tau2.agents.generate', side_effect=fake_generate):
+                with patch('tulga.adapters.tau2.agents.generate', side_effect=fake_generate):
                     agent = ResearchAgent([], 'policy text', 'model', mode)
                     state = agent.get_init_state()
                     _, state = agent.generate_next_message(UserMessage(role='user', content='Find order 123'), state)
@@ -39,7 +39,7 @@ class AdapterTests(unittest.TestCase):
         def fake_generate(model, messages, tools=None, call_name=None, **kwargs):
             seen.append(messages)
             return AssistantMessage.text('done')
-        with patch('adapters.tau2.agents.generate', side_effect=fake_generate):
+        with patch('tulga.adapters.tau2.agents.generate', side_effect=fake_generate):
             agent = ResearchAgent([], 'policy', 'model', 'history')
             state = agent.get_init_state([UserMessage(role='user', content='Find items')])
             state.messages.append(AssistantMessage.text('', tool_calls=[ToolCall(id='a', name='get', arguments={}), ToolCall(id='b', name='get', arguments={})]))
@@ -52,7 +52,7 @@ class AdapterTests(unittest.TestCase):
         def fake_generate(model, messages, tools=None, call_name=None, **kwargs):
             prompts.append((call_name, messages))
             return AssistantMessage.text('not json' if call_name == 'state_update' else 'OK')
-        with patch('adapters.tau2.agents.generate', side_effect=fake_generate):
+        with patch('tulga.adapters.tau2.agents.generate', side_effect=fake_generate):
             agent = ResearchAgent([], 'policy', 'model', 'semantic')
             state = agent.get_init_state()
             _, state = agent.generate_next_message(UserMessage(role='user', content='important original'), state)

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from adapters.workplace.event_agent import WorkplaceEventAgent
+from tulga.adapters.workplace.event_agent import WorkplaceEventAgent
 from tests.test_hybrid_agent import FakeClient
 from tests.test_workplace_skill_collection import Backend
 
@@ -49,8 +49,8 @@ def fragment():
 
 class AutonomousWorkplaceTests(unittest.TestCase):
     def test_nested_output_reference_passes_exact_value_to_native_action(self):
-        from runtime.unified import TaskRuntime,Action,ActionRegistry
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         registry=ActionRegistry();registry.register(Action('double',lambda x:{'result':x*2},{'x':'int'},'dict'))
         runtime=TaskRuntime(registry);runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),native_fn=lambda frame,name,args,key:runtime.execute_action(frame,name,args,idempotency_key=key))
         workflow={'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1,2]},'output':'sum'},
@@ -137,8 +137,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         self.assertIn('list[TYPE]',client.prompts[0]['instruction'])
 
     def test_native_failure_replans_without_losing_completed_output(self):
-        from runtime.unified import TaskRuntime,Action,ActionRegistry
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         registry=ActionRegistry();calls=[]
         def fail():calls.append('fail');raise PermissionError('HTTP 401')
         registry.register(Action('lookup',fail,{},'dict',execution_type='mutable_read'))
@@ -154,8 +154,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         self.assertEqual(calls,['fail']);self.assertEqual(runner.state['outcomes']['root'][0]['error_type'],'authentication_error')
 
     def test_uncertain_external_side_effect_not_repeated_by_replan(self):
-        from runtime.unified import TaskRuntime,Action,ActionRegistry
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         registry=ActionRegistry();calls=[]
         def mutation():calls.append('send');raise RuntimeError('connection lost after send')
         registry.register(Action('mutate',mutation,{},'dict',execution_type='external_mutation'))
@@ -166,8 +166,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         self.assertTrue(runner.state['outcomes']['root'][0]['uncertain_side_effect'])
 
     def test_transient_read_retries_once_without_planner_call(self):
-        from runtime.unified import TaskRuntime,Action,ActionRegistry
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         calls=[]
         def read():
             calls.append(1)
@@ -180,8 +180,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         self.assertEqual(runtime.retrieve_binding('root','root:result').value,{'value':42})
 
     def test_replan_can_consume_resolved_partial_output(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'complete':False,'steps':[{'id':'first','skill':'calculate','goal':'first','inputs':{'values':[1]},'output':'first'}]},'root')
         runtime.create_binding('root',{'id':'root:partial','name':'partial','data_type':'list'})
@@ -190,15 +190,15 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         runner.run_until_idle();self.assertEqual(runtime.retrieve_binding('root','root:total').value,5)
 
     def test_incomplete_plan_without_planner_becomes_blocked(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'complete':False,'steps':[{'id':'first','skill':'calculate','goal':'first','inputs':{'values':[1]},'output':'first'}]},'root')
         runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'blocked')
 
     def test_replan_rejects_archived_output_before_creating_frame(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'complete':False,'steps':[{'id':'first','skill':'calculate','goal':'first','inputs':{'values':[1]},'output':'first'}]},'root')
         runtime.create_binding('root',{'id':'root:old','name':'old','data_type':'json'});runtime.store.archive_binding('root:old')
@@ -207,8 +207,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         self.assertNotIn('root:new',runtime.frames)
 
     def test_repeated_authorization_failure_blocks_without_planner_loop(self):
-        from runtime.unified import TaskRuntime,Action,ActionRegistry
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         calls=[]
         def read(path):calls.append(path);raise PermissionError('authorization_required_or_denied')
         registry=ActionRegistry();registry.register(Action('document',read,{'path':'str'},'dict',execution_type='mutable_read'))
@@ -221,16 +221,16 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         runner.run_until_idle();self.assertEqual(calls,['initial','different']);self.assertEqual(len(plans),1);self.assertEqual(runtime.frames['root'].status,'blocked')
 
     def test_skill_completion_without_contract_does_not_claim_goal_verified(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root')
         result=runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'completed')
         self.assertEqual(result['completion_assessments']['root']['structural'],'unverified');self.assertEqual(result['completion_assessments']['root']['semantic'],'unverified')
 
     def test_missing_completion_requirement_blocks_and_persists(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'resolved','binding':'root:required'}]})
         runner.run_until_idle();self.assertEqual(runtime.frames['root'].status,'blocked');self.assertEqual(runner.state['completion_assessments']['root']['structural'],'unsatisfied')
@@ -240,15 +240,15 @@ class AutonomousWorkplaceTests(unittest.TestCase):
             self.assertEqual(restored.frames['root'].status,'blocked')
 
     def test_deterministic_completion_contract_does_not_claim_semantic_satisfaction(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1,2]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'equals','binding':'root:total','value':3}]})
         result=runner.run_until_idle();self.assertEqual(result['completion_assessments']['root']['structural'],'satisfied');self.assertEqual(result['completion_assessments']['root']['semantic'],'unverified')
 
     def test_unmet_completion_requirement_can_replan_without_losing_output(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();calls=[]
         def replan(root,error):
             calls.append(error);return {'steps':[{'id':'required','skill':'calculate','goal':'produce required','inputs':{'values':[2]},'output':'required'}]}
@@ -259,8 +259,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
         self.assertEqual(runner.state['completion_assessments']['root']['structural'],'satisfied')
 
     def test_completion_receipt_must_be_terminal_and_in_task_scope(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.completion_contract import validate_contract
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.completion_contract import validate_contract
         runtime=TaskRuntime();runtime.create_task('goal',task_id='root');runtime.create_subtask('root','child',task_id='child');runtime.create_task('other',task_id='other')
         runtime.receipts['done']={'signature':{'frame':'child','action':'deliver'},'result':{'status':'completed'}}
         runtime.receipts['waiting']={'signature':{'frame':'child','action':'deliver'},'result':{'status':'waiting'}}
@@ -271,23 +271,23 @@ class AutonomousWorkplaceTests(unittest.TestCase):
             with self.assertRaises(ValueError):validate_contract(runtime,'root',check(key))
 
     def test_completion_contract_reports_partial_without_implying_semantic_success(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'resolved','binding':'root:total'},{'kind':'resolved','binding':'root:missing'}]})
         result=runner.run_until_idle();assessment=result['completion_assessments']['root']
         self.assertEqual(assessment['structural'],'partial');self.assertEqual(assessment['semantic'],'unverified');self.assertEqual(runtime.frames['root'].status,'blocked')
 
     def test_unknown_completion_check_is_unverifiable(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         runner.install('sum',{'steps':[{'id':'sum','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'total'}]},'root',completion_contract={'checks':[{'kind':'semantic_magic','binding':'root:total'}]})
         result=runner.run_until_idle();self.assertEqual(result['completion_assessments']['root']['structural'],'unverifiable');self.assertEqual(runtime.frames['root'].status,'blocked')
 
     def test_completed_fragment_does_not_consume_active_plan_limit(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),replan_fn=lambda root,error:None)
         first={'complete':False,'steps':[{'id':'old'+str(i),'skill':'calculate','goal':'sum','inputs':{'values':[i]},'output':'old'+str(i)} for i in range(10)]}
         runner.install('test',first,'root')
@@ -302,8 +302,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
             self.assertEqual(runtime.frames['root'].status,'completed');self.assertEqual(len(runner.state['archived_steps']['root']),10)
 
     def test_archived_dependency_stays_enforced(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])))
         first={'complete':False,'steps':[{'id':'old','skill':'calculate','goal':'sum','inputs':{'values':[2]},'output':'old'}]}
         runner.install('test',first,'root');runtime.create_subtask('root','sum',outputs=['root:old'],task_id='root:old');runtime.create_binding('root:old',{'id':'root:old','name':'old','data_type':'number','visibility':'descendants'});runtime.resolve_binding('root:old','root:old',2,{'test':True});runtime.complete_task('root:old')
@@ -315,8 +315,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
     def test_deadline_stops_before_next_action_and_snapshot_resumes(self):
         import time
         from datetime import datetime,timedelta,timezone
-        from runtime.unified import TaskRuntime,Action,ActionRegistry
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime,Action,ActionRegistry
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         calls=[]
         def action(value):
             calls.append(value)
@@ -334,8 +334,8 @@ class AutonomousWorkplaceTests(unittest.TestCase):
             self.assertEqual(calls,[1,2]);self.assertEqual(restored.frames['root'].status,'completed')
 
     def test_extension_keeps_waiting_frame_active(self):
-        from runtime.unified import TaskRuntime
-        from runtime.unified.skills import SkillExecutor,SkillPlanner
+        from tulga.runtime.unified import TaskRuntime
+        from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
         runtime=TaskRuntime();runner=SkillExecutor(runtime,SkillPlanner(FakeClient([])),send_fn=lambda f,r,q,k:{'message_id':'message-1'})
         plan={'complete':False,'steps':[{'id':'done','skill':'calculate','goal':'sum','inputs':{'values':[1]},'output':'done'},{'id':'ask','skill':'request_information','goal':'ask','inputs':{'recipient':'A','requirement':'answer','expected_type':'str','question':'Question?'},'output':'answer'}]}
         runner.install('test',plan,'root');runner.run_until_idle();self.assertEqual(runtime.frames['root:ask'].status,'waiting')

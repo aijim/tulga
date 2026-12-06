@@ -1,9 +1,9 @@
 import unittest
 from tau2.runner import build_environment
 from tau2.data_model.message import UserMessage,ToolMessage
-from runtime.unified import TaskRuntime
-from runtime.unified.completion_contract import validate_contract
-from adapters.tau2.adaptive_agent import AdaptiveTauAgent
+from tulga.runtime.unified import TaskRuntime
+from tulga.runtime.unified.completion_contract import validate_contract
+from tulga.adapters.tau2.adaptive_agent import AdaptiveTauAgent
 from tests.test_hybrid_agent import FakeClient
 
 class CompletionTests(unittest.TestCase):

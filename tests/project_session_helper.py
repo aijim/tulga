@@ -2,7 +2,7 @@
 import json,sys
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
-from examples.project_app import ProjectReportingApp
+from tulga.examples.project_app import ProjectReportingApp
 from tulga import TulgaAgent
 from tests.test_hybrid_agent import FakeClient
 from tests.test_workplace_skill_collection import Backend,contacts

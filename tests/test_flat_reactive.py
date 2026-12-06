@@ -63,8 +63,8 @@ class FlatReactiveTests(unittest.TestCase):
  def test_unauthorized_capability_is_never_executed(self):
   agent=TulgaAgent(FakeClient([{'kind':'tool','name':'hidden','arguments':{}}]),Echo());task=agent.submit('try',execution_mode='reactive',budget=1);agent.advance();self.assertEqual(agent.inspect(task)['status'],'blocked')
  def test_flat_table_action_uses_scoped_artifact_and_exact_decimal(self):
-  from adapters.workplace.browser_backend import CombinedBackend
-  from adapters.workplace.table_processing import TableProcessingBackend
+  from tulga.adapters.workplace.browser_backend import CombinedBackend
+  from tulga.adapters.workplace.table_processing import TableProcessingBackend
   spec={'operation':'group_aggregate','missing':'reject','group_by':['employee'],'aggregates':[{'column':'cost','function':'sum','as':'cost'}]}
   plan={'kind':'tool','name':'process_table','arguments':{'binding':'t:table','right_binding':'','spec_json':json.dumps(spec)}}
   table={'schema':{'employee':'string','cost':'decimal'},'rows':[{'employee':'A','cost':'0.10'},{'employee':'A','cost':'0.20'}]}

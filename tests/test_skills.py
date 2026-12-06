@@ -1,10 +1,10 @@
 import json,tempfile,unittest
 from pathlib import Path
 from openpyxl import load_workbook
-from runtime.unified import TaskRuntime
-from runtime.unified.skills import SkillExecutor,SkillPlanner
-from runtime.unified.events import Event
-from workflows.meeting_feedback import SimulatedMessenger,registry
+from tulga.runtime.unified import TaskRuntime
+from tulga.runtime.unified.skills import SkillExecutor,SkillPlanner
+from tulga.runtime.unified.events import Event
+from tulga.workflows.meeting_feedback import SimulatedMessenger,registry
 from tests.test_hybrid_agent import FakeClient
 
 class SkillsTests(unittest.TestCase):

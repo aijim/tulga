@@ -1,8 +1,8 @@
 import tempfile,threading,time,unittest
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
-from runtime.unified.core import TaskRuntime,Action,ActionRegistry
-from runtime.unified.information import InformationResolver,InformationRequirement,FreshnessPolicy
+from tulga.runtime.unified.core import TaskRuntime,Action,ActionRegistry
+from tulga.runtime.unified.information import InformationResolver,InformationRequirement,FreshnessPolicy
 
 AUTH={'environment':'test','tenant':'t','account':'acct','principal':'u','permissions':['catalog.read'],'source':'official'}
 NOW=datetime.now(timezone.utc)
@@ -131,7 +131,7 @@ class InformationTests(unittest.TestCase):
   self.req('two','snapshot','snapshot');self.assertEqual(self.acquire('two','snapshot')['version'],'v2');self.assertEqual(len(self.count),2)
 
  def test_application_does_not_treat_information_store_as_task(self):
-  from runtime.unified.application import StatefulAgent
+  from tulga.runtime.unified.application import StatefulAgent
   self.req('one','r',max_age_seconds=60);self.acquire('one','r')
   app=StatefulAgent(lambda:object(),runtime=self.r)
   self.assertNotIn('__information__',app.planners)

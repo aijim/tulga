@@ -1,8 +1,8 @@
 import json,tempfile,unittest
 from pathlib import Path
-from adapters.workplace.browser_backend import CombinedBackend
-from adapters.workplace.table_processing import TableProcessingBackend
-from runtime.unified.information import InformationResolver
+from tulga.adapters.workplace.browser_backend import CombinedBackend
+from tulga.adapters.workplace.table_processing import TableProcessingBackend
+from tulga.runtime.unified.information import InformationResolver
 from tulga import TulgaAgent
 from tests.test_hybrid_agent import FakeClient
 

@@ -4,8 +4,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from openpyxl import Workbook,load_workbook
 from openpyxl.styles import Font,PatternFill
-from adapters.workplace.workbook_edit import edit_workbook
-from adapters.workplace.docker_backend import DockerWorkspaceBackend
+from tulga.adapters.workplace.workbook_edit import edit_workbook
+from tulga.adapters.workplace.docker_backend import DockerWorkspaceBackend
 
 class WorkbookModificationTests(unittest.TestCase):
  def source(self):
@@ -30,7 +30,7 @@ class WorkbookModificationTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'unsupported features'):edit_workbook(source.getvalue(),json.dumps([{'sheet':'data','cell':'C3','value':0}]))
  def test_broker_transfers_modified_workbook_to_distinct_new_file(self):
   source=self.source()
-  with patch('adapters.workplace.docker_backend.subprocess.run',side_effect=[SimpleNamespace(returncode=0,stdout=source),SimpleNamespace(returncode=0)]) as run:
+  with patch('tulga.adapters.workplace.docker_backend.subprocess.run',side_effect=[SimpleNamespace(returncode=0,stdout=source),SimpleNamespace(returncode=0)]) as run:
    result=DockerWorkspaceBackend('container').execute('modify_workbook',{'path':'/workspace/source.xlsx','output_path':'/workspace/result.xlsx','changes_json':json.dumps([{'sheet':'data','cell':'C3','value':0}])},'edit-1')
   self.assertEqual(result['status'],'completed')
   self.assertIn("p.open('xb')",run.call_args_list[1].args[0][-2])
