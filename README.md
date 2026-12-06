@@ -40,3 +40,5 @@ print(agent.outputs(task)[0]["value"])
 A real backend implements the capability and authorization contracts; a real model client supplies inference. The host drives execution, routes external observations and protects snapshots.
 
 For an offline example, run `python -m examples.reactive_csv`. It uses recorded decisions and does not call a model service.
+
+For the architecture and component guides, see the [architecture guide](docs/TULGA_ARCHITECTURE_GUIDE.md).

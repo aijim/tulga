@@ -45,6 +45,22 @@ flowchart TD
 
 These are logical boundaries rather than a required package layout. The core is intended to operate without initializing a language model; neural operations and controllers consume its contracts. A neural operation can use the same logical invocation pipeline as a planner or reactive controller. External effects go through execution, not directly from a model response.
 
+### Current implementation and dependency direction
+
+The public [`TulgaAgent`](../tulga/agent.py) uses the generic [`ExecutionHost`](../runtime/unified/execution_host.py). A workplace application may compose [`WorkplaceEventAgent`](../adapters/workplace/event_agent.py), which extends that host over the same unified runtime. The host owns credentials, authorization, persistence location, polling and deployment.
+
+| Component | Responsibility | Source |
+|---|---|---|
+| Public facade | Submit, advance, inspect, save and cancel tasks | [tulga/agent.py](../tulga/agent.py) |
+| Execution state | Frames, scoped bindings, actions, receipts and transitions | [runtime/unified/core.py](../runtime/unified/core.py) |
+| Control | Reactive decisions, skills and event coordination | [execution_host.py](../runtime/unified/execution_host.py), [reactive.py](../runtime/unified/reactive.py), [skills.py](../runtime/unified/skills.py), [events.py](../runtime/unified/events.py) |
+| Information | Artifact-backed values, views, requirements and freshness policies | [runtime/artifacts](../runtime/artifacts), [information.py](../runtime/unified/information.py) |
+| Integration | Host-provided capabilities and workplace adapters | [adapters/workplace](../adapters/workplace) |
+
+The older [execution binding](../runtime/execution_binding) and [Python interface](../runtime/python_interface), other agent variants and benchmark adapters are retained for compatibility and research; they are not all on the public execution path.
+
+The intended dependency direction is from controllers and neural interfaces toward core contracts, with application-specific behavior in adapters. The core should not require a particular model provider, benchmark or application. Provider-specific message and tool-call formats belong in model adapters. These are design principles, not a claim that every existing import already satisfies them. Stable contracts for information, operations and execution should permit mapping policies and control strategies to evolve independently.
+
 ### A running example
 
 Consider a request to collect attendance replies and produce a spreadsheet. Operations request information, the execution layer records pending work, and event-driven control waits for replies. A neural operation can interpret free-text replies into typed records. Deterministic operations aggregate the records and write a workbook. The information store connects each result to the original reply and the producing operation. This illustrates the architecture, not a guarantee that every autonomous attendance task succeeds.
@@ -74,7 +90,7 @@ flowchart LR
 
 References identify existing information. Bindings associate information with a task or computational context. A local scope can have temporary bindings and export selected results to its parent. Closing a scope archives non-exported bindings and history rather than deleting the evidence.
 
-The documented control interface supports input and step references with optional paths, and existing runtime binding references of the form `{'$ref': {'binding': ..., 'path': [...]}}`. A returned reference to a resolved local binding can be promoted through control scopes, changing its visibility so the receiver and its descendants can resolve it. Invalid, inaccessible or already archived references are rejected. Export is an explicit sharing operation, not a general grant of access.
+The documented control interface supports input and step references with optional paths, and existing runtime binding references of the form `{'$ref': {'binding': ..., 'path': [...]}}`. When a control specification includes carry, a returned reference to a resolved local binding can be promoted through control scopes, changing its visibility so the receiver and its descendants can resolve it. Invalid, inaccessible or already archived references are rejected. Export is an explicit sharing operation, not a general grant of access.
 
 ### 3.2 Provenance and state
 
@@ -107,7 +123,7 @@ The host registers capabilities through a backend supplied to `TulgaAgent`. The 
 
 ### Available operations
 
-The workplace adapter includes browser, file, messaging, document, spreadsheet and service operations. Table operations cover bounded selection, filtering, sorting, grouping, aggregation and constrained joins; CSV parsing and derived time columns are also documented. `calculate_exact` supports bounded decimal arithmetic (sum, division, mean, percentage and rounding), returning a decimal string. It is available to reactive and procedural execution.
+The workplace adapter includes browser, file, messaging, document, spreadsheet and service operations. Table operations cover bounded selection, filtering, sorting, grouping, aggregation and constrained joins; CSV parsing and derived time columns are also documented. `calculate_exact` supports bounded decimal arithmetic (sum, division, mean, percentage and rounding), returning a dictionary whose `value` is a decimal string. It is available to reactive and procedural execution.
 
 A workbook can be generated from a table through `table_to_rows` and a spreadsheet-writing operation using a reference. Supported transformations are deterministic, but model selection and parameterization are not guaranteed. Workbook edits and PDF page removal create separate outputs, and full fidelity of every document feature is not guaranteed.
 
@@ -146,7 +162,7 @@ Durability has important limits. A saved snapshot is not proof of exactly-once e
 
 An operation receipt proves a recorded outcome, not achievement of the user's goal. A valid Boolean `False` result is not an execution failure. A verification operation can explicitly raise on failure, or a subsequent registered operation can require `True` as a precondition.
 
-Local completion returns a subtask result. Global completion submits or finishes the parent task. The AppWorld experimental bridge excludes root-only completion from child scopes. General scope-level authorization remains the host's responsibility.
+Local completion returns a subtask result. Global completion submits or finishes the parent task. The AppWorld experimental bridge in the experiment repository excludes root-only completion from child scopes. General scope-level authorization remains the host's responsibility.
 
 ## 6. Neural computation interface
 
@@ -166,7 +182,7 @@ An invocation mapping context associates model-visible aliases, information refe
 
 The input mapper answers: what does this model need to know to perform this computation? It selects and presents goals, constraints, relevant information, capabilities and history. A model may see a full manageable value, a reference, a schema, a preview or a relevant subset. The representation should fit the reasoning objective rather than simply minimize tokens.
 
-In a local iteration, the parent owns scheduling. The corrected AppWorld experimental mapper presents the current item, explicit inputs and prior experience instead of implicitly supplying the complete collection or scheduler index. That reduces irrelevant context; it does not prevent a model from attempting another otherwise authorized operation.
+In a local iteration, the parent owns scheduling. The corrected AppWorld experimental mapper in the experiment repository presents the current item, explicit inputs and prior experience instead of implicitly supplying the complete collection or scheduler index. That reduces irrelevant context; it does not prevent a model from attempting another otherwise authorized operation.
 
 Demand-driven views and cache-aware context construction are design directions. Compact representations can increase inspection calls, and stable prompt prefixes may improve caching without reducing prompt length. Neither is automatically cheaper or more accurate.
 
@@ -286,7 +302,7 @@ For exporting notes, a known procedure might read a note, transform its title an
 
 ### 7.5 Experience-guided iteration (experimental)
 
-In the corrected AppWorld research bridge, a completed goal runner captures its local decision/observation trace and result, stores a trace binding, and returns a reference as experience. Carry commits the reference. The next mapper presents that prior trace to the model as advice. Failed traces are retained but do not replace the last successful carry.
+In the corrected AppWorld research bridge (kept in the experiment repository), a completed goal runner captures its local decision/observation trace and result, stores a trace binding, and returns a reference as experience. Carry commits the reference. The next mapper presents that prior trace to the model as advice. Failed traces are retained but do not replace the last successful carry.
 
 ```mermaid
 flowchart LR
@@ -298,7 +314,7 @@ flowchart LR
 
 The trace is not a learned executable procedure. Earlier traces are not automatically embedded recursively; the current policy presents the immediately preceding completed trace. An older exception lesson may therefore remain archived but absent from the next prompt. Automatic retrieval or cumulative advice is a possible future direction, not an implemented general memory subsystem.
 
-Carry is optional in the core. The current AppWorld model-selected `foreach` bridge always enables trace carry; the paired diagnostic uses its own optional experience policy. Structured controls are not generally advertised as model-selectable tools in the standard reactive interface.
+Carry is optional in the core. The AppWorld model-selected `foreach` bridge in the experiment repository always enables trace carry; the paired diagnostic uses its own optional experience policy. Structured controls are not generally advertised as model-selectable tools in the standard reactive interface.
 
 ## 8. Observability and interpretation
 
@@ -310,7 +326,7 @@ Usage records may be incomplete; missing usage does not imply zero cost. Receipt
 
 ## 9. What has been demonstrated?
 
-The following observations are limited to the reported configurations and selected tasks, not general performance claims.
+The following historical observations come from the separate experiment repository, whose scripts and evidence are not included here. They are limited to the reported configurations and selected tasks, not general performance claims.
 
 | Evaluation | Observation | Interpretation |
 |---|---|---|
@@ -336,7 +352,7 @@ A full 28-note export using individual reads/writes, the seven observed setup ca
 
 ## 10. Using Tulga and understanding its boundaries
 
-The public facade is `TulgaAgent`; the host supplies a backend and appropriate application credentials. Structured control is separately accessible through `ControlExecutor`. Base dependencies are Pydantic, OpenAI SDK and OpenPyXL; optional extras include workplace, analysis and temporal-prototype. Workplace/browser integrations may require additional system setup, and benchmark adapters use separate environments. The supplied documentation does not contain a complete public-facade constructor example; refer to the repository's maintained examples for exact startup parameters.
+The public facade is `TulgaAgent`; the host supplies a backend and appropriate application credentials. Structured control is separately accessible through `ControlExecutor`. Base dependencies are Pydantic, OpenAI SDK and OpenPyXL; optional extras include workplace, analysis and temporal-prototype. Workplace/browser integrations may require additional system setup, and benchmark adapters use separate environments. See the [README](../README.md) and [public API](public-api.md) for construction examples.
 
 | Area | Documented status |
 |---|---|
@@ -350,14 +366,30 @@ The public facade is `TulgaAgent`; the host supplies a backend and appropriate a
 | Automatic procedure learning | Not provided |
 | Full OCHS belief/ontology integration | Design direction |
 
+### Component documentation
+
+- [Public API](public-api.md), [execution](execution.md), [actions and skills](actions-and-skills.md), and [events](events.md)
+- [Information management](information-management.md), [state](state-management.md), [context](context-management.md), and [shared information](shared-information.md)
+- [Control capabilities](control-capabilities.md), [workflow control](workflow-control.md), and [planning and models](planning-and-models.md)
+- [Capabilities and integrations](capabilities.md), [native tool calling](native-tool-calling.md), [inspection and tracing](inspection-and-tracing.md), and [persistence and operations](persistence-and-operations.md)
+- [Limitations](limitations.md) and [security remediation](operations/SECURITY_REMEDIATION.md)
+
 ## 11. Current direction
 
 The next stage is broader capability exploration rather than optimization of a single task. TheAgentCompany is relevant for multi-source information retrieval, workplace coordination and artifacts; additional benchmark candidates may cover spreadsheets, monitoring and asynchronous work. Integration feasibility remains to be established. The earlier workplace benchmark needs an isolated environment and reliable metering before resumption.
 
 The main architectural questions are structured operation arguments, usable model-facing composition, information sufficiency and context cost, scope-level authorization, and reliable interruption recovery. Experience selection, parallel control and durable procedural continuation remain open areas. See [roadmap.md](roadmap.md) for the maintained roadmap.
 
+### Design and validation priorities
+
+Keep model proposals separate from authorized execution, preserve provenance and the difference between observations and claims, and use deterministic operations when exact computation is required. Grounding an entity and resolving its reference are separate correctness steps: exact resolution does not prove the original selection was correct. Similarly, a terminal task, a satisfied user goal and an external evaluation result are distinct outcomes.
+
+Validate changes through small end-to-end slices: a reactive data task, a standalone typed neural operation, and an event-driven task that waits and resumes. Check that references avoid regenerating stored data, malformed or unauthorized instructions cannot cause effects, and model-derived records retain their provenance. Test recovery and uncertain external effects explicitly; a snapshot alone cannot prove whether an external action happened. Treat these as validation objectives, not claims that every target has already been achieved.
+
+Open decisions include information and operation contracts, mapping and reference grounding, structured argument composition, scope authorization, durable continuation and recovery, and policies for selecting context. More elaborate memory, automatic strategy selection and procedure learning remain candidates to evaluate against concrete needs rather than required components.
+
 Tulga is an experimental developer-oriented runtime, not a production reliability guarantee or a claim of benchmark superiority. Its purpose is to make neural reasoning and explicit computation composable while keeping information, effects and control understandable.
 
 ---
 
-**Basis:** Revised from the supplied architecture guideline, control-capabilities, capabilities, inspection-and-tracing and roadmap documents, together with the reported December 6 experiments. This is a reader-facing architecture guide rather than a development specification. Implementation details are based on documentation, not an independent source audit. Examples marked conceptual are not runnable API contracts.
+**Basis:** Consolidated from the architecture guideline, component documentation, implementation and reported December 6 experiments in the separate experiment repository. This is a reader-facing architecture guide rather than a development specification. Examples marked conceptual are not runnable API contracts.
