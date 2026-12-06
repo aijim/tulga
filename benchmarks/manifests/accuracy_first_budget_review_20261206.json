@@ -1,0 +1,91 @@
+{
+  "status": "proposed_for_review_no_paid_inference",
+  "approved_previous_benchmark_partitions_usd": {
+    "tulga": 90,
+    "history_pilot": 13.5
+  },
+  "proposed_tulga_allocations_usd": {
+    "retail_total": 30,
+    "retail_per_task": 4,
+    "appworld_total": 40,
+    "appworld_per_task": 8,
+    "workplace_total": 20,
+    "workplace_per_task": 4,
+    "includes_interrupted_prior_conservative_settlement": 0.9103718,
+    "unknown_charge_allowance_within_retail_partition": 1
+  },
+  "matched_history_pilot": {
+    "total_usd": 13.5,
+    "retail_per_task": 4,
+    "appworld_per_task": 8,
+    "workplace_per_task": 4,
+    "note": "caps exceed batch when summed; batch ceiling applies"
+  },
+  "limits": {
+    "retail_official_steps": 40,
+    "retail_errors": 5,
+    "appworld_agent_decisions": 30,
+    "appworld_interactions": 60,
+    "workplace_agent_decisions": 40,
+    "workplace_soft_deadline_seconds": 900,
+    "request_bytes": 1000000,
+    "output_caps": "retain benchmark-specific predeclared caps"
+  },
+  "accounting": {
+    "tier": "standard direct OpenAI only, verified by request configuration and provider response or fail closed",
+    "input_bound_assumption": "serialized UTF-8 bytes + 10000 tokens, text-only; must validate and fail closed if provider usage exceeds bound",
+    "sol_reserve_and_settle_usd_per_million": "input 5 output 10 at <=272000 input token bound/usage; input 10 output 15 above, charging all input at maximum 12h cache-write rate without discounts",
+    "mini_usd_per_million": "input 0.8 output 3.2 (conservative 2x standard short pricing)",
+    "failed_or_unreported_usage": "retain entire reservation and stop; unknown external charges reserved separately",
+    "risk": "local guard is conditional on routing, tier, price and input bound assumptions, not an account-wide hard billing cap",
+    "implementation_status": "offline calculation prototype only; no enforcing shared ledger or integration yet"
+  },
+  "counterfactual_interrupted_run": {
+    "actual_original_settlement_usd": 0.9103718,
+    "proposed_counterfactual_settlement_usd": 0.4573318,
+    "next_proposed_reservation_usd": 0.380455,
+    "counterfactual_projected_usd": 0.8377868,
+    "actual_estimated_inference_usd": 0.2310274,
+    "does_not_change_old_ledger": true
+  },
+  "readiness": {
+    "retail_model_evaluator_tasks": [
+      "16",
+      "21",
+      "24",
+      "39",
+      "44",
+      "59",
+      "76",
+      "113"
+    ],
+    "retail_evaluator_metering": "not integrated; existing runner fails closed",
+    "official_evaluator_models": [
+      "gpt-5.4-mini-2026-03-17",
+      "gpt-5.5"
+    ],
+    "appworld_offline_world_and_evaluator": "5 of 5 initialized and returned under Python socket blocking",
+    "workplace_images": "5 pinned manifest images pulled, offline container creation succeeded",
+    "workplace_services": "not initialized; runtime and full metering not verified",
+    "workplace_imports": "pandas and cryptography available on five; openpyxl absent on finance-find-signatories and admin-employee-info-reconciliation; necessity unverified",
+    "proxy_gap": "candidate BaseException from settlement can escape generic Exception handler; fail-closed process behavior and no bypass need tests"
+  },
+  "future_steps": [
+    "review/approval before paid inference",
+    "integrate and test single enforcing budget ledger and counters across all agent/simulator/evaluator processes, output caps and service tiers",
+    "meter original official evaluator model calls without altering scoring semantics and verify pinned evaluator models/rates",
+    "ensure workplace simulator and evaluator cannot bypass proxy and initialize isolated services without charging",
+    "freeze exact harness/source and durable evidence; then retail 27 R/H with clean fresh runs and preserve interrupted run"
+  ],
+  "pricing_sources": [
+    "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+    "https://developers.openai.com/api/docs/models/gpt-4.1-mini",
+    "https://developers.openai.com/api/docs/models/gpt-5.5",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+  ],
+  "source_sha256": {
+    "experiments/accuracy_budget_accounting.py": "4433ff8e7ddff9fcf1d87c66ffd652b74b25063b7f4bc1ab2f1e281b42b32b2d",
+    "tests/test_accuracy_budget_accounting.py": "5e98d69f0694db3dc99ad03295c6afab04d8edb6e67bfc31a89cab88d3def04c"
+  },
+  "estimated_total_usd": "approximately $20\u2013$65 for current Tulga runs plus $2.5\u2013$11 for 3-run history pilot; evaluator, missing usage and failed requests unknown; highly uncertain"
+}
