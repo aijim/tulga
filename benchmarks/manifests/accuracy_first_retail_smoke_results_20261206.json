@@ -1,0 +1,40 @@
+{
+  "status": "stopped_after_history_unverified_response_tier",
+  "source_manifest": "benchmarks/manifests/accuracy_first_retail_smoke_20261206.json",
+  "tulga": {
+    "task": "27",
+    "official_reward": 0.0,
+    "termination": "user_stop",
+    "agent_calls": 8,
+    "simulator_calls": 3,
+    "agent_input_tokens": 73253,
+    "agent_cache_write_tokens": 73229,
+    "agent_cached_tokens": 0,
+    "agent_output_tokens": 451,
+    "simulator_input_tokens": 1657,
+    "simulator_output_tokens": 80,
+    "estimated_usd": 0.1884213,
+    "settled_conservative_usd": 0.3723566,
+    "independent_correctness": "not established"
+  },
+  "history": {
+    "task": "27",
+    "official_reward": null,
+    "runtime": "incomplete",
+    "official_evaluator_run": false,
+    "agent_calls": 1,
+    "simulator_calls": 1,
+    "agent_input_tokens": 3623,
+    "agent_output_tokens": 62,
+    "simulator_input_tokens": 458,
+    "simulator_output_tokens": 66,
+    "service_tier": "missing in transformed agent response",
+    "outstanding_usd": 0.179215,
+    "settled_simulator_usd": 0.0005776
+  },
+  "previous_interrupted_retail_settlement_usd": 0.9103718,
+  "unknown_allowance_usd": 1,
+  "actual_billing": "unknown",
+  "raw": "results/performance_baseline_accuracy_20261206/retail/",
+  "remaining_benchmark_tasks": "not launched"
+}
