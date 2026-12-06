@@ -123,27 +123,32 @@ def transform(left, spec, right=None):
             def minute(value):
                 if not isinstance(value,str) or not re.fullmatch(r'(?:[01]?\d|2[0-3]):[0-5]\d',value):raise ValueError('time must be HH:MM')
                 h,m=map(int,value.split(':'));return h*60+m
+            def require_rule_fields(rule, required, label):
+                missing=sorted(required-set(rule));unexpected=sorted(set(rule)-required, key=str)
+                if missing or unexpected:
+                    raise ValueError(f'{label}; required fields: {sorted(required)}; missing: {missing}; unexpected: {unexpected}')
             for rule in rules:
                 if not isinstance(rule,dict):raise ValueError('invalid derived column')
                 kind=rule.get('function');name=rule.get('as')
                 if not isinstance(name,str) or not name or len(name)>128 or name in schema:raise ValueError('invalid derived column name')
                 if len(schema)>=MAX_COLUMNS:raise ValueError('output column limit exceeded')
                 if kind=='time_difference':
-                    if set(rule)!={'function','start','end','as'}:raise ValueError('invalid time difference')
+                    require_rule_fields(rule,{'function','start','end','as'},'invalid time difference')
                     start,end=rule['start'],rule['end'];_columns([start,end],schema)
                     if schema[start]!='string' or schema[end]!='string':raise ValueError('time columns must be strings')
                     values=[minute(b)-minute(a) for a,b in zip(frame[start],frame[end])]
                     if any(v<0 for v in values):raise ValueError('overnight time differences require dates')
                     frame[name]=values;schema[name]='integer'
                 elif kind=='time_between':
-                    if set(rule)!={'function','column','lower','upper','inclusive','as'} or type(rule['inclusive']) is not bool:raise ValueError('invalid time range')
+                    require_rule_fields(rule,{'function','column','lower','upper','inclusive','as'},'invalid time range')
+                    if type(rule['inclusive']) is not bool:raise ValueError('invalid time range; inclusive must be a boolean')
                     col=rule['column'];_columns([col],schema)
                     if schema[col]!='string':raise ValueError('time column must be string')
                     lower,upper=minute(rule['lower']),minute(rule['upper'])
                     if lower>upper:raise ValueError('invalid time range')
                     frame[name]=[int(lower<=minute(v)<=upper) if rule['inclusive'] else int(lower<minute(v)<upper) for v in frame[col]];schema[name]='integer'
                 elif kind=='time_after':
-                    if set(rule)!={'function','column','threshold','as'}:raise ValueError('invalid time comparison')
+                    require_rule_fields(rule,{'function','column','threshold','as'},'invalid time comparison')
                     col=rule['column'];_columns([col],schema)
                     if schema[col]!='string':raise ValueError('time column must be string')
                     threshold=minute(rule['threshold']);frame[name]=[int(minute(v)>threshold) for v in frame[col]];schema[name]='integer'
@@ -160,7 +165,7 @@ def transform(left, spec, right=None):
                         if not b:raise ValueError('division by zero')
                         values.append((Decimal(a)/(Decimal(b)*scale)).quantize(quantum,rounding=ROUND_HALF_EVEN))
                     frame[name]=values;schema[name]='decimal'
-                else:raise ValueError('unsupported derived operation')
+                else:raise ValueError('unsupported derived operation; each derived rule requires function: time_difference, time_between, time_after, or divide')
         elif op == 'join':
             join=spec.get('join')
             if not isinstance(join,dict) or set(join)!={'keys','how','cardinality'} or join['how'] not in ('inner','left') or join['cardinality'] not in ('one_to_one','one_to_many','many_to_one'): raise ValueError('invalid join specification')
