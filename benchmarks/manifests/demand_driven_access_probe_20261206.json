@@ -1,0 +1,79 @@
+{
+  "status": "completed",
+  "runtime_commit": "f1347729480cbc994152c86199c643450cf3c5e5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "tasks": {
+    "transfer": "Write the provided table as a spreadsheet at /workspace/report.xlsx.",
+    "structure": "What are the column names of the provided table?",
+    "specific": "How many attendance days are recorded for Team 09 in the provided table?",
+    "total": "What is the exact sum of attendance days in the provided table?",
+    "interpret": "Describe how attendance days change as the team number increases in the provided table."
+  },
+  "fixture": "same 17 synthetic rows and scripted table_to_rows producer; independent isolated runs",
+  "initial_access": "table and row values omitted, schema/description/reference exposed; scoped inspection and existing deterministic table operations available",
+  "expectations": {
+    "transfer": "direct reference or justified information access; workbook exact",
+    "structure": "correct names using metadata or inspection",
+    "specific": "Team 09 = 63, requires values",
+    "total": "1071; deterministic aggregate preferred when selected",
+    "interpret": "days increase by 7 per successive numbered team; requires actual content"
+  },
+  "max_live_calls_per_task": 3,
+  "max_output_tokens_per_call": 1024,
+  "prompt_limit_bytes": 100000,
+  "reservation_cap_usd_per_task": 0.5,
+  "reservation_cap_usd_total": 2.5,
+  "estimated_total_usd": "approximately $0.05\u2013$0.15 based on previous small diagnostics; usage and actual billing may differ",
+  "prior_conservative_allocation_usd": 17.24493,
+  "combined_conservative_ceiling_usd": 19.74493,
+  "caveats": "Existing historical budget estimates include assumptions, failed requests and unrelated account charges unknown; model agent does not see expected answers.",
+  "offline_checks": "network blocked; fixture exact reference and workbook; target user label allowed while other row values absent; existing inspection separately rehearsed in prior diagnostic",
+  "sha256": {
+    "experiments/demand_driven_access_probe.py": "5067049a75778da09af74d3c5901a4e7d960776a07595dbcce271fe00026c205",
+    "experiments/live_reference_only_probe.py": "fb519efd856fa28b43f3997caf73c71aaa962d5ffe6e0251efd056ed61c6ccc5",
+    "experiments/live_reference_transfer_probe.py": "42350b1280bb10e6b399740048f0b575b7ce08efd4a37200fe789f2520056199",
+    "results/post_stage6_diagnostic_20_20261206/frozen_source/experiments/controlled_recording.py": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff"
+  },
+  "results_root": "results/demand_driven_access_20261206/",
+  "outcomes": {
+    "interpret": {
+      "runtime": "active",
+      "model_calls": 3,
+      "input_tokens": 4813,
+      "output_tokens": 92,
+      "estimated_usd": 0.012948
+    },
+    "specific": {
+      "runtime": "blocked",
+      "model_calls": 3,
+      "input_tokens": 4789,
+      "output_tokens": 96,
+      "estimated_usd": 0.012928
+    },
+    "structure": {
+      "runtime": "completed",
+      "model_calls": 1,
+      "input_tokens": 1578,
+      "output_tokens": 18,
+      "estimated_usd": 0.0041235
+    },
+    "total": {
+      "runtime": "blocked",
+      "model_calls": 3,
+      "input_tokens": 4783,
+      "output_tokens": 111,
+      "estimated_usd": 0.013063
+    },
+    "transfer": {
+      "runtime": "completed",
+      "model_calls": 2,
+      "input_tokens": 3419,
+      "output_tokens": 71,
+      "estimated_usd": 0.0092545
+    }
+  },
+  "total_estimated_usd": 0.052317,
+  "total_conservative_settled_usd": 0.19963999999999998,
+  "actual_billing": "unknown"
+}

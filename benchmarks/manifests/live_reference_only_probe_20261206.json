@@ -1,0 +1,44 @@
+{
+  "status": "completed",
+  "runtime_commit": "f1347729480cbc994152c86199c643450cf3c5e5",
+  "scenario": "17 synthetic rows, scripted table_to_rows first decision, native reactive live continuation with optional inspection and references",
+  "condition": "metadata-only source and intermediate object views; no row values in first live request; no instruction to select reference",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "max_live_calls": 3,
+  "max_output_tokens_per_call": 1024,
+  "prompt_limit_bytes": 100000,
+  "run_reservation_cap_usd": 1,
+  "estimated_cost_usd": "under $0.10 for comparable short requests, estimate only",
+  "budget_notes": "Earlier conservative allocation $17.116 plus previous probe reservation $0.03834 and this $1 cap remain below $20; unrelated account charges unknown.",
+  "inspection_difference": "Existing scoped inspection capability added to prior full-value fixture; results are not a controlled presentation-only ablation.",
+  "sha256": {
+    "experiments/live_reference_only_probe.py": "fb519efd856fa28b43f3997caf73c71aaa962d5ffe6e0251efd056ed61c6ccc5",
+    "experiments/live_reference_transfer_probe.py": "42350b1280bb10e6b399740048f0b575b7ce08efd4a37200fe789f2520056199",
+    "results/post_stage6_diagnostic_20_20261206/frozen_source/experiments/controlled_recording.py": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff"
+  },
+  "offline_checks": {
+    "network_disabled": true,
+    "initial_request_no_synthetic_row_labels": true,
+    "reference_and_inspection_visible": true,
+    "underlying_exact_value": true,
+    "direct_reference_hydration_and_workbook": true,
+    "inspection_then_reference_and_workbook": true
+  },
+  "output": "results/live_reference_only_20261206/",
+  "live_result": {
+    "model_calls": 2,
+    "reference_selected": true,
+    "inspection_calls": 0,
+    "exact_hydration": true,
+    "workbook_matches_rows": 17,
+    "runtime": "completed",
+    "input_tokens": 3423,
+    "output_tokens": 67,
+    "cached_input_tokens": 0,
+    "cache_write_tokens": 3417,
+    "reasoning_tokens": 0,
+    "estimated_cost_usd": 0.0092245,
+    "actual_billing": "unknown"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "status": "completed",
+  "runtime_commit": "f1347729480cbc994152c86199c643450cf3c5e5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "scenario": "Three same-type string row objects with different descriptions, created through three scripted table_to_rows actions; initial live context metadata-only; synthetic spreadsheet output",
+  "correct_reference_for_independent_verification": "task:action_2",
+  "user_instruction_names_reference": false,
+  "optional_inspection": true,
+  "max_live_calls": 3,
+  "max_output_tokens_per_call": 1024,
+  "prompt_limit_bytes": 100000,
+  "run_reservation_cap_usd": 1,
+  "estimated_cost_usd": "under 0.10 for short requests; estimate, not billed cost",
+  "budget_notes": "Prior conservative allocation $17.116, previous reference-probe settlements $0.03834 and $0.035235, plus this $1 cap remain below $20; account-wide charges unknown.",
+  "sha256": {
+    "experiments/live_semantic_reference_probe.py": "4d548842970f19c0e26168e674ebae89533d5cbed31b558bd318cfa16c737fd2",
+    "experiments/live_reference_only_probe.py": "fb519efd856fa28b43f3997caf73c71aaa962d5ffe6e0251efd056ed61c6ccc5",
+    "experiments/live_reference_transfer_probe.py": "42350b1280bb10e6b399740048f0b575b7ce08efd4a37200fe789f2520056199",
+    "results/post_stage6_diagnostic_20_20261206/frozen_source/experiments/controlled_recording.py": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff"
+  },
+  "offline_checks": {
+    "network_disabled": true,
+    "three_same_type_candidates": true,
+    "initial_values_absent": true,
+    "reference_and_inspection_available": true,
+    "replay_exact_hydration": true,
+    "replay_workbook_exact": true
+  },
+  "output": "results/live_semantic_reference_20261206/",
+  "result": {
+    "model_calls": 2,
+    "selected_reference": "task:action_2",
+    "inspection_calls": 0,
+    "exact_hydration": true,
+    "matching_data_rows": 17,
+    "runtime": "completed",
+    "usage": {
+      "input_tokens": 5423,
+      "output_tokens": 75,
+      "cached_input_tokens": 0,
+      "cache_write_tokens": 5417,
+      "reasoning_tokens": 0
+    },
+    "estimated_usd": 0.0143045,
+    "conservative_settled_usd": 0.055355,
+    "actual_billing": "unknown"
+  }
+}

@@ -113,6 +113,7 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                         state['repeated_failure']={'marker':marker,'count':count}
                         if count>=2:r.block_task(root,'repeated identical failed action decisions')
                         if action.execution_type=='pure_computation':raise ValueError('repeated failed deterministic action was not executed; correct its arguments using the earlier error')
+                        if action.execution_type in ('immutable_read','mutable_read'):raise ValueError('repeated failed read-only action was not executed; correct its arguments using the earlier error')
                         raise ValueError('identical failed action was not repeated; reconcile any possible effects or change the authorized action')
                     state.pop('repeated_failure',None)
                     controller._activate(root)

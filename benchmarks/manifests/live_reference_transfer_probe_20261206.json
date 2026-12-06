@@ -1,0 +1,40 @@
+{
+  "status": "completed",
+  "runtime_commit": "f1347729480cbc994152c86199c643450cf3c5e5",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "condition": "native reactive, full manageable value, optional reference syntax, no reference preference in task",
+  "scenario": "17 synthetic department rows; prerecorded first table_to_rows decision; subsequent decisions live; isolated writer",
+  "max_live_calls": 3,
+  "max_output_tokens_per_call": 1024,
+  "prompt_limit_bytes": 100000,
+  "run_reservation_cap_usd": 1,
+  "estimated_usage_cost": "likely below $0.10 for short prompts, not guaranteed",
+  "prior_diagnostic_reservation_assumption": 17.116,
+  "budget_ceiling_usd": 20,
+  "note": "Conservative reservations include prior $1 allowance and previously settled records; account-wide billed charges and costs outside the ledger unknown. Stop on preflight, missing usage, provider failure, guard rejection or three live calls.",
+  "sha256": {
+    "experiments/live_reference_transfer_probe.py": "42350b1280bb10e6b399740048f0b575b7ce08efd4a37200fe789f2520056199",
+    "frozen_experiment_guard": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff"
+  },
+  "raw_output": "results/live_reference_transfer_20261206/",
+  "live_started": true,
+  "result": {
+    "live_model_calls": 2,
+    "seed_operation": "scripted, not live inference",
+    "reference_selected": true,
+    "writer_called": true,
+    "exact_argument_hydration": true,
+    "independent_workbook_rows_match": 17,
+    "runtime": "completed",
+    "input_tokens": 3735,
+    "cache_write_tokens": 3729,
+    "cached_input_tokens": 0,
+    "output_tokens": 66,
+    "reasoning_tokens": 0,
+    "estimated_usd_standard_30m_cache": 0.009995,
+    "conservative_reservation_usd": 0.03834,
+    "billed_cost": "unknown",
+    "official_benchmark": "not applicable"
+  }
+}

@@ -97,6 +97,8 @@ class ReactiveRepeatTests(unittest.TestCase):
         bad={'kind':'tool','name':'echo','arguments':{'value':'x'}};backend=Uncertain()
         agent=TulgaAgent(FakeClient([bad,bad]),backend);task=agent.submit('work',task_id='task',budget=6)
         agent.advance(max_steps=2);self.assertEqual(agent.inspect(task)['status'],'active');self.assertEqual(len(backend.calls),1)
+        history=agent._controller.runtime.agent_state['__flat_reactive__'][task]['history']
+        self.assertIn('reconcile any possible effects',history[-1]['error'])
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'snapshot';agent.save(path);restored_backend=Uncertain()
             agent=TulgaAgent.resume(path,FakeClient([bad]),restored_backend);agent.advance()
