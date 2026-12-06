@@ -1,0 +1,101 @@
+{
+  "status": "stopped_after_attendance_budget_guard",
+  "runtime_commit": "895d0a18006e9b562a67262e37f04342aae60ef7",
+  "source": "/home/shui/OCHS4/results/post_stage6_diagnostic_20_20261206/frozen_source",
+  "overall_usd": 20,
+  "prior_partial_run_allowance_usd": 1,
+  "budget_method": "Separate conservative reservations; never exceed $19 cumulative authorized reservations including $1 prior allowance; allocate run partitions before launch. Not a provider account-wide hard cap.",
+  "retail_smoke_cap_usd": 2.5,
+  "prompt_bytes": 1000000,
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "tau2_user": "gpt-4.1-mini",
+  "retail_task": "0",
+  "condition": "full_history",
+  "stop_rules": "Stop on first guard, missing usage, auth, provider or unmetered inference failure. Inspect two smoke results before remaining tasks.",
+  "sha256": {
+    "experiments/controlled_recording.py": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff",
+    "experiments/controlled_tau2_smoke.py": "ac27e2c6f791ff8b06c67d18d7f37e20066b9c4a5afd99bbe0eaef1b87475442",
+    "experiments/workplace_regression_driver.py": "4d1bd369fcddda606f4bb3bae9c0d69bb942d48ed721009b02f16b76d482e0ca",
+    "experiments/workplace_regression_runner.py": "990e913708ac9cffc0185881578d1c525230944c335995f40c59ebdfcb317c4d",
+    "experiments/workplace_metered_proxy.py": "25c739d8db689d124cf69bc276085828cf7216889ff2682e3e8b0bd203b961a2",
+    "tests/test_smoke_budget_guard.py": "0e6eca94effc4df618b3b02ab7e5c5833e785aa263beb479e18ba763a623638d"
+  },
+  "prior_attempt": "results/post_stage6_diagnostic_20261206/retail/",
+  "smoke_results": {
+    "retail_0": {
+      "official_reward": 1.0,
+      "agent_calls": 11
+    },
+    "workbook": {
+      "official_score": "6/6",
+      "runtime": "completed",
+      "source_preserved": true,
+      "questions_verified": "2809 and 1755/1776",
+      "formats": "bounded openpyxl check"
+    }
+  },
+  "additional_retail": {
+    "tasks": [
+      "1",
+      "7",
+      "27",
+      "93"
+    ],
+    "batch_reservation_limit": 8.5,
+    "per_run_reservation_limit": 2.5,
+    "sequential": true,
+    "stop_on_infrastructure_or_guard_error": true
+  },
+  "note": "Historical runner embeds stale c840ef5 metadata; actual runtime source is the frozen runtime_commit above.",
+  "budget_usd": 20,
+  "workplace_agent_batch_cap": 3,
+  "workplace_simulator_batch_cap": 0.25,
+  "prior_partial_reservation_allowance": 1,
+  "outcomes": {
+    "tau2_0": 1.0,
+    "tau2_1": 1.0,
+    "tau2_7": 1.0,
+    "tau2_27": 0.0,
+    "tau2_93": 0.0,
+    "workbook": "6/6",
+    "attendance": "1/4 on interrupted partial execution",
+    "appworld": "not run"
+  },
+  "appworld_prepared_candidate": {
+    "status": "frozen_before_appworld_model_calls",
+    "task_order": [
+      "50e1ac9_1",
+      "50e1ac9_2",
+      "b119b1f_1"
+    ],
+    "runtime_commit": "895d0a18006e9b562a67262e37f04342aae60ef7",
+    "benchmark_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "controller": "reactive",
+    "calls": 8,
+    "interactions": 30,
+    "output_tokens": 2048,
+    "prompt_bytes": 1000000,
+    "batch_reservation_usd": 7.25,
+    "per_run_reservation_usd": 7.25,
+    "full_batch_reservation_partitions": {
+      "prior_partial_allowance": 1,
+      "retail": 8.5,
+      "workplace_agent": 3,
+      "workplace_simulator": 0.25,
+      "appworld": 7.25,
+      "total": 20
+    },
+    "warning": "Conservative budget partitions do not cap provider account billing; stop at first guard or infrastructure failure. Official evaluator is executed with Python network connections blocked; evaluator needing network will fail, not be silently changed.",
+    "offline_tests": "AppWorld deterministic tool/evaluator smoke and two candidate client-guard tests passed with Python IPv4/IPv6 sockets blocked.",
+    "sha256": {
+      "experiments/post_stage6_appworld.py": "cee724fa40fb72ba7397e86a8b4da2b132935d6360fe2aa04a8946c82a087779",
+      "experiments/controlled_recording.py": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff",
+      "tests/test_post_stage6_appworld.py": "83feaf1774d9222993c247a106ce134c30fd6c7b7146c742ea11d424f53441f5"
+    }
+  },
+  "private_path": "results/post_stage6_diagnostic_20_20261206/",
+  "metering_limit_note": "Estimated reservations and provider usage are not account-wide billed spending guarantees."
+}

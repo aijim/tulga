@@ -1,0 +1,66 @@
+{
+  "status": "stopped_after_first_run_before_workplace",
+  "runtime_commit": "895d0a18006e9b562a67262e37f04342aae60ef7",
+  "source": "/home/shui/OCHS4/results/post_stage6_diagnostic_20261206/frozen_source",
+  "budget_usd": {
+    "retail_agent_and_simulator": 1.5,
+    "workplace_agent": 1.3,
+    "workplace_simulator_and_evaluator": 0.2,
+    "total": 3
+  },
+  "model": "gpt-6.2-sol",
+  "simulator": "gpt-4.1-mini",
+  "rates_per_million": {
+    "gpt-6.2-sol": {
+      "input_upper_assumption": 10,
+      "output": 15
+    },
+    "gpt-4.1-mini": {
+      "input_upper_assumption": 0.7,
+      "output_upper_assumption": 2.8
+    }
+  },
+  "reservations_note": "Assumes standard tier and usage bounded by UTF-8 bytes plus fixed message overhead; not account-wide hard billing cap. Failed/missing usage retain reservations; stop at missing usage.",
+  "candidate_harness_sha256": {
+    "experiments/controlled_recording.py": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff",
+    "experiments/controlled_tau2_smoke.py": "6c9cc7349d744dada1f5778ceb6862885740e1bd65ab5296847e9d3835f82976",
+    "experiments/workplace_regression_driver.py": "4d1bd369fcddda606f4bb3bae9c0d69bb942d48ed721009b02f16b76d482e0ca",
+    "experiments/workplace_regression_runner.py": "990e913708ac9cffc0185881578d1c525230944c335995f40c59ebdfcb317c4d",
+    "experiments/workplace_metered_proxy.py": "25c739d8db689d124cf69bc276085828cf7216889ff2682e3e8b0bd203b961a2",
+    "tests/test_smoke_budget_guard.py": "0e6eca94effc4df618b3b02ab7e5c5833e785aa263beb479e18ba763a623638d"
+  },
+  "tasks": {
+    "retail": "0",
+    "workplace": "ds-fix-table-values-and-missing-answers"
+  },
+  "previous_result_preserved": true,
+  "runner_sha_not_production_change": true,
+  "offline_guard_tests": "8 passed, 4 subtests passed, one warning; Python socket blocked",
+  "old_guard_tests": "3 old tests failed due to intentional changed rate and fail-closed missing-usage behavior; six passed and four subtests passed. Candidate-specific checks passed.",
+  "retail_condition": "full_history",
+  "tau2_seed": 42,
+  "max_prompt_bytes": 1000000,
+  "workplace_image_id": "sha256:6bc9af886a6976de08ebc48c123694ae4e84b56f272312f607f1613db8139a15",
+  "result": {
+    "benchmark": "tau2_retail",
+    "task": "0",
+    "condition": "full_history",
+    "official_reward": null,
+    "official_evaluator_run": false,
+    "runtime": "active when budget stopped",
+    "agent_calls": 9,
+    "simulator_calls": 4,
+    "input_tokens": {
+      "agent": 86276,
+      "simulator": 2575
+    },
+    "output_tokens": {
+      "agent": 597,
+      "simulator": 236
+    },
+    "reserved_usd_upper_estimate": 0.874178,
+    "provider_recorded_usage_based_estimate_usd": 0.223054,
+    "workplace_run": "not started",
+    "note": "Runner reported reservation rejection, but the same sentinel also handles prompt-size rejection; the precise rejection category and attempted size were not recorded. Reservations use conservative rates and request bytes, not billed cost. Actual invoice and missing charges unknown."
+  }
+}

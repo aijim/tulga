@@ -1,0 +1,120 @@
+{
+  "name": "post_stage6_diagnostic_proposal_20261206",
+  "status": "approved_smoke_stopped_after_first_run",
+  "runtime_commit": "895d0a18006e9b562a67262e37f04342aae60ef7",
+  "runtime_tag": "checkpoint/post-architecture-refactoring-20261206",
+  "model": {
+    "agent": "gpt-6.2-sol",
+    "api": "responses",
+    "reasoning_effort": "medium",
+    "tau2_user": "openai/gpt-4.1-mini",
+    "tau2_user_temperature": 0,
+    "workplace_simulator": "openai/gpt-4.1-mini",
+    "note": "one agent model; simulators use their existing separate model; provider aliases are not pinned model snapshots"
+  },
+  "conditions": "One TULGA reactive run per task; no baseline or alternate strategy; historical runs are contextual only.",
+  "tasks": [
+    {
+      "benchmark": "tau2_retail",
+      "id": "0",
+      "phase": "smoke"
+    },
+    {
+      "benchmark": "tau2_retail",
+      "id": "1",
+      "phase": "remaining"
+    },
+    {
+      "benchmark": "tau2_retail",
+      "id": "7",
+      "phase": "remaining"
+    },
+    {
+      "benchmark": "tau2_retail",
+      "id": "27",
+      "phase": "remaining"
+    },
+    {
+      "benchmark": "tau2_retail",
+      "id": "93",
+      "phase": "remaining"
+    },
+    {
+      "benchmark": "appworld_dev",
+      "id": "50e1ac9_1",
+      "phase": "remaining"
+    },
+    {
+      "benchmark": "appworld_dev",
+      "id": "50e1ac9_2",
+      "phase": "remaining"
+    },
+    {
+      "benchmark": "appworld_dev",
+      "id": "b119b1f_1",
+      "phase": "remaining"
+    },
+    {
+      "benchmark": "workplace",
+      "id": "ds-fix-table-values-and-missing-answers",
+      "phase": "smoke"
+    },
+    {
+      "benchmark": "workplace",
+      "id": "hr-check-attendance-multiple-days-department-with-chat",
+      "phase": "remaining"
+    }
+  ],
+  "benchmark_versions": {
+    "tau2_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+    "appworld_commit": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+    "appworld_data": "0.2.0",
+    "workplace_workbook_image": "sha256:6bc9af886a6976de08ebc48c123694ae4e84b56f272312f607f1613db8139a15",
+    "workplace_attendance_image": "sha256:ca69997b172397b357cb2e76088bf3d66c1ba7d9371c4f37707b98406a047f96"
+  },
+  "limits": {
+    "tau2_steps": 30,
+    "tau2_errors": 5,
+    "tau2_seed": 42,
+    "tau2_agent_output_tokens": 2048,
+    "tau2_simulator_output_tokens": 1024,
+    "appworld_model_calls": 8,
+    "appworld_world_interactions": 30,
+    "workplace_agent_model_calls": 18,
+    "workplace_soft_deadline_seconds": 330,
+    "workplace_agent_output_tokens": 16384,
+    "prompt_bytes": 1000000,
+    "smoke_budget_usd": 3,
+    "remaining_budget_usd": 7,
+    "total_budget_usd": 10
+  },
+  "cost_estimate": "Approximately $8-10 total based on prior single runs and standard short-context rates; uncertainty is substantial, AppWorld alone roughly $5.4-6.8 for three tasks depending on task and call count. No billing guarantee.",
+  "preconditions": [
+    "Owner approval before any paid inference, including inference-based authentication.",
+    "Unify or conservatively partition metering across agent, simulator and evaluator; update/validate current rates and retention assumptions.",
+    "AppWorld experimental runner currently lacks shared dollar ledger, crash-safe partial trajectory recording and explicit provider output cap; implement and offline-test these without production changes before running AppWorld.",
+    "Fail closed on unexpected unmetered evaluator or other model calls, missing usage, budget/prompt rejection, authentication or provider/recording failure.",
+    "Verify environment and model authentication without exposing keys after approval, counting any paid calls against the ceiling.",
+    "Run the two smoke tasks only; inspect before deciding whether to continue the remaining eight."
+  ],
+  "availability": {
+    "tau2": "pinned local checkout and five task definitions present; no model-evaluator requirement in selected task criteria",
+    "appworld": "pinned checkout and separate venv present; task environment initialization not yet checked",
+    "workplace": "both pinned images available locally; service initialization and NPC/evaluator metering not yet checked"
+  },
+  "private_results": "results/post_stage6_diagnostic_20261206/ (ignored, restrict access; do not publish raw data)",
+  "recording": "Preserve immutable inference requests/responses, official evaluator outputs, partial trajectories, costs and independent artifact checks; record missing fields and unknown charges explicitly.",
+  "runner_hashes_at_proposal": {
+    "experiments/controlled_tau2_smoke.py": "6a2072467d7a09c708ab997c06a66c01a291a28499a62e5bb31aee600732a1a5",
+    "experiments/controlled_recording.py": "84c399bc798bfc81bc55064b92c2f1d5c7cf50ad62abd0bf9db4843b265ae289",
+    "experiments/cross_appworld_pilot.py": "7ccd91265e67de8032cba526a98ac3ff1525e3523d786fead32b800ae4123687",
+    "experiments/workplace_regression_runner.py": "990e913708ac9cffc0185881578d1c525230944c335995f40c59ebdfcb317c4d",
+    "experiments/workplace_regression_driver.py": "d7cedfe462344392ccc48f8d9823f5bb111aac70eb055d5be3dcb61c0da2fb5a",
+    "experiments/workplace_metered_proxy.py": "25c739d8db689d124cf69bc276085828cf7216889ff2682e3e8b0bd203b961a2",
+    "adapters/appworld/backend.py": "9f69cce0436e8c6f2bf994ddce917a72486fcba82552b3e73c7ea62e50ce8773",
+    "adapters/tau2/v01_reactive.py": "dda4efb9455089868df0748b89e5bb84c10306c4710b70b1c32684ae1692de34",
+    "tulga/agent.py": "88f7ba0fff201d97e7631554fe35550008da107fdb3f85f1f4b77b71190d79f2"
+  },
+  "source_freeze_note": "Runtime fixed at tag; candidate experiment-harness changes must be separately hashed before launch; this proposal is not an executable freeze.",
+  "execution_manifest": "benchmarks/manifests/post_stage6_smoke_20261206.json"
+}
