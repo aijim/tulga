@@ -1,0 +1,46 @@
+{
+  "status": "frozen_before_inference",
+  "candidate_source_commit": "795278a4f8ec7559910bfa66d04464df5d3f29d9",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "base_url": "https://api.openai.com/v1",
+  "python": "3.12.3",
+  "dependencies": {
+    "openai": "3.63.0",
+    "pydantic": "2.14.4",
+    "openpyxl": "3.1.5"
+  },
+  "tasks": {
+    "specific": "How many attendance days are recorded for Team 09 in the provided table?",
+    "total": "What is the exact sum of attendance days in the provided table?",
+    "interpret": "Describe how attendance days change as the team number increases in the provided table."
+  },
+  "same_fixture_and_input_mapper_as": "benchmarks/manifests/demand_driven_access_probe_20261206.json",
+  "fixture": "17 synthetic table rows; scripted table_to_rows first step; metadata presentation, native optional references and scoped inspection",
+  "expected_results": {
+    "specific": "Team 09 has 63 days",
+    "total": "1071 days",
+    "interpret": "days increase by 7 for each consecutive numbered team"
+  },
+  "max_live_calls_per_task": 5,
+  "max_output_tokens_per_call": 1024,
+  "prompt_limit_bytes": 100000,
+  "reservation_cap_usd_per_task": 0.5,
+  "batch_reservation_cap_usd": 1.5,
+  "estimated_cost_usd": "$0.04 to $0.10; estimate based on earlier short runs, actual billing unknown",
+  "execution": "sequential; stop remaining tasks on provider, recording, or budget error",
+  "sha256": {
+    "experiments/demand_driven_access_retest.py": "348518e42e62195f676759fb54ea73f00d484f1b5df0d598c21008555d1ef4a1",
+    "experiments/demand_driven_access_probe.py": "5067049a75778da09af74d3c5901a4e7d960776a07595dbcce271fe00026c205",
+    "experiments/live_reference_only_probe.py": "fb519efd856fa28b43f3997caf73c71aaa962d5ffe6e0251efd056ed61c6ccc5",
+    "experiments/live_reference_transfer_probe.py": "42350b1280bb10e6b399740048f0b575b7ce08efd4a37200fe789f2520056199",
+    "adapters/workplace/inspection.py": "1087e970dad75813795d3d33faff52ce8a32c027484f49c051aa9246d7e9a446",
+    "adapters/workplace/table_processing.py": "0195acbcf7cb7d5c803d27294d60aebace7cfd2ce8f7cb707151a882b481f7b4",
+    "runtime/unified/reactive.py": "f0a3d54b45f693a27490a808197df997b6db0be907c4db788add22d1c4f44f88",
+    "runtime/unified/reactive_mapping.py": "11790ba0a94a8af8b946c983d01530e8290adda2b6b56c9e51868c77e7b9de60",
+    "results/post_stage6_diagnostic_20_20261206/frozen_source/experiments/controlled_recording.py": "5021a3cb935ba70b2d1f1834a49b1988411734545b95b77272be3bb0aff5c1ff"
+  },
+  "raw_results": "results/demand_driven_access_retest_20261206/",
+  "historical_raw_results": "results/demand_driven_access_20261206/",
+  "evaluation": "Record action arguments, errors, inspection results, later request visibility, substantive correctness and whether success is first-attempt or recovered."
+}
