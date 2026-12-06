@@ -59,9 +59,13 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                 proposed=state.pop('pending_response');verify={'instruction':'Assess whether the proposed response and recorded evidence satisfy the original task. Do not invent evidence. Return JSON {"status":"satisfied|incomplete|unverifiable","reason":"..."}.','goal':r.frames[root].goal,'constraints':r.frames[root].constraints,'bindings':views,'history':state['history'],'proposed_response':proposed}
                 state['remaining']-=1;state['calls']+=1;steps+=1;verification_trace={'purpose':'semantic_completion','prompt':redact(verify)}
                 try:
-                    assessment=controller.client.complete(json.dumps(verify,ensure_ascii=False,default=str));verification_trace.update(output=redact(assessment.text),usage={'input_tokens':assessment.input_tokens,'output_tokens':assessment.output_tokens,'reasoning_tokens':((assessment.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},latency_seconds=assessment.latency_seconds)
-                    verdict=json.loads(assessment.text)
-                    if not isinstance(verdict,dict) or verdict.get('status') not in ('satisfied','incomplete','unverifiable') or not isinstance(verdict.get('reason'),str):raise ValueError('invalid semantic completion assessment')
+                    from runtime.unified.neural_mapping import map_prompt_input
+                    def map_assessment(response, context):
+                        verdict=json.loads(response.text)
+                        if not isinstance(verdict,dict) or verdict.get('status') not in ('satisfied','incomplete','unverifiable') or not isinstance(verdict.get('reason'),str):raise ValueError('invalid semantic completion assessment')
+                        return verdict
+                    request=NeuralRequest(r.frames[root].goal,{'prompt':verify},(),'semantic-completion')
+                    verdict,_=invoke_neural(controller.client,request,map_prompt_input,map_assessment,trace=verification_trace,purpose='semantic')
                     state['history'].append({'completion_assessment':deepcopy(verdict)})
                     if verdict['status']!='satisfied':raise ValueError('completion assessment '+verdict['status']+': '+verdict['reason'])
                     bid=root+':answer';r.create_binding(root,{'id':bid,'name':'answer','data_type':'str'});r.resolve_binding(root,bid,proposed,{'source':'model response','invocation_id':state.pop('pending_response_invocation',None)});r.complete_task(root,[bid]);state['outputs'].append(bid)

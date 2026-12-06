@@ -15,6 +15,37 @@ def _serialized(method):
   with self._mutex:return method(self,*args,**kwargs)
  return call
 
+class SnapshotConsistencyError(ValueError):
+ """Restoration rejected persisted state with broken, known host relationships."""
+ def __init__(self, diagnostics):
+  self.diagnostics = diagnostics
+  super().__init__('inconsistent execution snapshot: ' + '; '.join(diagnostics))
+
+
+def _validate_restored_state(runtime, state_key):
+ """Check only relationships explicitly recorded by the host; never infer effects."""
+ state = runtime.agent_state.get(state_key, {})
+ pending = state.get('pending', {})
+ diagnostics = []
+ for frame, execution_ids in state.get('frame_actions', {}).items():
+  if frame not in runtime.frames:
+   diagnostics.append(f'frame_actions references missing frame {frame!r}')
+  for execution_id in execution_ids:
+   entry = pending.get(execution_id)
+   if entry is None:
+    diagnostics.append(f'frame {frame!r} references missing pending execution {execution_id!r}')
+   elif entry.get('frame') != frame:
+    diagnostics.append(f'pending execution {execution_id!r} belongs to a different frame')
+ for execution_id, entry in pending.items():
+  if entry.get('frame') not in runtime.frames:
+   diagnostics.append(f'pending execution {execution_id!r} references missing frame {entry.get("frame")!r}')
+  if entry.get('status') == 'event_recorded':
+   inbox = runtime.agent_state.get('__event_manager__', {}).get('inbox', {})
+   if entry.get('event_id') not in inbox:
+    diagnostics.append(f'pending execution {execution_id!r} references missing recorded event')
+ if diagnostics:raise SnapshotConsistencyError(diagnostics)
+
+
 class ExecutionHost:
  _event_source='backend'
  _execution_prefix='execution_'
@@ -224,6 +255,7 @@ class ExecutionHost:
   if agent._state_key=='__execution_host__' and '__workplace_events__' in agent.runtime.agent_state and '__execution_host__' not in agent.runtime.agent_state:
    agent.runtime.agent_state['__execution_host__']=agent.runtime.agent_state.pop('__workplace_events__')
    agent.runtime.agent_state['__execution_host__']['event_source']='workplace'
+  _validate_restored_state(agent.runtime, agent._state_key)
   agent.timeout_seconds=agent._state().get('timeout_seconds',120)
   if agent._state().get('backend_state') is not None:backend.restore_state(agent._state()['backend_state'])
   agent._attach();return agent

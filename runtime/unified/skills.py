@@ -46,14 +46,16 @@ class SkillPlanner:
         contracts=[{**s.__dict__,'preconditions':'Inputs must satisfy the declared types and authorized capability contracts.','asynchronous':s.name in ('request_information','collect_information')} for s in self.skills.values()]
         prompt={'instruction':'Compose registered skills and synchronous native actions. Return JSON matching schema. expected_type must be one of str, int, number, bool, dict, list, json, entityref, or list[TYPE]; put semantic field requirements in requirement, not in the type. Inputs may refer to prior step outputs as {"$output":"name"}; use explicit dependencies. For native_action use name and arguments; never put credentials in arguments. Discovery must precede messaging. Omit collection deadline to use the runtime default. Use calculate for numerical totals and integer minor units for money. Set complete=false only if a further plan fragment requires information not yet available. Do not invent observations, runtime IDs or message IDs.','user_task':instruction,'skills':contracts,'native_actions':native_actions or [],'context':context or {},'validation_error':validation_error,'schema':SkillPlan.model_json_schema()}
         prompt['instruction']+=' Prefer registered deterministic capabilities for exact arithmetic, filtering, grouping, aggregation and artifact edits. Use semantic interpretation for ambiguity and qualitative synthesis; do not replace available deterministic computation with mental arithmetic.'
-        try:reply=self.client.complete(json.dumps(prompt,ensure_ascii=False))
+        from runtime.unified.neural_mapping import NeuralRequest, invoke_neural, map_prompt_input
+        import re
+        def map_output(response, context):
+            text=response.text.strip();m=re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```',text)
+            return SkillPlan.model_validate(json.loads(m.group(1) if m else text))
+        trace={'purpose':'skill_plan'};self.traces.append(trace)
+        request=NeuralRequest(instruction,{'prompt':prompt},(), 'skill-plan')
+        try:return invoke_neural(self.client,request,map_prompt_input,map_output,trace=trace,purpose='planning')[0]
         except Exception as exc:
-            self.traces.append({'purpose':'skill_plan','prompt':redact(prompt),'error':redact(f'{type(exc).__name__}: {exc}')});raise
-        trace={'purpose':'skill_plan','prompt':redact(prompt),'output':redact(reply.text),'usage':{'input_tokens':reply.input_tokens,'output_tokens':reply.output_tokens,'reasoning_tokens':((reply.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'latency_seconds':reply.latency_seconds,'model_id':(reply.raw or {}).get('model')};self.traces.append(trace)
-        try:
-            import re
-            text=reply.text.strip();m=re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```',text);return SkillPlan.model_validate(json.loads(m.group(1) if m else text))
-        except Exception as exc:trace['error']=redact(str(exc));raise
+            trace['error']=redact(f'{type(exc).__name__}: {exc}');raise
     def interpret(self,observation,requirement,expected_type):
         from runtime.unified.semantic_extraction import interpret_information
         trace={'purpose':'interpretation'};self.traces.append(trace)

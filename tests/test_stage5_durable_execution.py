@@ -83,7 +83,7 @@ def test_unpersisted_received_results_require_redelivery():
         assert len(effects(root))==2
 
 
-def test_inconsistent_pending_state_is_accepted_but_cannot_progress():
+def test_inconsistent_pending_state_is_rejected_on_restore():
     from tests.stage5_session_helper import FixtureBackend
     from tests.test_hybrid_agent import FakeClient
     from tulga import TulgaAgent
@@ -92,11 +92,10 @@ def test_inconsistent_pending_state_is_accepted_but_cannot_progress():
         path=Path(root)/'snapshot.json';snapshot=json.loads(path.read_text())
         snapshot['agent_state']['__workplace_events__']['pending'].clear()
         path.write_text(json.dumps(snapshot))
-        agent=TulgaAgent.resume(path,FakeClient([]),FixtureBackend(root))
-        assert agent.inspect('task')['pending']==[]
-        assert any(f['status']=='waiting' for f in agent._controller.runtime.snapshot()['frames'].values())
-        agent.advance(max_steps=10)
-        assert agent.inspect('task')['status']!='completed'
+        from runtime.unified.execution_host import SnapshotConsistencyError
+        with pytest.raises(SnapshotConsistencyError, match='missing pending execution') as exc:
+            TulgaAgent.resume(path,FakeClient([]),FixtureBackend(root))
+        assert exc.value.diagnostics
         assert len(effects(root))==2
 
 

@@ -1,7 +1,6 @@
 """Structured model proposals for task planning, decisions, and interpretation."""
 import json
 import re
-import uuid
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from runtime.unified.redaction import redact
@@ -90,21 +89,25 @@ class LLMPlanner:
     def _call(self,purpose,context,schema,observation=None):
         request={'purpose':purpose,'instruction':INSTRUCTIONS[purpose]+' Return only a JSON object, without markdown.','output_json_schema':schema.model_json_schema(),'context':context}
         if observation is not None:request['observation']=observation
-        prompt=json.dumps(request,ensure_ascii=False,default=str)
-        call_id='inference_'+uuid.uuid4().hex
-        try:response=self.client.complete(prompt)
-        except Exception as exc:
-            self.traces.append({'id':call_id,'purpose':purpose,'prompt':redact(request),'error':redact(f'{type(exc).__name__}: {exc}')})
-            raise
-        trace={'id':call_id,'purpose':purpose,'prompt':redact(request),'output':redact(response.text),'usage':{'input_tokens':response.input_tokens,'output_tokens':response.output_tokens,'reasoning_tokens':((response.raw or {}).get('usage',{}).get('output_tokens_details') or {}).get('reasoning_tokens')},'model_id':(response.raw or {}).get('model'),'latency_seconds':response.latency_seconds}
-        self.traces.append(trace)
-        try:
+        from runtime.unified.neural_mapping import NeuralRequest, invoke_neural, map_prompt_input
+        def map_output(response, mapping_context):
             text=response.text.strip()
             fenced=re.fullmatch(r'```(?:json)?\s*([\s\S]*?)\s*```',text,flags=re.IGNORECASE)
             if fenced:text=fenced.group(1)
-            parsed=json.loads(text);result=schema.model_validate(parsed)
-        except Exception as exc:trace['validation_error']=redact(f'{type(exc).__name__}: {exc}');raise ValueError('invalid model proposal') from exc
-        trace['proposal']=redact(result.model_dump(mode='json'));return result
+            try:return schema.model_validate(json.loads(text))
+            except Exception as exc:
+                trace['validation_error']=redact(f'{type(exc).__name__}: {exc}')
+                raise ValueError('invalid model proposal') from exc
+        trace={'purpose':purpose};self.traces.append(trace)
+        neural_request=NeuralRequest(INSTRUCTIONS[purpose],{'prompt':request},(),purpose)
+        try:
+            result, mapping_context=invoke_neural(self.client,neural_request,map_prompt_input,map_output,trace=trace,purpose='semantic' if purpose=='observation_interpretation' else 'planning')
+        except Exception as exc:
+            trace['id']=trace.get('invocation_id')
+            if trace.get('failure',{}).get('stage')=='output_mapping':trace.setdefault('validation_error',redact(f'{type(exc).__name__}: {exc}'))
+            else:trace['error']=redact(f'{type(exc).__name__}: {exc}')
+            raise
+        trace['id']=mapping_context.invocation_id;trace['proposal']=redact(result.model_dump(mode='json'));return result
     def plan_task(self,context):return self._call('task_decomposition',context,TaskPlan)
     def select_action(self,context):return self._call('action_selection',context,Decision)
     def interpret_observation(self,observation,context):return self._call('observation_interpretation',context,Interpretation,observation)

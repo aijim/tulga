@@ -38,3 +38,9 @@ Grounding identifies the entity the user means; a binding then associates the se
 Use deterministic capabilities for exact arithmetic and structured transformations when they apply. Neural interpretation remains useful for ambiguous language and qualitative meaning; a successful intermediate calculation does not ensure that a later neural step uses it correctly.
 
 A runtime's terminal state, satisfaction of the user's goal, and an external benchmark's completion signal are distinct. Check execution receipts, output evidence and external submission independently where applicable. See the [focused forensic analysis](../research/FOCUSED_FAILURE_ANALYSIS.md) for observed examples and limitations.
+
+## Refactoring implementation and reliability
+
+The six intended responsibilities and their current source mappings, public construction patterns, maintained model paths and exceptions are described in the [Stage 6 consolidation review](REFACTORING_STAGE6.md). The original [architecture guideline](TULGA_ARCHITECTURE.md) remains the design vision, not a claim that all candidate mechanisms have been implemented.
+
+Restoration validates a small set of host-recorded frame, pending-execution and event relationships. It does not establish that an external action was or was not performed after the last snapshot. Accepted observations are not durable until saved. See [Stage 5](REFACTORING_STAGE5.md) for the crash-window evidence and Stage 6 for the current checks and remaining limitations.

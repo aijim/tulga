@@ -31,6 +31,12 @@ class MappingContext:
     output_contract: str
 
 
+def map_prompt_input(request, invocation_id):
+    """Pass an already constructed purpose-specific prompt through unchanged."""
+    from copy import deepcopy
+    return deepcopy(request.inputs['prompt']), None, MappingContext(invocation_id, (), (), request.output_contract)
+
+
 def invoke_neural(client, request, input_mapper, output_mapper, *, trace=None, purpose=None):
     """Map one request, invoke one guarded model, and map its response.
 
