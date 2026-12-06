@@ -53,7 +53,9 @@ class BudgetLedger:
             raise ValueError('positive bounded request required')
         # Covers long-context Sol pricing; cached tokens are charged at full rate.
         rates = {'gpt-6.2-sol': (Decimal('4'), Decimal('15')),
-                 'gpt-4.1-mini': (Decimal('0.4'), Decimal('1.6'))}
+                 'gpt-4.1-mini': (Decimal('0.4'), Decimal('1.6')),
+                 'gpt-5.6-luna': (Decimal('4'), Decimal('15')),
+                 'gemini-3.5-flash-lite': (Decimal('0.3'), Decimal('2.5'))}
         if model not in rates:
             raise ValueError('unapproved model')
         inp, out = rates[model]
@@ -82,7 +84,9 @@ class BudgetLedger:
         entry = self.entries[-1]
         if entry['run_id'] != self.run_id or out > entry['output_cap']: return
         rates = {'gpt-6.2-sol': (Decimal('5'), Decimal('15')),
-                 'gpt-4.1-mini': (Decimal('0.4'), Decimal('1.6'))}
+                 'gpt-4.1-mini': (Decimal('0.4'), Decimal('1.6')),
+                 'gpt-5.6-luna': (Decimal('4'), Decimal('15')),
+                 'gemini-3.5-flash-lite': (Decimal('0.3'), Decimal('2.5'))}
         input_rate, output_rate = rates[entry['model']]
         estimated = (Decimal(inp) * input_rate + Decimal(out) * output_rate) / Decimal(1000000)
         if estimated > Decimal(entry['reserved_usd']): return

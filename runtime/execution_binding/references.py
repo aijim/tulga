@@ -12,8 +12,13 @@ def resolve_reference(store, ref):
         raise ReferenceError(f"unknown binding: {ref['binding']}") from exc
     if b.resolution != 'resolved' or b.validity != 'valid':
         raise ReferenceError('binding is unresolved or invalid')
-    value = b.value
-    for part in ref['path']:
+    return project_path(b.value, ref['path'])
+
+def project_path(value, path):
+    """Project a value using the same field/index rules as binding references."""
+    if not isinstance(path, list):
+        raise ReferenceError('path must be a list')
+    for part in path:
         if isinstance(value, dict) and isinstance(part, str) and part in value:
             value = value[part]
         elif isinstance(value, list) and type(part) is int and 0 <= part < len(value):

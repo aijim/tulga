@@ -165,10 +165,10 @@ class TaskRuntime:
         self._active(frame_id);b=self.retrieve_binding(frame_id,binding_id)
         if b.scope!=frame_id:raise PermissionError('cannot invalidate another scope')
         return self.store.invalidate_binding(binding_id,reason,status='invalid')
-    def export_binding(self,frame_id,binding_id,target_scope):
+    def export_binding(self,frame_id,binding_id,target_scope,*,visibility=None):
         self._active(frame_id);b=self.retrieve_binding(frame_id,binding_id)
         if b.scope!=frame_id or target_scope!=self.frames[frame_id].parent or b.resolution!='resolved' or b.validity!='valid':raise ValueError('invalid export')
-        return self.store.export_binding(binding_id,target_scope)
+        return self.store.export_binding(binding_id,target_scope,visibility=visibility)
     def find_bindings(self,frame_id,requirement=''):
         result=[]
         for b in self.store.find_bindings(requirement):

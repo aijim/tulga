@@ -71,8 +71,11 @@ class BindingStore:
         binding.provenance.append({'invalidation_reason': reason})
         return self.get_binding(binding_id)
 
-    def export_binding(self, binding_id, target_scope):
+    def export_binding(self, binding_id, target_scope, visibility=None):
+        if visibility is not None and visibility not in ('local', 'descendants', 'global'):
+            raise ValueError('invalid visibility')
         self._bindings[binding_id].scope = target_scope
+        if visibility is not None:self._bindings[binding_id].visibility = visibility
         return self.get_binding(binding_id)
 
     def find_bindings(self, requirement='', scope=None):
