@@ -1,11 +1,12 @@
 # Architecture
 
-TULGA is an experimental in-process framework. The host owns model credentials, capability authorization, persistence location, polling and deployment. The public [`TulgaAgent`](../tulga/agent.py) delegates to [`WorkplaceEventAgent`](../adapters/workplace/event_agent.py), which uses the existing unified runtime; it does not create a second authoritative task store.
+TULGA is an experimental in-process framework. The host owns model credentials, capability authorization, persistence location, polling and deployment. The public [`TulgaAgent`](../tulga/agent.py) uses the generic [`ExecutionHost`](../runtime/unified/execution_host.py) by default. A workplace backend may compose [`WorkplaceEventAgent`](../adapters/workplace/event_agent.py), which extends the same host over the same unified runtime; neither path creates a second authoritative task store.
 
 ```mermaid
 flowchart TD
     Host[Host application] --> API[TulgaAgent]
-    API --> Controller[Workplace event controller]
+    API --> Controller[Generic execution host]
+    Workplace[Workplace application adapter] --> Controller
     Controller --> Reactive[Reactive decision loop]
     Controller --> Skills[Autonomous or configured skill execution]
     Reactive --> Runtime[TaskRuntime]
@@ -24,7 +25,7 @@ flowchart TD
 |---|---|---|
 | Public facade | Submit, advance, observe, inspect, save and cancel | [tulga/agent.py](../tulga/agent.py) |
 | Execution state | Frames, actions, scoped bindings, receipts and transitions | [runtime/unified/core.py](../runtime/unified/core.py) |
-| Control | Reactive decisions, skills and event coordination | [reactive.py](../runtime/unified/reactive.py), [skills.py](../runtime/unified/skills.py), [events.py](../runtime/unified/events.py) |
+| Control | Reactive decisions, skills and event coordination | [execution_host.py](../runtime/unified/execution_host.py), [reactive.py](../runtime/unified/reactive.py), [skills.py](../runtime/unified/skills.py), [events.py](../runtime/unified/events.py) |
 | Information | Artifact-backed values, views, requirements and opt-in freshness policies | [runtime/artifacts](../runtime/artifacts), [information.py](../runtime/unified/information.py) |
 | Integration | Host-provided action backends and workplace adapters | [adapters/workplace](../adapters/workplace) |
 

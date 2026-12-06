@@ -125,6 +125,10 @@ class DockerWorkspaceBackend:
         return self._owncloud_credentials or (os.environ.get('TULGA_OWNCLOUD_USERNAME',''),os.environ.get('TULGA_OWNCLOUD_PASSWORD',''))
     def capability_readiness(self):
         return {'owncloud':{'status':'configured' if all(self._credentials()) else 'authorization_required','verified':False,'restoration':'credentials supplied by host after restart'}}
+    @property
+    def tulga_controller_factory(self):
+        from adapters.workplace.event_agent import WorkplaceEventAgent
+        return WorkplaceEventAgent
     def list_capabilities(self):
         return [
             {'name':'read_file','execution_type':'mutable_read','description':'Read a UTF-8 file under /workspace','inputs':{'path':'str'}},

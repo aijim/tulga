@@ -2,7 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
-from adapters.workplace.event_agent import WorkplaceEventAgent
+from runtime.unified.execution_host import ExecutionHost
 from runtime.unified.redaction import redact
 
 
@@ -15,7 +15,7 @@ class TulgaAgent:
     def __init__(self, model, tools, *, artifact_root=None, artifact_threshold=4096, session_headers=None,
                  allowed_people=None, timeout_seconds=120, information_authorization=None,
                  inference_limits=None, inference_record_dir=None, reactive_interface="json",
-                 reactive_input_mapper=None, reactive_output_mapper=None):
+                 reactive_input_mapper=None, reactive_output_mapper=None, controller_factory=None):
         from agent.inference_safeguards import GuardedClient
         if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
         self._reactive_interface = reactive_interface
@@ -23,7 +23,8 @@ class TulgaAgent:
         self._model, self._tools = model, tools
         self._session_headers = json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         self._allowed_people = deepcopy(allowed_people)
-        self._controller = WorkplaceEventAgent(model, tools, timeout_seconds=timeout_seconds)
+        factory=controller_factory or getattr(tools,'tulga_controller_factory',None) or ExecutionHost
+        self._controller = factory(model, tools, timeout_seconds=timeout_seconds)
         self._controller.reactive_input_mapper = reactive_input_mapper
         self._controller.reactive_output_mapper = reactive_output_mapper
         if information_authorization is not None:
@@ -33,7 +34,7 @@ class TulgaAgent:
             self._controller.runtime.enable_artifacts(artifact_root,threshold=artifact_threshold)
 
     @classmethod
-    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None, inference_limits=None, inference_record_dir=None, reactive_interface="json", reactive_input_mapper=None, reactive_output_mapper=None):
+    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None, inference_limits=None, inference_record_dir=None, reactive_interface="json", reactive_input_mapper=None, reactive_output_mapper=None, controller_factory=None):
         instance=cls.__new__(cls)
         from agent.inference_safeguards import GuardedClient
         if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
@@ -42,7 +43,8 @@ class TulgaAgent:
         instance._model,instance._tools=model,tools
         instance._session_headers=json.dumps(session_headers or {}) if isinstance(session_headers,dict) or session_headers is None else session_headers
         instance._allowed_people=deepcopy(allowed_people)
-        instance._controller=WorkplaceEventAgent.restore(snapshot,model,tools)
+        factory=controller_factory or getattr(tools,'tulga_controller_factory',None) or ExecutionHost
+        instance._controller=factory.restore(snapshot,model,tools)
         instance._controller.reactive_input_mapper=reactive_input_mapper
         instance._controller.reactive_output_mapper=reactive_output_mapper
         if information_authorization is not None:
@@ -69,10 +71,10 @@ class TulgaAgent:
         if execution_mode=='reactive':
             from runtime.unified.reactive import submit
             with self._controller._mutex:
-                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,session_headers=self._session_headers,allowed_people=self._allowed_people,completion_contract=completion_contract,conversational=conversational,semantic_verification=semantic_verification, interface=self._reactive_interface)
+                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,application_context={'session_headers':self._session_headers,'allowed_people':self._allowed_people},completion_contract=completion_contract,conversational=conversational,semantic_verification=semantic_verification, interface=self._reactive_interface)
         if execution_mode=='autonomous':
             if conversational or semantic_verification:raise ValueError('conversational and semantic verification options require reactive execution')
-            return self._controller.submit_autonomous_task(goal,self._session_headers,task_id=task_id,budget=budget,constraints=constraints,allowed_people=self._allowed_people,completion_contract=completion_contract,initial_bindings=inputs)
+            return self._controller.submit_autonomous_task(goal,task_id=task_id,budget=budget,constraints=constraints,completion_contract=completion_contract,initial_bindings=inputs,application_context={'session_headers':self._session_headers,'allowed_people':self._allowed_people})
         raise ValueError('execution_mode must be reactive or autonomous; use execute for configured procedures')
 
     def continue_task(self, task_id, message):
@@ -97,6 +99,7 @@ class TulgaAgent:
         else:plan=deepcopy(workflow)
         c=self._controller
         if contacts:
+            if not hasattr(c,'submit_skill_plan'):raise ValueError('contact workflows require an application controller')
             return c.submit_skill_plan(goal,plan,contacts,task_id=task_id,budget=budget,constraints=constraints,completion_contract=completion_contract)
         if type(budget) is not int or budget<0:raise ValueError('invalid inference budget')
         with c._mutex:

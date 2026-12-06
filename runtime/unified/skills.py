@@ -8,7 +8,6 @@ from agent.validator import validate_value,validate_type
 from runtime.unified.events import EventManager
 from runtime.unified.redaction import redact
 from runtime.unified.core import ActionExecutionError
-from workflows.meeting_feedback import report
 
 @dataclass(frozen=True)
 class Skill:
@@ -42,9 +41,9 @@ class SkillPlan(BaseModel):
     complete:bool=True
 
 class SkillPlanner:
-    def __init__(self,client):self.client=client;self.traces=[]
+    def __init__(self,client,skills=None):self.client=client;self.traces=[];self.skills=SKILLS if skills is None else skills
     def plan(self,instruction,context=None,native_actions=None,validation_error=None):
-        contracts=[{**s.__dict__,'preconditions':'Inputs must satisfy the declared types and authorized capability contracts.','asynchronous':s.name in ('request_information','collect_information')} for s in SKILLS.values()]
+        contracts=[{**s.__dict__,'preconditions':'Inputs must satisfy the declared types and authorized capability contracts.','asynchronous':s.name in ('request_information','collect_information')} for s in self.skills.values()]
         prompt={'instruction':'Compose registered skills and synchronous native actions. Return JSON matching schema. expected_type must be one of str, int, number, bool, dict, list, json, entityref, or list[TYPE]; put semantic field requirements in requirement, not in the type. Inputs may refer to prior step outputs as {"$output":"name"}; use explicit dependencies. For native_action use name and arguments; never put credentials in arguments. Discovery must precede messaging. Omit collection deadline to use the runtime default. Use calculate for numerical totals and integer minor units for money. Set complete=false only if a further plan fragment requires information not yet available. Do not invent observations, runtime IDs or message IDs.','user_task':instruction,'skills':contracts,'native_actions':native_actions or [],'context':context or {},'validation_error':validation_error,'schema':SkillPlan.model_json_schema()}
         prompt['instruction']+=' Prefer registered deterministic capabilities for exact arithmetic, filtering, grouping, aggregation and artifact edits. Use semantic interpretation for ambiguity and qualitative synthesis; do not replace available deterministic computation with mental arithmetic.'
         try:reply=self.client.complete(json.dumps(prompt,ensure_ascii=False))
@@ -62,8 +61,8 @@ class SkillPlanner:
         except Exception as exc:trace['error']=redact(f'{type(exc).__name__}: {exc}');raise
 
 class SkillExecutor:
-    def __init__(self,runtime,planner,send_fn=None,notify_fn=None,native_fn=None,replan_fn=None):
-        self.r=runtime;self.planner=planner;self.send_fn=send_fn;self.notify_fn=notify_fn;self.native_fn=native_fn;self.replan_fn=replan_fn;self.events=EventManager(runtime);self.state=runtime.agent_state.setdefault('__skills__',{'plans':{},'steps':{},'traces':[],'errors':[]})
+    def __init__(self,runtime,planner,send_fn=None,notify_fn=None,native_fn=None,replan_fn=None,artifact_fn=None,failure_domain_fn=None):
+        self.r=runtime;self.planner=planner;self.send_fn=send_fn;self.notify_fn=notify_fn;self.native_fn=native_fn;self.replan_fn=replan_fn;self.artifact_fn=artifact_fn;self.failure_domain_fn=failure_domain_fn;self.events=EventManager(runtime);self.state=runtime.agent_state.setdefault('__skills__',{'plans':{},'steps':{},'traces':[],'errors':[]})
     def delegate(self,frame_id,name,arguments,validator):
         """Validate and yield an externally executed action, retaining a snapshot-safe continuation."""
         if self.r.frames[frame_id].status!='active':raise ValueError('frame must be active')
@@ -335,12 +334,9 @@ class SkillExecutor:
                                 value=self.native_fn(fid,args['name'],args['arguments'],fid+':native')
                                 if not isinstance(value,dict):raise ValueError('native action must return a result object')
                             else:
-                                by_name={r['name']:r['value'] for r in args['responses']};rows=[]
-                                for n in args['attendees']:
-                                    v=by_name.get(n);v=v if isinstance(v,dict) else {}
-                                    if v and (not isinstance(v.get('feedback'),str) or type(v.get('score')) is not int or not 1<=v['score']<=5):raise ValueError('invalid feedback record')
-                                    rows.append({'name':n,'feedback':v.get('feedback'),'score':v.get('score')})
-                                value=report(args['path'],rows)
+                                artifact_fn=self.artifact_fn or getattr(self.r.registry,'artifact_fn',None)
+                                if artifact_fn is None:raise ValueError('artifact capability unavailable')
+                                value=artifact_fn(args['attendees'],args['responses'],args['path'])
                             source={'skill':step['skill'],'source_bindings':deepcopy(st.get('source_bindings',[]))}
                             if step['skill']=='interpret_information':source.update(source='model interpretation',invocation_id=self.planner.traces[-1].get('invocation_id') if self.planner.traces else None)
                             if step['skill']=='native_action':self.r.resolve_action_output(root,bid,args['name'],value,source)
@@ -380,7 +376,8 @@ class SkillExecutor:
                         outcome={'status':'recovery_required','frame':fid,'failed_action':action,'error_type':category,'error_details':error,'retryable':False,'uncertain_side_effect':uncertain,'partial_outputs':[bid+':partial'] if partial else [],'completed_outputs':[root+':'+s['output'] for s in plan['steps'] if root+':'+s['id'] in self.r.frames and self.r.frames[root+':'+s['id']].status=='completed'],'available_capabilities':sorted([a.name for a in self.r.registry.actions.values() if not a.reply_event_type])}
                         outcome['effect_status']='failed_before_effect' if isinstance(exc,ActionExecutionError) else 'unknown_effect' if uncertain else 'partial_effect' if partial else 'not_observed'
                         if isinstance(exc,ActionExecutionError):outcome['error_code']=exc.error_code
-                        if action in ('list_documents','download_document','upload_document'):outcome['service']='owncloud'
+                        service=self.failure_domain_fn(action) if self.failure_domain_fn is not None else None
+                        if service:outcome['service']=service
                         if step['skill']=='native_action':outcome['argument_hash']=hashlib.sha256(json.dumps((args or step['inputs']).get('arguments'),sort_keys=True,default=str).encode()).hexdigest()
                         self.state.setdefault('outcomes',{}).setdefault(root,[]).append(outcome)
                         if self.r.frames[fid].status not in ('completed','cancelled'):self.r.cancel_task(fid,'skill failed')

@@ -8,6 +8,8 @@ from tests.test_hybrid_agent import FakeClient
 
 
 class Backend:
+    @property
+    def tulga_controller_factory(self):return WorkplaceEventAgent
     def __init__(self):self.actions=[]
     def list_capabilities(self):
         return [{'name':'request_reply','description':'send and wait','asynchronous':True,

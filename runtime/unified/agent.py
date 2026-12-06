@@ -173,7 +173,7 @@ class HybridAgent:
                 condition=d.condition
                 if not isinstance(condition,dict) or condition.get('event_type') not in EVENT_TYPES or set(condition)-{'event_type','sender','correlation_id','task_id','source'}:raise ValueError('waiting requires an event_type and supported correlation fields')
                 if condition['event_type']=='tool_result':
-                    eid=condition.get('correlation_id');pending=rt.agent_state.get('__workplace_events__',{}).get('pending',{}).get(eid)
+                    eid=condition.get('correlation_id');pending=rt.agent_state.get('__execution_host__',rt.agent_state.get('__workplace_events__',{})).get('pending',{}).get(eid)
                     if not pending or pending.get('frame')!=frame_id or pending.get('status')!='waiting':raise ValueError('tool-result wait requires a matching pending action in this frame')
             rt.suspend_task(frame_id,d.condition);return {'status':'waiting'}
         if kind=='complete_task':rt.complete_task(frame_id,d.outputs);self.schedule();return {'status':'completed'}

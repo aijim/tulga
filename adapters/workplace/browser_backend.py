@@ -64,6 +64,12 @@ class BrowserBackend:
         self.browser.close();self.playwright.stop()
 
 class CombinedBackend:
+    @property
+    def tulga_controller_factory(self):
+        factories={getattr(b,'tulga_controller_factory',None) for b in self.backends}
+        factories.discard(None)
+        if len(factories)>1:raise ValueError('conflicting application controller factories')
+        return next(iter(factories),None)
     def __init__(self,*backends):self.backends=backends
     def list_capabilities(self):return [c for b in self.backends for c in b.list_capabilities()]
     def attach_runtime(self,runtime):

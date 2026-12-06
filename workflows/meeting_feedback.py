@@ -23,8 +23,17 @@ def report(path,rows):
         sheet.append([("'"+v if isinstance(v,str) and v.startswith(('=','+','-','@','\t','\r')) else v) for v in values])
     book.save(p);return {'path':str(p),'rows':len(rows)}
 
+def generate_feedback_artifact(attendees,responses,path):
+    """Create the existing feedback workbook from collected responses."""
+    by_name={r['name']:r['value'] for r in responses};rows=[]
+    for name in attendees:
+        value=by_name.get(name);value=value if isinstance(value,dict) else {}
+        if value and (not isinstance(value.get('feedback'),str) or type(value.get('score')) is not int or not 1<=value['score']<=5):raise ValueError('invalid feedback record')
+        rows.append({'name':name,'feedback':value.get('feedback'),'score':value.get('score')})
+    return report(path,rows)
+
 def registry(messenger):
-    r=ActionRegistry();r.register(Action('send_message',messenger.send,{'recipient':'str','text':'str','key':'str'},'dict',kind='external'))
+    r=ActionRegistry();r.artifact_fn=generate_feedback_artifact;r.register(Action('send_message',messenger.send,{'recipient':'str','text':'str','key':'str'},'dict',kind='external'))
     r.register(Action('write_report',report,{'path':'str','rows':'list'},'dict',kind='deterministic'));return r
 
 def parse_time(value):

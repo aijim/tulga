@@ -15,11 +15,10 @@ from runtime.unified.reactive_mapping import (
 from runtime.unified.neural_mapping import NeuralRequest, ExposedReference, invoke_neural
 
 
-def submit(controller, goal, *, task_id=None, budget=30, constraints=None, inputs=None, session_headers='{}', allowed_people=None, completion_contract=None, conversational=False, semantic_verification=False, interface='json'):
+def submit(controller, goal, *, task_id=None, budget=30, constraints=None, inputs=None, application_context=None, completion_contract=None, conversational=False, semantic_verification=False, interface='json'):
     if interface not in ('json','native'):raise ValueError('invalid reactive interface')
     if type(budget) is not int or budget<1:raise ValueError('positive inference budget required')
-    if not isinstance(session_headers,str) or not isinstance(json.loads(session_headers),dict):raise ValueError('authenticated session headers required')
-    if allowed_people is not None and (not isinstance(allowed_people,list) or any(not isinstance(n,str) or not n for n in allowed_people)):raise ValueError('invalid contact authorization')
+    controller.validate_task_context(application_context)
     if inputs is not None:
         if not isinstance(inputs,dict) or len(inputs)>32 or any(not isinstance(k,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,63}',k) for k in inputs):raise ValueError('invalid inputs')
         encoded=json.dumps(inputs,allow_nan=False)
@@ -33,8 +32,7 @@ def submit(controller, goal, *, task_id=None, budget=30, constraints=None, input
     for name,value in (inputs or {}).items():
         bid=root+':'+name;r.create_binding(root,{'id':bid,'name':name,'data_type':'json','visibility':'descendants'});r.resolve_binding(root,bid,value,{'source':'caller input'})
     r.agent_state.setdefault('__flat_reactive__',{})[root]={'remaining':budget,'calls':0,'history':[],'traces':[],'last_observation':None,'failures':[],'outputs':[],'completion_contract':deepcopy(completion_contract),'conversational':conversational,'semantic_verification':semantic_verification,'awaiting_user':False,'last_response':None,'interface':interface}
-    controller._state().setdefault('skill_contacts',{})[root]={}
-    controller._state().setdefault('skill_sessions',{})[root]={'headers':session_headers,'allowed_people':deepcopy(allowed_people)}
+    controller.prepare_reactive_task(root,application_context)
     return root
 
 

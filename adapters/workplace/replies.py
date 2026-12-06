@@ -8,6 +8,10 @@ def timestamp(value):
 
 class RocketChatReplies:
     def __init__(self, service):self.service=service
+    @property
+    def tulga_controller_factory(self):
+        from adapters.workplace.event_agent import WorkplaceEventAgent
+        return WorkplaceEventAgent
     def list_capabilities(self):
         return [{'name':'wait_for_message','description':'Suspend until a message from the given sender (RocketChat user ID or username) arrives in a direct-message room after an ISO timestamp. Pass the RocketChat authentication headers as a JSON object string.','asynchronous':True,'inputs':{'room_id':'str','sender':'str','after_timestamp':'str','headers':'str'}},{'name':'request_reply','description':'Send a direct message and suspend until a reply arrives from its recipient; sender is the recipient’s RocketChat user ID or username. Pass the RocketChat authentication headers as a JSON object string.','asynchronous':True,'inputs':{'room_id':'str','sender':'str','text':'str','headers':'str'}}]
     def validate(self,name,args):
