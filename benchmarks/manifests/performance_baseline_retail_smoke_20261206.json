@@ -1,0 +1,42 @@
+{
+  "status": "frozen_before_inference",
+  "runtime_commit": "795278a",
+  "manifest_base": "benchmarks/manifests/performance_baseline_proposal_20261206.json",
+  "benchmark_commit": "eb922f20204e3ed2e639699c87c6844f294d48e2",
+  "task": "27",
+  "conditions": [
+    "full_history",
+    "history"
+  ],
+  "agent_model": "gpt-6.2-sol",
+  "agent_reasoning_effort": "medium",
+  "user_model": "openai/gpt-4.1-mini",
+  "user_temperature": 0,
+  "seed": 42,
+  "official_max_steps": 40,
+  "max_errors": 5,
+  "agent_output_cap": 2048,
+  "user_output_cap": 1024,
+  "prompt_bytes": 1000000,
+  "per_run_reservation_usd": 1.5,
+  "batch_reservation_usd": {
+    "full_history": 30,
+    "history": 13.5
+  },
+  "accounting": "Separate ledgers for proposed TULGA and matched history batches; standard tier assumed; conservative Sol $10/$15 and simulator $0.8/$3.2 per million input/output tokens; unknown billing not guaranteed.",
+  "official_evaluator": "Task 27 has no model-evaluator criteria; retain official evaluator unchanged.",
+  "offline_readiness": "7 targeted tests passed offline; initial older fixture tests failed from missing usage, then were updated to include usage and accommodate stricter reservations.",
+  "sha256": {
+    "experiments/controlled_tau2_smoke.py": "42c605e5037e03408a908fe2a54752711a7dee478015cc97c52c62332614af14",
+    "experiments/controlled_recording.py": "272d761ebc67dea94a3c7c7bb15e79a2b73629f180fa6125e670c4b99c2d2e12",
+    "experiments/cross_tau2_pilot.py": "9c7695b0131ae07385c65d413e153772d04a4e5676ee2ae5880c38c97ffd3a19",
+    "experiments/cross_tau2_binding_selection.py": "fb5f4413ae13245bb0c39e8a3c80c0587971a3897d84e3fe7b28d7590268a13f",
+    "adapters/tau2/agents.py": "d71b4708ca9175d62af8406986dd1283865a4acc85c970f63aa1959f355aa3ef",
+    "adapters/tau2/v01_reactive.py": "dda4efb9455089868df0748b89e5bb84c10306c4710b70b1c32684ae1692de34",
+    "tests/test_smoke_budget_guard.py": "0e6eca94effc4df618b3b02ab7e5c5833e785aa263beb479e18ba763a623638d",
+    "tests/test_controlled_smoke.py": "645fc980117e66db6d2a62a07ff38c8ac27b82c1473f8541c45cc303b7467e67"
+  },
+  "private_source": "results/performance_baseline_20261206/frozen_source",
+  "outputs": "results/performance_baseline_20261206/retail_smoke",
+  "stop_rule": "Stop on provider, budget, usage, prompt, or recording failure. Do not launch larger batch until smoke review."
+}
