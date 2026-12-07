@@ -20,6 +20,22 @@ class ResponsesTests(unittest.TestCase):
   with patch('agent.model_client.OpenAI',return_value=sdk):
    with self.assertRaises(ValueError):OpenAIResponsesClient('https://example.test/v1','model').complete('prompt')
 
+ def test_commentary_is_not_combined_with_final_decision(self):
+  sdk=MagicMock();sdk.responses.create.return_value.model_dump.return_value={
+   'status':'completed','output':[
+    {'type':'message','phase':'commentary','content':[{'type':'output_text','text':'{"kind":"tool","name":"first"}'}]},
+    {'type':'message','phase':'final_answer','content':[{'type':'output_text','text':'{"kind":"respond","text":"done"}'}]}]}
+  with patch('agent.model_client.OpenAI',return_value=sdk):
+   reply=OpenAIResponsesClient('https://example.test/v1','model').complete('prompt')
+  self.assertEqual(json.loads(reply.text),{'kind':'respond','text':'done'})
+  self.assertEqual(reply.raw['output'][0]['phase'],'commentary')
+
+ def test_commentary_only_is_not_a_final_response(self):
+  sdk=MagicMock();sdk.responses.create.return_value.model_dump.return_value={
+   'status':'completed','output':[{'type':'message','phase':'commentary','content':[{'type':'output_text','text':'not final'}]}]}
+  with patch('agent.model_client.OpenAI',return_value=sdk):
+   with self.assertRaises(ValueError):OpenAIResponsesClient('https://example.test/v1','model').complete('prompt')
+
  def test_images_and_chat_preserve_request_shape(self):
   sdk=MagicMock();sdk.responses.create.return_value.model_dump.return_value={'status':'completed','output':[{'type':'message','content':[{'type':'output_text','text':'ok'}]}]}
   sdk.chat.completions.create.return_value.model_dump.return_value={'choices':[{'message':{'content':'ok'}}],'usage':{'prompt_tokens':3,'completion_tokens':2}}

@@ -10,9 +10,14 @@ from runtime.unified.core import ScopedStore
 
 
 class ControlExecutor:
-    def __init__(self, runtime, goal_runner=None):
+    def __init__(self, runtime, goal_runner=None, *, allowed_actions=None, before_action=None,
+                 max_actions=None, max_iterations=None, max_depth=None):
         self.runtime = runtime
         self.goal_runner = goal_runner
+        self.allowed_actions = None if allowed_actions is None else set(allowed_actions)
+        self.before_action = before_action
+        self.max_actions, self.max_iterations, self.max_depth = max_actions, max_iterations, max_depth
+        self.action_count = 0;self.frame_count = 0
 
     def execute(self, parent, capability, inputs=None):
         """Execute a capability in a child frame; return its exported binding ID.
@@ -22,6 +27,7 @@ class ControlExecutor:
         """
         if (not isinstance(inputs, dict) and inputs is not None) or (inputs is not None and any(not isinstance(k, str) or not k for k in inputs)):
             raise ValueError('inputs must be a mapping')
+        self.action_count = 0;self.frame_count = 0
         self._validate(capability)
         self._check_reserved(capability, inputs or {})
         if self.runtime.frames[parent].status != 'active':
@@ -35,13 +41,15 @@ class ControlExecutor:
             return any(self._has_carry(s['capability']) for s in spec['steps'] if 'capability' in s)
         return False
 
-    def _validate(self, spec):
+    def _validate(self, spec, depth=0):
+        if self.max_depth is not None and depth>self.max_depth:raise ValueError('control nesting limit exceeded')
         if not isinstance(spec, dict):
             raise ValueError('control specification must be an object')
         kind = spec.get('control')
         if kind == 'sequence':
             if set(spec) != {'control', 'steps', 'outputs'} or not isinstance(spec['steps'], list) or not isinstance(spec['outputs'], dict):
                 raise ValueError('invalid sequence')
+            if self.max_actions is not None and (len(spec['steps'])>self.max_actions or len(spec['outputs'])>self.max_actions):raise ValueError('control specification limit exceeded')
             ids = set()
             for step in spec['steps']:
                 if not isinstance(step, dict) or not isinstance(step.get('id'), str) or not step['id'] or step['id'] in ids:
@@ -50,13 +58,13 @@ class ControlExecutor:
                     if set(step) != {'id', 'action', 'arguments'} or not isinstance(step['arguments'], dict):
                         raise ValueError('invalid action step')
                     action = self.runtime.registry.actions.get(step['action'])
-                    if action is None or action.reply_event_type or set(step['arguments']) != set(action.inputs):
+                    if action is None or action.reply_event_type or set(step['arguments']) != set(action.inputs) or (self.allowed_actions is not None and step['action'] not in self.allowed_actions):
                         raise ValueError('registered synchronous action with matching arguments required')
                     self._validate_references(step['arguments'], ids)
                 elif 'capability' in step:
                     if set(step) != {'id', 'capability', 'inputs'} or not isinstance(step['inputs'], dict):
                         raise ValueError('invalid capability step')
-                    self._validate(step['capability'])
+                    self._validate(step['capability'],depth+1)
                     self._check_reserved(step['capability'], step['inputs'])
                     self._validate_references(step['inputs'], ids)
                 else:
@@ -70,7 +78,7 @@ class ControlExecutor:
                 raise ValueError('only sequential foreach is supported')
             if spec.get('on_failure', 'fail_fast') not in ('fail_fast', 'collect'):
                 raise ValueError('invalid failure policy')
-            self._validate(spec['body'])
+            self._validate(spec['body'],depth+1)
             self._validate_references(spec['collection'], set())
             if 'carry' in spec:
                 carry = spec['carry']
@@ -153,6 +161,8 @@ class ControlExecutor:
     def _run(self, parent, spec, inputs, preserve_refs=False):
         r = self.runtime
         self._check_reserved(spec, inputs)
+        self.frame_count+=1
+        if self.max_actions is not None and self.frame_count>self.max_actions*2+1:raise ValueError('control frame limit exceeded')
         fid = 'control_' + uuid.uuid4().hex
         output = fid + ':result'
         r.create_subtask(parent, spec.get('goal', spec['control']), outputs=[output], task_id=fid)
@@ -165,9 +175,12 @@ class ControlExecutor:
                 results = {}
                 for step in spec['steps']:
                     if 'action' in step:
+                        if self.max_actions is not None and self.action_count>=self.max_actions:raise ValueError('control action limit exceeded')
+                        self.action_count+=1
                         args = self._resolve(step['arguments'], inputs, results)
                         bid = fid + ':step:' + step['id']
                         r.create_binding(fid, {'id': bid, 'name': step['id'], 'data_type': 'json'})
+                        if self.before_action is not None:self.before_action(fid)
                         results[step['id']] = r.execute_action(fid, step['action'], args, output_binding=bid, idempotency_key=bid)
                     else:
                         child_inputs = self._resolve(step['inputs'], inputs, results)
@@ -178,6 +191,7 @@ class ControlExecutor:
                 collection = self._resolve(spec['collection'], inputs, {})
                 if not isinstance(collection, list):
                     raise ValueError('foreach collection must be a list')
+                if self.max_iterations is not None and len(collection)>self.max_iterations:raise ValueError('foreach iteration limit exceeded')
                 value = []
                 carry_spec = spec.get('carry')
                 if carry_spec is not None:

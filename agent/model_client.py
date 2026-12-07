@@ -62,7 +62,12 @@ class OpenAIResponsesClient:
         start=time.perf_counter()
         result=self._client.responses.create(**body).model_dump(mode='json')
         if result.get('status')!='completed':raise IncompleteModelResponse('incomplete response: '+str(result.get('status')),result)
-        content=''.join(part.get('text','') for item in result.get('output',[]) if item.get('type')=='message' for part in item.get('content',[]) if part.get('type')=='output_text')
+        # Commentary is an intermediate update, not an executable decision.
+        # Older providers omit phase, so retain their unphased message behavior.
+        messages=[item for item in result.get('output',[]) if item.get('type')=='message']
+        final=[item for item in messages if item.get('phase')=='final_answer']
+        selected=final if final else [item for item in messages if item.get('phase') is None]
+        content=''.join(part.get('text','') for item in selected for part in item.get('content',[]) if part.get('type')=='output_text')
         calls=[{'id': item.get('call_id'), 'name': item.get('name'), 'arguments': item.get('arguments')} for item in result.get('output',[]) if item.get('type')=='function_call']
         if not content and not calls:raise IncompleteModelResponse('response contains no output text or function call',result)
         usage=result.get('usage') or {}

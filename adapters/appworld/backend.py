@@ -27,6 +27,23 @@ class AppWorldBackend:
                  'description':doc['description']+' Supply arguments_json as an object matching this API schema: '+json.dumps(doc['schema'],ensure_ascii=False),
                  'inputs':{'arguments_json':'str'}} for name,doc in self.docs.items()]
 
+    def compact_json_argument_names(self,name):
+        return ('arguments_json',) if name in self.docs else ()
+
+    def control_forbidden_action_names(self):
+        # A terminal submission must return to the outer host lifecycle.
+        return ('supervisor__complete_task',)
+
+    def pagination_contracts(self):
+        # Explicitly reviewed read-only AppWorld list APIs. Other APIs need a
+        # trusted host contract before they can be used with collect_pages.
+        names=('spotify__show_song_library','spotify__show_album_library',
+               'spotify__show_playlist_library','spotify__search_songs',
+               'spotify__show_liked_songs','spotify__show_liked_albums')
+        return {name:{'index_key':'page_index','size_key':'page_limit','page_size':20,
+                      'start_index':0,'result_path':['value','parsed_output'],'wrapped_json':True}
+                for name in names if name in self.docs}
+
     def validate(self,name,args):
         if name not in self.docs:raise ValueError('API is not authorized or documented for this task')
         if not isinstance(args,dict) or set(args)!={'arguments_json'} or not isinstance(args['arguments_json'],str) or len(args['arguments_json'])>32000:raise ValueError('arguments_json must be a bounded JSON object string')
@@ -47,7 +64,12 @@ class AppWorldBackend:
         # effects may be unknown, so do not claim that execution was safe to retry.
         if output.startswith('Execution failed. Traceback:'):
             return {'status':'failed','error':output}
-        return {'status':'completed','value':{'output':output,'api':name,'execution_id':execution_id}}
+        value={'output':output,'api':name,'execution_id':execution_id}
+        try:
+            parsed=json.loads(output,parse_constant=lambda _: (_ for _ in ()).throw(ValueError('non-finite number')))
+        except (ValueError,TypeError):pass
+        else:value['parsed_output']=parsed
+        return {'status':'completed','value':value}
 
     def require_task_completion(self):
         """Reject a local final response until AppWorld's public task is complete."""
@@ -58,6 +80,13 @@ class AppWorldBackend:
         """Apply the existing reactive output mapping and AppWorld lifecycle check."""
         from runtime.unified.reactive_mapping import map_output
         decision=map_output(response,context)
+        if isinstance(decision,dict) and decision.get('kind')=='tool' and decision.get('name') in self.docs:
+            args=decision.get('arguments')
+            if isinstance(args,dict) and isinstance(args.get('arguments_json'),dict):
+                # The wrapped API takes a JSON string, but native tool callers
+                # sometimes supply the represented object. Preserve the value;
+                # normal reference authorization and API-schema validation still apply.
+                args['arguments_json']=json.dumps(args['arguments_json'],ensure_ascii=False,allow_nan=False)
         if isinstance(decision,dict) and decision.get('kind')=='respond':
             self.require_task_completion()
         return decision

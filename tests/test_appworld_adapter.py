@@ -53,3 +53,14 @@ class AppWorldAdapterTests(unittest.TestCase):
   world=World();agent=TulgaAgent(Model(),CombinedBackend(AppWorldBackend(world)));task=agent.submit('Add note',execution_mode='reactive',budget=2);agent.advance()
   self.assertEqual(agent.inspect(task)['status'],'completed');self.assertEqual(agent.inspect(task)['model_calls'],2);self.assertEqual(len(world.calls),1)
   evidence=agent.evidence(task);self.assertTrue(evidence['receipts']);self.assertIn('id',json.dumps(agent.outputs(task,include_intermediate=True)))
+ def test_native_object_arguments_are_serialized_and_still_validated(self):
+  class NativeModel:
+   def __init__(self,value):self.value=value
+   def complete_tools(self,prompt,tools):
+    return ModelResponse('',tool_calls=[{'name':'notes__add','arguments':json.dumps({'arguments_json':self.value})}])
+  world=World();backend=AppWorldBackend(world)
+  agent=TulgaAgent(NativeModel({'text':'hello'}),CombinedBackend(backend),reactive_interface='native',reactive_output_mapper=backend.map_reactive_output)
+  agent.submit('Add note',execution_mode='reactive',budget=1);agent.advance();self.assertEqual(len(world.calls),1)
+  invalid=World();backend=AppWorldBackend(invalid)
+  agent=TulgaAgent(NativeModel({'text':123}),CombinedBackend(backend),reactive_interface='native',reactive_output_mapper=backend.map_reactive_output)
+  agent.submit('Add note',execution_mode='reactive',budget=1);agent.advance();self.assertEqual(invalid.calls,[])

@@ -72,6 +72,19 @@ class CombinedBackend:
         return next(iter(factories),None)
     def __init__(self,*backends):self.backends=backends
     def list_capabilities(self):return [c for b in self.backends for c in b.list_capabilities()]
+    def compact_json_argument_names(self,name):
+        return tuple(field for backend in self.backends
+                     for field in getattr(backend,'compact_json_argument_names',lambda _name: ())(name))
+    def control_forbidden_action_names(self):
+        return tuple(name for backend in self.backends
+                     for name in getattr(backend,'control_forbidden_action_names',lambda: ())())
+    def pagination_contracts(self):
+        contracts={}
+        for backend in self.backends:
+            for name,spec in getattr(backend,'pagination_contracts',lambda: {})().items():
+                if name in contracts:raise ValueError('duplicate pagination contract')
+                contracts[name]=spec
+        return contracts
     def attach_runtime(self,runtime):
         for backend in self.backends:
             if hasattr(backend,'attach_runtime'):backend.attach_runtime(runtime)

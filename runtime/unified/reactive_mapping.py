@@ -20,7 +20,7 @@ NATIVE_POLICY = ("Choose one registered tool when needed, or respond to the user
                  "an argument can use {\"$ref\":{\"binding\":\"binding_id\",\"path\":[]}}.")
 
 
-def native_tools(actions):
+def native_tools(actions, compact_references=False):
     """Expose the registered argument types without changing runtime validation."""
     kinds={'str':'string','int':'integer','number':'number','float':'number',
            'bool':'boolean','dict':'object','list':'array'}
@@ -32,7 +32,9 @@ def native_tools(actions):
         props={}
         for name, kind in action['inputs'].items():
             schema={'type':kinds[kind.lower()]} if isinstance(kind,str) and kind.lower() in kinds else {}
-            props[name]={'anyOf':[schema,reference]} if schema else {}
+            choices=[schema,reference] if schema else []
+            if compact_references and schema and schema.get('type')!='string':choices.append({'type':'string','description':'A compact $binding reference or $$-escaped literal.'})
+            props[name]={'anyOf':choices} if choices else {}
         tools.append({'type':'function','name':action['name'],'description':action['description'] or action['name'],
                       'parameters':{'type':'object','properties':props,'required':list(props),'additionalProperties':False},
                       'strict':False})
@@ -50,9 +52,11 @@ def map_input(request, invocation_id):
     if request.output_contract=='reactive-native':
         prompt['instruction']=NATIVE_POLICY
         prompt['available_actions']=[a['name'] for a in actions]
-        tools=native_tools(actions)
+        tools=native_tools(actions,compact_references=inputs.get('compact_references',False))
     elif request.output_contract!='reactive-json':
         raise ValueError('unsupported reactive output contract')
+    if inputs.get('compact_references',False):
+        prompt['instruction']+=' For model-generated tool arguments only, use whole-value references $binding.field[0] or $binding["key.with.dots"]; use $$ for a literal leading $. No interpolation. Only visible binding IDs are allowed.'
     context=MappingContext(invocation_id,tuple(inputs['references']),
                            tuple(json.dumps(a,sort_keys=True,ensure_ascii=False) for a in actions),
                            request.output_contract)
@@ -104,8 +108,7 @@ def verify_references(decision, context, runtime, frame):
                     raise ValueError('binding changed since this inference; select it again')
                 return
             for key,item in value.items():
-                # The existing benchmark adapter hydrates references inside this
-                # specifically named JSON-string argument. Other strings are data.
+                # Check structured references inside legacy JSON-string arguments.
                 if key=='arguments_json' and isinstance(item,str) and '$ref' in item:
                     try:check(json.loads(item))
                     except json.JSONDecodeError:pass

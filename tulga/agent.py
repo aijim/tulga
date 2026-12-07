@@ -15,7 +15,7 @@ class TulgaAgent:
     def __init__(self, model, tools, *, artifact_root=None, artifact_threshold=4096, session_headers=None,
                  allowed_people=None, timeout_seconds=120, information_authorization=None,
                  inference_limits=None, inference_record_dir=None, reactive_interface="json",
-                 reactive_input_mapper=None, reactive_output_mapper=None, controller_factory=None):
+                 reactive_input_mapper=None, reactive_output_mapper=None, controller_factory=None, enable_collection_primitives=False, control_goal_runner=None):
         from agent.inference_safeguards import GuardedClient
         if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
         self._reactive_interface = reactive_interface
@@ -25,6 +25,10 @@ class TulgaAgent:
         self._allowed_people = deepcopy(allowed_people)
         factory=controller_factory or getattr(tools,'tulga_controller_factory',None) or ExecutionHost
         self._controller = factory(model, tools, timeout_seconds=timeout_seconds)
+        if type(enable_collection_primitives) is not bool:raise ValueError('enable_collection_primitives must be boolean')
+        if enable_collection_primitives:
+            from runtime.unified.primitives import install_collection_primitives
+            install_collection_primitives(self._controller,goal_runner=control_goal_runner)
         self._controller.reactive_input_mapper = reactive_input_mapper
         self._controller.reactive_output_mapper = reactive_output_mapper
         if information_authorization is not None:
@@ -34,7 +38,7 @@ class TulgaAgent:
             self._controller.runtime.enable_artifacts(artifact_root,threshold=artifact_threshold)
 
     @classmethod
-    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None, inference_limits=None, inference_record_dir=None, reactive_interface="json", reactive_input_mapper=None, reactive_output_mapper=None, controller_factory=None):
+    def resume(cls, snapshot, model, tools, *, session_headers=None, allowed_people=None, information_authorization=None, inference_limits=None, inference_record_dir=None, reactive_interface="json", reactive_input_mapper=None, reactive_output_mapper=None, controller_factory=None, control_goal_runner=None):
         instance=cls.__new__(cls)
         from agent.inference_safeguards import GuardedClient
         if reactive_interface not in ("json", "native"):raise ValueError("reactive_interface must be json or native")
@@ -45,6 +49,9 @@ class TulgaAgent:
         instance._allowed_people=deepcopy(allowed_people)
         factory=controller_factory or getattr(tools,'tulga_controller_factory',None) or ExecutionHost
         instance._controller=factory.restore(snapshot,model,tools)
+        if instance._controller.runtime.agent_state.get('__collection_primitives_enabled__'):
+            from runtime.unified.primitives import install_collection_primitives
+            install_collection_primitives(instance._controller,goal_runner=control_goal_runner)
         instance._controller.reactive_input_mapper=reactive_input_mapper
         instance._controller.reactive_output_mapper=reactive_output_mapper
         if information_authorization is not None:
@@ -66,13 +73,14 @@ class TulgaAgent:
             resolver.bind_object(task_id,data_ref,bid,auth)
             return bid
 
-    def submit(self, goal, *, execution_mode='reactive', constraints=None, task_id=None, budget=30, completion_contract=None, inputs=None, conversational=False, semantic_verification=False):
+    def submit(self, goal, *, execution_mode='reactive', constraints=None, task_id=None, budget=30, completion_contract=None, inputs=None, conversational=False, semantic_verification=False, compact_references=False):
         if not isinstance(goal,str) or not goal.strip():raise ValueError('nonempty goal required')
         if execution_mode=='reactive':
             from runtime.unified.reactive import submit
             with self._controller._mutex:
-                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,application_context={'session_headers':self._session_headers,'allowed_people':self._allowed_people},completion_contract=completion_contract,conversational=conversational,semantic_verification=semantic_verification, interface=self._reactive_interface)
+                return submit(self._controller,goal,task_id=task_id,budget=budget,constraints=constraints,inputs=inputs,application_context={'session_headers':self._session_headers,'allowed_people':self._allowed_people},completion_contract=completion_contract,conversational=conversational,semantic_verification=semantic_verification, interface=self._reactive_interface,compact_references=compact_references)
         if execution_mode=='autonomous':
+            if compact_references:raise ValueError('compact references currently require reactive execution')
             if conversational or semantic_verification:raise ValueError('conversational and semantic verification options require reactive execution')
             return self._controller.submit_autonomous_task(goal,task_id=task_id,budget=budget,constraints=constraints,completion_contract=completion_contract,initial_bindings=inputs,application_context={'session_headers':self._session_headers,'allowed_people':self._allowed_people})
         raise ValueError('execution_mode must be reactive or autonomous; use execute for configured procedures')

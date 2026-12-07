@@ -15,7 +15,7 @@ from runtime.unified.reactive_mapping import (
 from runtime.unified.neural_mapping import NeuralRequest, ExposedReference, invoke_neural
 
 
-def submit(controller, goal, *, task_id=None, budget=30, constraints=None, inputs=None, application_context=None, completion_contract=None, conversational=False, semantic_verification=False, interface='json'):
+def submit(controller, goal, *, task_id=None, budget=30, constraints=None, inputs=None, application_context=None, completion_contract=None, conversational=False, semantic_verification=False, interface='json', compact_references=False):
     if interface not in ('json','native'):raise ValueError('invalid reactive interface')
     if type(budget) is not int or budget<1:raise ValueError('positive inference budget required')
     controller.validate_task_context(application_context)
@@ -27,11 +27,12 @@ def submit(controller, goal, *, task_id=None, budget=30, constraints=None, input
     if completion_contract is not None and (not isinstance(completion_contract,dict) or set(completion_contract)-{'outputs','checks'} or not isinstance(completion_contract.get('outputs',[]),list) or not isinstance(completion_contract.get('checks',[]),list)):raise ValueError('invalid completion contract')
     if type(conversational) is not bool:raise ValueError('conversational must be boolean')
     if type(semantic_verification) is not bool:raise ValueError('semantic_verification must be boolean')
+    if type(compact_references) is not bool:raise ValueError('compact_references must be boolean')
     if conversational and semantic_verification:raise ValueError('semantic verification is for terminal tasks, not continuing turns')
     r=controller.runtime;root=r.create_task(goal,constraints,task_id=task_id or 'reactive_'+uuid.uuid4().hex)
     for name,value in (inputs or {}).items():
         bid=root+':'+name;r.create_binding(root,{'id':bid,'name':name,'data_type':'json','visibility':'descendants'});r.resolve_binding(root,bid,value,{'source':'caller input'})
-    r.agent_state.setdefault('__flat_reactive__',{})[root]={'remaining':budget,'calls':0,'history':[],'traces':[],'last_observation':None,'failures':[],'outputs':[],'completion_contract':deepcopy(completion_contract),'conversational':conversational,'semantic_verification':semantic_verification,'awaiting_user':False,'last_response':None,'interface':interface}
+    r.agent_state.setdefault('__flat_reactive__',{})[root]={'remaining':budget,'calls':0,'history':[],'traces':[],'last_observation':None,'failures':[],'outputs':[],'completion_contract':deepcopy(completion_contract),'conversational':conversational,'semantic_verification':semantic_verification,'awaiting_user':False,'last_response':None,'interface':interface,'compact_references':compact_references}
     controller.prepare_reactive_task(root,application_context)
     return root
 
@@ -79,7 +80,7 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                     if snapshot_path:controller._after_step(snapshot_path)
                 continue
             actions=[{'name':a.name,'inputs':a.inputs,'description':a.description,'execution_type':a.execution_type} for a in r.registry.actions.values()]
-            request=NeuralRequest(r.frames[root].goal,{'constraints':r.frames[root].constraints,'bindings':views,'history':state['history'],'references':references},tuple(actions),'reactive-'+state.get('interface','json'))
+            request=NeuralRequest(r.frames[root].goal,{'constraints':r.frames[root].constraints,'bindings':views,'history':state['history'],'references':references,'compact_references':state.get('compact_references',False)},tuple(actions),'reactive-'+state.get('interface','json'))
             state['remaining']-=1;state['calls']+=1;steps+=1
             trace={'purpose':'reactive_action'}
             decision=None
@@ -103,6 +104,21 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                 elif decision.get('kind')=='tool':
                     if set(decision)!={'kind','name','arguments'} or not isinstance(decision['name'],str) or not isinstance(decision['arguments'],dict):
                         state.pop('repeated_failure',None);raise ValueError('tool decision requires name and arguments')
+                    json_fields=[]
+                    if state.get('compact_references',False):
+                        from runtime.unified.compact_references import normalize_compact_arguments
+                        hook=getattr(controller.backend,'compact_json_argument_names',None)
+                        fields=hook(decision['name']) if callable(hook) else ()
+                        for field in fields:
+                            raw=decision['arguments'].get(field)
+                            if isinstance(raw,str) and raw.lstrip().startswith('{'):
+                                if len(raw)>32000:raise ValueError('JSON argument exceeds size limit')
+                                parsed=json.loads(raw,parse_constant=lambda _: (_ for _ in ()).throw(ValueError('non-finite number')))
+                                if not isinstance(parsed,dict):raise ValueError('JSON argument must be an object')
+                                decision['arguments'][field]=parsed;json_fields.append(field)
+                            elif isinstance(raw,dict) and set(raw) not in ({'$ref'},{'$expr'}):json_fields.append(field)
+                        exposed=[ref.binding_id for ref in mapping_context.references]
+                        decision['arguments']=normalize_compact_arguments(decision['arguments'],exposed,root)
                     action=r.registry.actions.get(decision['name'])
                     if action is None:
                         state.pop('repeated_failure',None);raise ValueError('unknown registered action')
@@ -122,7 +138,17 @@ def run(controller,max_steps,deadline_at=None,snapshot_path=None):
                         from runtime.unified.information import _lock
                         with _lock(r):
                             verify_references(decision,mapping_context,r,root)
-                            result=r.execute_action(root,action.name,decision['arguments'],bid,idempotency_key=root+':reactive:'+str(state['calls']))
+                            if action.name in ('transform_collection','execute_plan'):
+                                from runtime.unified.primitives import reject_incomplete_collection_references
+                                reject_incomplete_collection_references(decision['arguments'],r,root)
+                            arguments=deepcopy(decision['arguments'])
+                            for field in json_fields:
+                                arguments[field]=json.dumps(r._resolve(root,arguments[field]),ensure_ascii=False,allow_nan=False)
+                            if action.name in ('execute_plan','collect_pages'):
+                                controller._primitive_exposed_actions=frozenset(json.loads(c)['name'] for c in mapping_context.capabilities)
+                            try:result=r.execute_action(root,action.name,arguments,bid,idempotency_key=root+':reactive:'+str(state['calls']))
+                            finally:
+                                if action.name in ('execute_plan','collect_pages'):controller._primitive_exposed_actions=None
                     except Exception:
                         state['failures'].append({'name':action.name,'signature':signature});raise
                     state['outputs'].append(bid)

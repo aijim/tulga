@@ -40,8 +40,8 @@ class BudgetLedger:
     """
     def __init__(self, path, batch_usd, run_usd, run_id):
         self.path = Path(path)
-        self.batch = Decimal(str(batch_usd))
-        self.limit = Decimal(str(run_usd))
+        self.batch = None if batch_usd is None else Decimal(str(batch_usd))
+        self.limit = None if run_usd is None else Decimal(str(run_usd))
         self.run_id = run_id
         if self.path.exists():
             self.entries = json.loads(self.path.read_text())
@@ -54,7 +54,8 @@ class BudgetLedger:
         # Covers long-context Sol pricing; cached tokens are charged at full rate.
         rates = {'gpt-6.2-sol': (Decimal('4'), Decimal('15')),
                  'gpt-4.1-mini': (Decimal('0.4'), Decimal('1.6')),
-                 'gpt-5.6-luna': (Decimal('4'), Decimal('15')),
+                 # Above standard long-context and 12-hour cache-write rates.
+                 'gpt-5.6-luna': (Decimal('1'), Decimal('3')),
                  'gemini-3.5-flash-lite': (Decimal('0.3'), Decimal('2.5'))}
         if model not in rates:
             raise ValueError('unapproved model')
@@ -64,7 +65,7 @@ class BudgetLedger:
         cost = ((Decimal(request_bytes + 10000) * inp) + Decimal(output_cap) * out) / Decimal(1000000)
         batch = sum(Decimal(x['reserved_usd']) for x in self.entries)
         run = sum(Decimal(x['reserved_usd']) for x in self.entries if x['run_id'] == self.run_id)
-        if batch + cost > self.batch or run + cost > self.limit:
+        if (self.batch is not None and batch + cost > self.batch) or (self.limit is not None and run + cost > self.limit):
             raise BudgetExceeded('conservative reservation would exceed budget')
         self.entries.append({'run_id': self.run_id, 'model': model, 'reserved_usd': str(cost), 'output_cap': output_cap})
         _atomic_json(self.path, self.entries)
@@ -85,9 +86,14 @@ class BudgetLedger:
         if entry['run_id'] != self.run_id or out > entry['output_cap']: return
         rates = {'gpt-6.2-sol': (Decimal('5'), Decimal('15')),
                  'gpt-4.1-mini': (Decimal('0.4'), Decimal('1.6')),
-                 'gpt-5.6-luna': (Decimal('4'), Decimal('15')),
+                 'gpt-5.6-luna': (Decimal('1'), Decimal('3')),
                  'gemini-3.5-flash-lite': (Decimal('0.3'), Decimal('2.5'))}
         input_rate, output_rate = rates[entry['model']]
+        if entry['model'] == 'gpt-5.6-luna':
+            # Bound all input as 12-hour cache writes, including the long-context
+            # multiplier; bound all output at the long-context rate.
+            input_rate = Decimal('1') if inp > 272000 else Decimal('0.5')
+            output_rate = Decimal('1.8')
         estimated = (Decimal(inp) * input_rate + Decimal(out) * output_rate) / Decimal(1000000)
         if estimated > Decimal(entry['reserved_usd']): return
         entry['original_reservation_usd'] = entry['reserved_usd']
