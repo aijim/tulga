@@ -2,7 +2,7 @@ import ast
 import json
 import unittest
 
-from tulga.adapters.appworld.backend import AppWorldBackend
+from tulga.adapters.appworld.backend import AppWorldBackend, _page_datetime
 from tulga.adapters.appworld.directory import CapabilityDirectory
 from tulga.core import Call, Controller, ExecuteProgram, FinishGoal
 from tulga import TulgaAgent
@@ -74,6 +74,14 @@ def _dispatch_plan(backend, arguments):
 
 
 class AppWorldControllerBridgeTests(unittest.TestCase):
+    def test_datetime_rejects_malformed_utc_suffixes(self):
+        for value in ("2023-05-17Z", "invalidZ"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(
+                    ValueError, "cutoff: must be an ISO datetime string"
+                ):
+                    _page_datetime(value, "cutoff")
+
     def test_plan_completion_summary_is_scoped_bounded_and_ablatable(self):
         from pathlib import Path
         import tempfile

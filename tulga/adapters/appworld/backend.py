@@ -50,7 +50,14 @@ _RANKED_USER_SEARCHES = {"venmo__search_users", "venmo__search_friends"}
 def _page_datetime(value, location):
     """Compare AppWorld's timezone-free source dates without guessing a timezone."""
     try:
-        parsed = datetime.fromisoformat(value)
+        # Python 3.10 cannot parse a trailing Z. Recognize UTC consistently so
+        # every supported version reports the same timezone-contract violation.
+        utc_suffix = isinstance(value, str) and value.endswith("Z")
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00" if utc_suffix else value)
+        if utc_suffix and parsed.tzinfo is None:
+            # A date-only string followed by Z is not an ISO datetime. Do not
+            # accidentally accept it as a naive time after replacing the suffix.
+            raise ValueError("UTC suffix requires a timezone-bearing datetime")
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{location}: must be an ISO datetime string") from exc
     if parsed.tzinfo is not None:

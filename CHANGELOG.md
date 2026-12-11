@@ -11,6 +11,8 @@
 - Explicit failure evidence, declared recovery bindings and mutation retry checks.
 - Corrected native admission, computation provenance, collection publication limits
   and coverage-source amplification.
+- Consistent timezone-validation diagnostics on Python 3.10 and 3.12, including
+  UTC timestamps ending in `Z`; timezone-bearing inputs remain rejected.
 - Updated user guides, working offline examples and standalone regression tests.
 
 Prepared from research repository revision
