@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.2.0 — prepared for release
+
+- One Program–WorkFrame–Controller execution architecture for Goals, Calls and Plans.
+- Scoped immutable values, explicit input/output transfer, provenance and optional coverage.
+- Hierarchical context construction, bounded presentation and actionable preparation feedback.
+- Grounded references, capability validation and explicit completion requirements.
+- Optional isolated pure-Python computation with binding-local copy-on-write,
+  atomic region publication and managed child operations.
+- Explicit failure evidence, declared recovery bindings and mutation retry checks.
+- Corrected native admission, computation provenance, collection publication limits
+  and coverage-source amplification.
+- Updated user guides, working offline examples and standalone regression tests.
+
+Prepared from research repository revision
+`70c97fd189fbc5550b25458932170942c30c75f5` on
+`refactor/hybrid-python-stage-a`. Research data, evaluations, analysis, obsolete
+tests and generated runtime/build files are excluded from this repository.
+
+This is a research prototype. The optional sandbox requires verified Linux x86_64
+facilities; external effects are not guaranteed exactly once. Historical benchmark
+scores are measurements of their recorded configurations, not guarantees for this
+release. See the README and component guides for supported behavior and limitations.

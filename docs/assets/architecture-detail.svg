@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+<title id="title">Tulga architecture</title><desc id="desc">Four functional components operate on Controller-owned information. Host, language model and external services are outside the agent. Solid lines show coordination and dashed lines show scoped information access.</desc>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0L7 3.5L0 7Z" fill="#52647a"/></marker></defs>
+<rect width="1200" height="720" rx="18" fill="#ffffff"/>
+<g font-family="Arial, sans-serif" fill="#18283c" text-anchor="middle">
+<rect x="210" y="110" width="780" height="530" rx="20" fill="#f8fafc" stroke="#a3b4c6" stroke-width="2"/>
+<text x="240" y="142" text-anchor="start" font-size="14" font-weight="bold" letter-spacing="2.5">TULGA AGENT</text>
+<g fill="#f1f4f7" stroke="#b5c1ce"><rect x="465" y="15" width="270" height="65" rx="10"/><rect x="15" y="300" width="165" height="100" rx="10"/><rect x="1020" y="300" width="165" height="100" rx="10"/></g>
+<g font-size="18" font-weight="bold"><text x="600" y="42">Host / User</text><text x="97" y="342">LLM provider</text><text x="1102" y="342">External tools</text></g>
+<g font-size="13" fill="#52647a"><text x="600" y="62">Goals · events · results</text><text x="97" y="364">Inference</text><text x="1102" y="364">APIs · environment</text></g>
+<rect x="260" y="165" width="680" height="88" rx="12" fill="#ede9f8" stroke="#a394c7"/>
+<text x="600" y="199" font-size="24" font-weight="bold">Controller</text><text x="600" y="226" font-size="15">Scheduling · Goal solving · transitions · events</text>
+<rect x="260" y="315" width="210" height="94" rx="10" fill="#e5f3ef" stroke="#80b5a5"/><rect x="495" y="315" width="210" height="94" rx="10" fill="#e5f3ef" stroke="#80b5a5"/><rect x="730" y="315" width="210" height="94" rx="10" fill="#fff0dc" stroke="#d6b27b"/>
+<g font-size="18" font-weight="bold"><text x="365" y="349">Context Constructor</text><text x="600" y="349">Response Grounding</text><text x="835" y="349">Executor</text></g>
+<g font-size="13" fill="#52647a"><text x="365" y="374">Builds model input</text><text x="600" y="374">Prepares decisions</text><text x="835" y="374">Runs Calls and Plans</text></g>
+<rect x="260" y="510" width="680" height="105" rx="12" fill="#e7eff9" stroke="#8ba8ca"/>
+<text x="600" y="542" font-size="24" font-weight="bold">Information</text><text x="600" y="565" font-size="14">WorkFrames · values · bindings · execution evidence</text><text x="600" y="590" font-size="13" fill="#52647a">Controller-owned foundation · provenance and coverage</text>
+<g fill="none" stroke="#52647a" stroke-width="1.8" marker-end="url(#a)"><path d="M600 80V165" marker-start="url(#a)"/><path d="M365 253V284 M365 296V315"/><path d="M600 315V253"/><path d="M835 253V315" marker-start="url(#a)"/><path d="M260 335H180"/><path d="M180 385H195V290H570V315"/><path d="M940 362H1020" marker-start="url(#a)"/></g>
+<g fill="none" stroke="#527ca8" stroke-width="1.7" stroke-dasharray="6 5"><path d="M365 409V510"/><path d="M640 409V510"/><path d="M835 409V510"/></g>
+<path d="M940 209H965V563H940" fill="none" stroke="#7865a5" stroke-width="2.5"/><text x="977" y="482" transform="rotate(-90 977 482)" font-size="12" fill="#7865a5">owns and updates</text>
+<g font-size="11" fill="#52647a"><text x="220" y="326">Request</text><text x="245" y="282">Response</text></g>
+<g font-size="13" fill="#52647a"><path d="M230 678H270" stroke="#52647a" stroke-width="2" marker-end="url(#a)"/><text x="280" y="683" text-anchor="start">Control / model exchange</text><path d="M485 678H525" stroke="#527ca8" stroke-width="2" stroke-dasharray="6 5"/><text x="535" y="683" text-anchor="start">Scoped information use</text><path d="M745 678H785" stroke="#7865a5" stroke-width="2.5"/><text x="795" y="683" text-anchor="start">Ownership and updates</text></g>
+</g></svg>

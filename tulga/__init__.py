@@ -1,5 +1,6 @@
-"""Public facade for TULGA's existing workplace execution controller."""
-from .facade import TulgaAgent
+"""Public facade for TULGA's Program/Frame/Controller runtime."""
 
-__version__ = '0.1.0'
-__all__ = ['TulgaAgent', '__version__']
+from .agent import TulgaAgent
+
+__version__ = "0.2.0"
+__all__ = ["TulgaAgent", "__version__"]

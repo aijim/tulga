@@ -1,2 +1,0 @@
-# Optional, isolated Temporal execution prototype; not required by the core runtime.
-temporalio>=1.37,<2

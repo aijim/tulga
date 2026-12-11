@@ -18,3 +18,6 @@ logs/
 build/
 dist/
 *.egg-info/
+
+# Generated runtime information never belongs to the Python package.
+runtime_data/
