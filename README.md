@@ -8,6 +8,14 @@ Instead of treating the conversation history as the agent's entire working memor
 
 Tulga is a completed research prototype, shared to make its architectural ideas and experimental results available for study. It is not intended to compete with production agent frameworks.
 
+## Understanding Tulga
+
+New to Tulga? Start with Understanding Tulga — A Programmer's Guide.
+
+This guide explains Tulga's execution model through practical examples and analogies to programming languages, runtime systems, and operating systems. It covers Programs, WorkFrames, scheduling, information management, model decisions, and the composition of neural and deterministic computation.
+
+For detailed component specifications, see the Architecture Reference.
+
 ## Design principles
 
 - **Language carries intent; values carry data.** Keep structured information in the runtime rather than repeatedly reconstructing it from text.
