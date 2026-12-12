@@ -104,3 +104,10 @@ Grounding does not dispatch external tools, modify persistent information, or ch
 - `tulga/contracts/decisions.py`: ExecuteProgram and FinishGoal.
 
 See [Context Constructor](context_constructor.md), [Information Management](information_management.md) and [Executor](executor.md).
+
+Expected script admission failures use `ScriptValidationError`, including hybrid
+iterator transfers and native syntax restrictions. Preparation translates that
+specific exception into a rejection before creating a child frame. It does not
+catch arbitrary `ValueError` from a validator. Custom validators must use the
+explicit validation exception for unsupported proposals; implementation defects
+remain visible to the host.
