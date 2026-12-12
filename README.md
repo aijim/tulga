@@ -2,40 +2,17 @@
 
 **An experimental agent runtime for combining neural decisions with deterministic execution.**
 
-Tulga explores a different way to build LLM agents: maintain information independently of the model's context, translate model responses into grounded operations, and execute those operations through a shared runtime.
-
-Instead of treating the conversation history as the agent's entire working memory, Tulga maintains explicit values, bindings and execution state. The model decides what to do when interpretation or judgment is needed; the runtime handles exact computation, control flow and registered operations.
+Tulga represents work as Programs: model-driven Goals, registered Calls and executable Plans. The runtime manages their execution through WorkFrames and maintains values, bindings and execution state separately from the context supplied to the model.
 
 Tulga is a completed research prototype, shared to make its architectural ideas and experimental results available for study. It is not intended to compete with production agent frameworks.
 
 ## Understanding Tulga
 
-New to Tulga? Start with Understanding Tulga — A Programmer's Guide.
+New to Tulga? Start with [Understanding Tulga — A Programmer's Guide](docs/understanding_tulga.md).
 
 This guide explains Tulga's execution model through practical examples and analogies to programming languages, runtime systems, and operating systems. It covers Programs, WorkFrames, scheduling, information management, model decisions, and the composition of neural and deterministic computation.
 
-For detailed component specifications, see the Architecture Reference.
-
-## Design principles
-
-- **Language carries intent; values carry data.** Keep structured information in the runtime rather than repeatedly reconstructing it from text.
-- **Separate information from context.** The information maintained by an agent and the information presented to a model are different concerns.
-- **Exact when possible, neural when necessary.** Use deterministic operations for computation and model inference for decisions that require interpretation.
-- **Ground decisions before execution.** Resolve references, validate arguments and check capability contracts before carrying out proposed operations.
-- **One execution architecture.** Reactive decisions, deterministic programs and waiting for external events share the same execution hierarchy.
-- **Preserve evidence.** Retain provenance, execution outcomes and failure information so that subsequent decisions can use them.
-
-## Main features
-
-| Feature | Description |
-| --- | --- |
-| Scoped information management | Immutable stored values, local bindings, explicit transfers, provenance and optional coverage metadata. |
-| Replaceable context construction | Construct bounded model views from maintained information, capabilities and execution evidence without treating the prompt as the authoritative store. |
-| Response grounding | Translate model decisions into runtime programs and resolve references against the information available to the invocation. |
-| Capability contracts | Describe registered operations and their inputs, outputs and execution requirements; the host supplies authorized implementations. |
-| Unified execution | Compose model-driven Goals, registered Calls and bounded Plans in one Program/WorkFrame hierarchy. |
-| Hybrid computation | Optionally delegate supported pure Python regions to a filtered worker while keeping external operations and persistent publication under runtime control. |
-| Event-driven lifecycle | Suspend work for correlated external observations, resume execution and persist runtime snapshots. |
+For detailed component specifications, see the [Architecture Reference](docs/architecture.md).
 
 ## Architecture
 
@@ -170,6 +147,18 @@ See the [research summary](https://github.com/aijim/tulga_experiment/blob/70c97f
 | [Context Constructor](docs/context_constructor.md) | Constructing bounded model views from runtime information. |
 | [Response Grounding](docs/response_grounding.md) | Decision admission, reference resolution and program preparation. |
 | [Executor](docs/executor.md) | Registered Calls, managed Plans and hybrid computation. |
+
+## Related work
+
+Tulga was developed independently. The following related work provides context for its design; these references are not a claim of novelty or a list of implementation dependencies.
+
+- [CodeAct](https://arxiv.org/abs/2402.01030) and [TaskWeaver](https://arxiv.org/abs/2311.17541): executable code and stateful tool composition.
+- [CaMeL](https://arxiv.org/abs/2503.18813): restricted program execution and information-flow security.
+- [MemGPT](https://arxiv.org/abs/2310.08560) and [Code Execution with MCP](https://www.anthropic.com/engineering/code-execution-with-mcp): context management and processing data outside model context.
+- [DSPy](https://arxiv.org/abs/2310.03714), [Decomposed Prompting](https://arxiv.org/abs/2210.02406) and [ViperGPT](https://arxiv.org/abs/2303.08128): composition of neural and conventional computation.
+- [LLMCompiler](https://arxiv.org/abs/2312.04511) and [ReWOO](https://arxiv.org/abs/2305.18323): reference-based execution and separation of reasoning from execution.
+- [LangGraph](https://github.com/langchain-ai/langgraph) and [Temporal](https://docs.temporal.io/): stateful orchestration, waiting and recovery.
+- [AppWorld](https://arxiv.org/abs/2407.18901): the benchmark and execution environment used in Tulga's evaluation.
 
 ## Project status and limitations
 
