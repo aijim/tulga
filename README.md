@@ -124,7 +124,7 @@ Tests use recorded decisions, mocks and local computation; they do not make paid
 
 ## Experimental results
 
-Tulga was evaluated on AppWorld test-normal using ChatGPT 5.6 Luna (`gpt-5.6-luna`), medium reasoning. Each configuration ran twice on the same 168 tasks.
+Tulga was evaluated on AppWorld test-normal using GPT-5.6 Luna (`gpt-5.6-luna`), medium reasoning. Each configuration ran twice on the same 168 tasks. The evaluated runtime source was [`ba4929d`](https://github.com/aijim/tulga/commit/ba4929d449dada0746f6b8f6380b51d2217fd826); subsequent changes on this branch through this documentation update are documentation-only.
 
 | Configuration | Run 1 | Run 2 | Successful attempts | Success rate |
 | --- | ---: | ---: | ---: | ---: |
@@ -133,9 +133,9 @@ Tulga was evaluated on AppWorld test-normal using ChatGPT 5.6 Luna (`gpt-5.6-lun
 | Literal transfer | 114/168 | 105/168 | 219/336 | 65.2% |
 | Hidden framework coverage | 115/168 | 109/168 | 224/336 | 66.7% |
 
-Full Tulga achieved 68.5% across both repetitions. The history-oriented condition recorded 37 context-limit terminations, compared with zero for full Tulga. Three of the 1,344 attempts had no official score due to host deadlines; all attempts remain in the denominators.
+Full Tulga achieved 68.5% pooled over two runs (116 and 114 of 168). The history-oriented condition recorded 37 context-limit terminations, compared with zero for full Tulga. Three of the 1,344 attempts had no official score due to host deadlines; all attempts remain in the denominators.
 
-These are descriptive ablations within Tulga, not comparisons with independent frameworks or evidence of statistical significance. See [experimental results](docs/experimental_results.md) for configuration details, historical results and limitations.
+These are descriptive ablations within Tulga, not comparisons with independent frameworks or evidence of statistical significance. The test split had already been used during development. See [experimental results](docs/experimental_results.md) for configuration details, historical results and limitations, and the [December evaluation aggregate tables](https://github.com/aijim/tulga/blob/b124d3a513ff5360f923a7c616f6397293786ac4/docs/december_2026_evaluation_summary.md).
 
 ## Documentation
 
@@ -151,7 +151,7 @@ These are descriptive ablations within Tulga, not comparisons with independent f
 
 ## Related work
 
-Tulga was developed independently. The following related work provides context for its design; these references are not a claim of novelty or a list of implementation dependencies.
+The following related work provides context for its design; these references are not a claim of novelty or a list of implementation dependencies.
 
 - [CodeAct](https://arxiv.org/abs/2402.01030) and [TaskWeaver](https://arxiv.org/abs/2311.17541): executable code and stateful tool composition.
 - [CaMeL](https://arxiv.org/abs/2503.18813): restricted program execution and information-flow security.
