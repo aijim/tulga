@@ -1,5 +1,7 @@
 """Bounded discovery facade over the authorized AppWorld capability registry."""
 
+from tulga.contracts.validation import OperationPreparationError
+
 import json
 from tulga.adapters.appworld.backend import AppWorldBackend
 
@@ -40,19 +42,19 @@ class CapabilityDirectory:
             or set(args) != set(spec[name])
             or any(not isinstance(x, str) for x in args.values())
         ):
-            raise ValueError("invalid directory arguments")
+            raise OperationPreparationError("invalid directory arguments")
         if name == "discover_actions":
             if args["application"] not in {
                 x.split("__", 1)[0] for x in self.source.docs
             }:
-                raise ValueError("unknown or unauthorized application")
+                raise OperationPreparationError("unknown or unauthorized application")
             if not args["offset"].isdigit() or len(args["offset"]) > 6:
-                raise ValueError("offset must be a nonnegative integer")
+                raise OperationPreparationError("offset must be a nonnegative integer")
         if (
             name in ("describe_action", "invoke_action")
             and args["action"] not in self.source.docs
         ):
-            raise ValueError("unknown or unauthorized action")
+            raise OperationPreparationError("unknown or unauthorized action")
         if name == "invoke_action":
             self.source.validate(
                 args["action"], {"arguments_json": args["arguments_json"]}
@@ -132,7 +134,7 @@ class SelectableDirectory(CapabilityDirectory):
                 or args["application"]
                 not in {x.split("__", 1)[0] for x in self.source.docs}
             ):
-                raise ValueError("unknown or unauthorized application")
+                raise OperationPreparationError("unknown or unauthorized application")
             return dict(args)
         return super().validate(name, args)
 

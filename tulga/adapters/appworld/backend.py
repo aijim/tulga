@@ -60,11 +60,15 @@ def _page_datetime(value, location):
         if utc_suffix and parsed.tzinfo is None:
             # A date-only string followed by Z is not an ISO datetime. Do not
             # accidentally accept it as a naive time after replacing the suffix.
-            raise ValueError("UTC suffix requires a timezone-bearing datetime")
+            raise OperationPreparationError(
+                "UTC suffix requires a timezone-bearing datetime"
+            )
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{location}: must be an ISO datetime string") from exc
+        raise OperationPreparationError(
+            f"{location}: must be an ISO datetime string"
+        ) from exc
     if parsed.tzinfo is not None:
-        raise ValueError(
+        raise OperationPreparationError(
             f"{location}: must be a timezone-free ISO datetime matching AppWorld's "
             "source-local timestamps; timezone-bearing values cannot be compared "
             "without an explicit source timezone"
@@ -608,12 +612,19 @@ class AppWorldBackend:
                 raise OperationPreparationError(
                     "arguments_json must be a bounded JSON object string"
                 )
-            raw = json.loads(
-                raw,
-                parse_constant=lambda _: (_ for _ in ()).throw(
-                    ValueError("non-finite number")
-                ),
-            )
+            try:
+                raw = json.loads(
+                    raw,
+                    parse_constant=lambda _: (_ for _ in ()).throw(
+                        OperationPreparationError("non-finite number")
+                    ),
+                )
+            except OperationPreparationError:
+                raise
+            except (ValueError, RecursionError) as exc:
+                raise OperationPreparationError(
+                    "arguments_json: invalid JSON value or parser limit"
+                ) from exc
         if not isinstance(raw, dict):
             raise OperationPreparationError("API arguments must be an object")
         return raw
@@ -869,7 +880,13 @@ class AppWorldBackend:
 
     def map_reactive_output(self, response, context):
         """Parse a Controller Goal response and enforce AppWorld completion."""
-        decision = json.loads(response) if isinstance(response, str) else response
+        from tulga.core.response_grounding.parser import parse_json
+
+        decision = (
+            parse_json(response, "AppWorld decision")
+            if isinstance(response, str)
+            else response
+        )
         if not isinstance(decision, dict) or decision.get("kind") not in (
             "tool",
             "respond",

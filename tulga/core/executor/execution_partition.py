@@ -5,6 +5,11 @@ import copy
 import math
 from dataclasses import dataclass
 
+
+class ScriptValidationError(ValueError):
+    """Expected Plan admission failure, shared by managed and native validation."""
+
+
 BUILTINS = (
     "abs",
     "all",
@@ -105,35 +110,46 @@ ALLOWED = {
 
 
 def validate_python(source):
-    tree = ast.parse(source)
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, RecursionError) as exc:
+        raise ScriptValidationError(
+            f"native syntax or nesting rejected: {exc}"
+        ) from exc
     if len(list(ast.walk(tree))) > 500:
-        raise ValueError("native AST exceeds 500 nodes")
+        raise ScriptValidationError("native AST exceeds 500 nodes")
     parents = {
         child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)
     }
     for node in ast.walk(tree):
         if type(node) not in ALLOWED:
-            raise ValueError(
+            raise ScriptValidationError(
                 f'line {getattr(node, "lineno", 0)}: unsupported native syntax {type(node).__name__}'
             )
         if isinstance(node, ast.Name) and (
             node.id.startswith("_") or node.id in PRIMITIVES | LEGACY_HELPERS
         ):
-            raise ValueError(f"native name is reserved or managed: {node.id}")
+            raise ScriptValidationError(
+                f"native name is reserved or managed: {node.id}"
+            )
         if isinstance(node, ast.Assign) and (
             len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name)
         ):
-            raise ValueError("native assignment requires one local name")
+            raise ScriptValidationError("native assignment requires one local name")
         if isinstance(node, ast.AugAssign) and not isinstance(node.target, ast.Name):
-            raise ValueError("native augmented assignment requires a local name")
+            raise ScriptValidationError(
+                "native augmented assignment requires a local name"
+            )
         if isinstance(node, ast.For) and (
             not isinstance(node.target, ast.Name) or node.orelse
         ):
-            raise ValueError("native for requires a name and no else clause")
+            raise ScriptValidationError("native for requires a name and no else clause")
         if isinstance(node, ast.comprehension) and (
             not isinstance(node.target, ast.Name) or node.is_async
         ):
-            raise ValueError("native comprehension requires a synchronous local name")
+            raise ScriptValidationError(
+                "native comprehension requires a synchronous local name"
+            )
         if isinstance(node, ast.Attribute):
             parent = parents.get(node)
             if (
@@ -141,18 +157,18 @@ def validate_python(source):
                 or not isinstance(parent, ast.Call)
                 or parent.func is not node
             ):
-                raise ValueError(
+                raise ScriptValidationError(
                     "native attributes are restricted to approved method calls; use subscripts for data"
                 )
             if node.attr in MUTATING and not isinstance(node.value, ast.Name):
-                raise ValueError(
+                raise ScriptValidationError(
                     "mutating native methods require a named local receiver"
                 )
         if isinstance(node, ast.Call):
             if isinstance(node.func, ast.Attribute) and node.func.attr in MUTATING:
                 parent = parents.get(node)
                 if not isinstance(parent, ast.Expr) or parent.value is not node:
-                    raise ValueError(MUTATION_EXPRESSION_ERROR)
+                    raise ScriptValidationError(MUTATION_EXPRESSION_ERROR)
                 expected = 1 if node.func.attr == "append" else 0
                 allowed_keywords = (
                     {"key", "reverse"} if node.func.attr == "sort" else set()
@@ -160,27 +176,33 @@ def validate_python(source):
                 if len(node.args) != expected or any(
                     k.arg not in allowed_keywords for k in node.keywords
                 ):
-                    raise ValueError(f"invalid {node.func.attr} argument structure")
+                    raise ScriptValidationError(
+                        f"invalid {node.func.attr} argument structure"
+                    )
             if not (
                 isinstance(node.func, ast.Name)
                 and node.func.id in BUILTINS
                 or isinstance(node.func, ast.Attribute)
                 and node.func.attr in METHODS
             ):
-                raise ValueError("indirect or unapproved native invocation")
+                raise ScriptValidationError("indirect or unapproved native invocation")
             if any(k.arg is None for k in node.keywords):
-                raise ValueError("native keyword unpacking is unsupported")
+                raise ScriptValidationError("native keyword unpacking is unsupported")
         if isinstance(node, ast.Lambda):
             parent = parents.get(node)
             if not isinstance(parent, ast.keyword) or parent.arg != "key":
-                raise ValueError("lambdas are supported only as sorting keys")
+                raise ScriptValidationError(
+                    "lambdas are supported only as sorting keys"
+                )
             if (
                 node.args.defaults
                 or node.args.kw_defaults
                 or node.args.vararg
                 or node.args.kwarg
             ):
-                raise ValueError("sorting lambda must have plain local arguments")
+                raise ScriptValidationError(
+                    "sorting lambda must have plain local arguments"
+                )
         if isinstance(node, ast.Name) and node.id in BUILTINS:
             parent = parents.get(node)
             if (
@@ -188,9 +210,11 @@ def validate_python(source):
                 or parent.func is not node
                 or not isinstance(node.ctx, ast.Load)
             ):
-                raise ValueError("native builtin names cannot be stored or aliased")
+                raise ScriptValidationError(
+                    "native builtin names cannot be stored or aliased"
+                )
     if len(list(ast.walk(_normalize_python(tree)))) > 500:
-        raise ValueError("normalized native AST exceeds 500 nodes")
+        raise ScriptValidationError("normalized native AST exceeds 500 nodes")
     return tree
 
 
@@ -321,12 +345,14 @@ class Dependencies(ast.NodeVisitor):
         for statement in node.body:
             self.visit(statement)
         if self.outputs - before:
-            raise ValueError("native loop outputs must be initialized before the loop")
+            raise ScriptValidationError(
+                "native loop outputs must be initialized before the loop"
+            )
         self.locals = previous
         self.defined = before
 
     def visit_If(self, node):
-        raise ValueError(
+        raise ScriptValidationError(
             "native statement branches require managed control flow in stage A"
         )
 
@@ -360,7 +386,7 @@ def region_at(statements, position):
             # A sequence of individually valid statements may exceed the
             # worker budget. Stop before that boundary, not after preparation.
             validate_python("\n".join([*selected, text]))
-        except (ValueError, SyntaxError):
+        except ScriptValidationError:
             break
         selected.append(text)
     if not selected:
@@ -393,7 +419,7 @@ def validate_hybrid(tree, managed_validate):
         def visit_Assign(self, node):
             try:
                 validate_python(ast.unparse(node))
-            except ValueError:
+            except ScriptValidationError:
                 return self.generic_visit(node)
             return ast.copy_location(ast.Assign(node.targets, ast.Constant(0)), node)
 
@@ -416,7 +442,7 @@ def validate_hybrid(tree, managed_validate):
                         and n.func.attr in MUTATING
                         for n in ast.walk(node)
                     ):
-                        raise ValueError(MUTATION_EXPRESSION_ERROR)
+                        raise ScriptValidationError(MUTATION_EXPRESSION_ERROR)
                     return ast.copy_location(ast.Constant(0), node)
             return super().visit(node)
 
@@ -458,7 +484,7 @@ def validate_hybrid(tree, managed_validate):
                 boundary = (
                     "for iterable" if isinstance(node, ast.For) else "return value"
                 )
-                raise ValueError(
+                raise ScriptValidationError(
                     f"line {node.lineno}: {boundary}: {iterator}() produces a non-JSON iterator/view "
                     "at a managed boundary; materialize a bounded JSON list before transfer "
                     "(convert tuple elements to lists too)"
@@ -469,14 +495,16 @@ def validate_hybrid(tree, managed_validate):
             and isinstance(node.ctx, ast.Store)
             and node.id in set(BUILTINS) | PRIMITIVES | LEGACY_HELPERS
         ):
-            raise ValueError(
+            raise ScriptValidationError(
                 f"hybrid binding shadows a reserved function name: {node.id}"
             )
         if isinstance(node, ast.Name) and node.id in PRIMITIVES:
             parents = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
             parent = parents.get(node)
             if not isinstance(parent, ast.Call) or parent.func is not node:
-                raise ValueError(f"managed primitive cannot be aliased: {node.id}")
+                raise ScriptValidationError(
+                    f"managed primitive cannot be aliased: {node.id}"
+                )
     managed_validate(ast.fix_missing_locations(Admission().visit(copy.deepcopy(tree))))
 
 

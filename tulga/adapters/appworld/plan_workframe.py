@@ -108,11 +108,14 @@ def validate_plan_arguments(arguments, forbidden_actions=()):
 
 def lower_operation(backend, name, arguments, information, *, interpreter=None):
     if name != "execute_plan":
-        return (
-            backend.prepare_api_call(name, arguments, information)
-            if name in backend.docs
-            else Call(name, arguments)
-        )
+        if name in backend.docs:
+            return backend.prepare_api_call(name, arguments, information)
+        if name in {"collect_pages", "transform_collection", "calculate_exact"}:
+            problems = reference_errors(arguments, information, location="arguments")
+            if problems:
+                raise OperationPreparationError("\n".join(problems))
+            backend.validate(name, information.resolve(arguments))
+        return Call(name, arguments)
     backend.validate(name, arguments)
     script = arguments["script"]
     inputs = arguments.get("inputs", {})
@@ -121,7 +124,7 @@ def lower_operation(backend, name, arguments, information, *, interpreter=None):
     # checks are independent of executable AST validation and never dispatch.
     try:
         ast.parse(script)
-    except (ValueError, SyntaxError, TypeError) as exc:
+    except (SyntaxError, RecursionError) as exc:
         raise OperationPreparationError(
             f"script: executable admission rejected: {exc}"
         ) from exc

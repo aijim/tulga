@@ -1,5 +1,7 @@
 """Experimental embedding search and batched contracts over authorized APIs."""
 
+from tulga.contracts.validation import OperationPreparationError
+
 import json, math, time
 from tulga.adapters.appworld.directory import CapabilityDirectory
 
@@ -53,7 +55,7 @@ class SemanticDirectory(CapabilityDirectory):
                 or not isinstance(args["query"], str)
                 or not 1 <= len(args["query"]) <= 1000
             ):
-                raise ValueError("query must contain 1..1000 characters")
+                raise OperationPreparationError("query must contain 1..1000 characters")
             return dict(args)
         if name == "describe_actions":
             if (
@@ -61,8 +63,10 @@ class SemanticDirectory(CapabilityDirectory):
                 or set(args) != {"actions_json"}
                 or not isinstance(args["actions_json"], str)
             ):
-                raise ValueError("actions_json required")
-            names = json.loads(args["actions_json"])
+                raise OperationPreparationError("actions_json required")
+            from tulga.core.response_grounding.parser import parse_json
+
+            names = parse_json(args["actions_json"], "arguments.actions_json")
             if (
                 not isinstance(names, list)
                 or not 1 <= len(names) <= 5
@@ -71,7 +75,9 @@ class SemanticDirectory(CapabilityDirectory):
                 )
                 or len(set(names)) != len(names)
             ):
-                raise ValueError("one to five distinct authorized actions required")
+                raise OperationPreparationError(
+                    "one to five distinct authorized actions required"
+                )
             return dict(args)
         return super().validate(name, args)
 
@@ -111,7 +117,9 @@ class SemanticDirectory(CapabilityDirectory):
             }
         if name == "describe_actions":
             self.validate(name, args)
-            names = json.loads(args["actions_json"])
+            from tulga.core.response_grounding.parser import parse_json
+
+            names = parse_json(args["actions_json"], "arguments.actions_json")
             self.discovered.update({n: self.source.docs[n] for n in names})
             return {
                 "status": "completed",

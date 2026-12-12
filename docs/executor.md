@@ -161,3 +161,13 @@ checkpointing, cross-region rollback or serialization of a suspended Python work
 - `tulga/adapters/python/process.py`: concrete worker transport.
 
 See [Controller](controller.md), [Response Grounding](response_grounding.md) and [Information Management](information_management.md).
+
+## Admission failures
+
+Managed and hybrid script validation raise the same `ScriptValidationError` for
+unsupported syntax, iterator transfers and admission limits. The public exception
+remains available from `tulga.core`. Invalid Plans are rejected before child
+execution; the Goal receives feedback and can try another decision within its
+budget. Unexpected validator exceptions remain runtime errors rather than
+recoverable model feedback. Native worker validation uses the same admission
+rules without importing the runtime into the isolated worker.

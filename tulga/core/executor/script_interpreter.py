@@ -36,10 +36,7 @@ from tulga.contracts.transitions import (
 from tulga.contracts.frames import ExecutionError, PlanState
 from tulga.contracts.programs import Goal, OutputContract, Plan
 from tulga.contracts.values import FrozenMap, thaw, as_dict
-
-
-class ScriptValidationError(ValueError):
-    pass
+from .execution_partition import ScriptValidationError
 
 
 @dataclass(frozen=True)
@@ -371,7 +368,6 @@ class ScriptInterpreter:
                 effect_status="none",
             )
         except (
-            ScriptValidationError,
             SyntaxError,
             ValueError,
             TypeError,
@@ -733,7 +729,6 @@ class ScriptInterpreter:
         try:
             return self._derive_metadata(node, env, metadata)
         except (
-            ScriptValidationError,
             ValueError,
             TypeError,
             KeyError,
@@ -1266,7 +1261,12 @@ class ScriptInterpreter:
 
     def validate(self, script):
         """Check executable admission using the same rules as every resume."""
-        tree = ast.parse(script, mode="exec")
+        try:
+            tree = ast.parse(script, mode="exec")
+        except (SyntaxError, RecursionError) as exc:
+            raise ScriptValidationError(
+                f"script syntax or nesting rejected: {exc}"
+            ) from exc
         if self.native_python is None:
             self._validate(tree)
         else:
