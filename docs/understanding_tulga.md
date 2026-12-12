@@ -6,7 +6,7 @@
 
 This guide explains the system through execution, rather than describing each module in isolation. Examples are illustrative unless explicitly identified as repository examples. The analogies are mental models, not claims that Tulga implements a general-purpose OS or programming language.
 
-## 1. The central idea
+## 1. Execution model
 
 Think of Tulga as a runtime for programs whose execution logic can be partially determined at runtime by a language model.
 
@@ -27,7 +27,7 @@ There are two complementary forms of computation:
 - **Semantic decision:** choose what to do using language, context and available capabilities.
 - **Deterministic execution:** carry out an admitted operation or script using actual values.
 
-A model can select deterministic work, and deterministic work can request a new semantic decision. This composition is central to Tulga.
+A model can select deterministic work, and deterministic work can request a new semantic decision. Both forms of computation can be composed within a Program.
 
 ## 2. The whole system at a glance
 
@@ -311,7 +311,7 @@ Suppose `read_expenses` returns 20 of 100 records. The value can be perfectly we
 
 Coverage is not an automatic proof that the agent has searched enough, and provenance does not prove truth. These are evidence, not intelligence.
 
-## 7. Context Constructor: memory is not a prompt
+## 7. Context Constructor: preparing model input
 
 A common agent pattern appends tool results to a conversation, then asks the model to interpret all of that text. Tulga maintains information separately and generates a representation for each model decision.
 
@@ -570,7 +570,7 @@ Executor performs registered calls and scripts.
 Events connect suspended work to outcomes.
 ```
 
-The most important architectural boundary is between what the system knows, what the model sees, what the model proposes and what the system actually executes. These are four distinct things. Correct execution of a proposed operation does not guarantee a correct goal-solving strategy.
+The architecture distinguishes stored information, model input, model proposals and executed operations. These are four distinct things. Correct execution of a proposed operation does not guarantee a correct goal-solving strategy.
 
 ### Further reading
 
