@@ -151,12 +151,14 @@ These are descriptive ablations within Tulga, not comparisons with independent f
 
 ## Related work
 
-The following related work provides context for its design; these references are not a claim of novelty or a list of implementation dependencies.
+The following work addresses related problems. Tulga makes no claim of novelty relative to these approaches; the references do not indicate implementation dependencies.
 
 - [CodeAct](https://arxiv.org/abs/2402.01030) and [TaskWeaver](https://arxiv.org/abs/2311.17541): executable code and stateful tool composition.
 - [CaMeL](https://arxiv.org/abs/2503.18813): restricted program execution and information-flow security.
 - [MemGPT](https://arxiv.org/abs/2310.08560) and [Code Execution with MCP](https://www.anthropic.com/engineering/code-execution-with-mcp): context management and processing data outside model context.
-- [DSPy](https://arxiv.org/abs/2310.03714), [Decomposed Prompting](https://arxiv.org/abs/2210.02406) and [ViperGPT](https://arxiv.org/abs/2303.08128): composition of neural and conventional computation.
+- [DSPy](https://arxiv.org/abs/2310.03714): declarative language-model modules and optimization of composed pipelines.
+- [Decomposed Prompting](https://arxiv.org/abs/2210.02406) and [ViperGPT](https://arxiv.org/abs/2303.08128): composition of neural and conventional computation.
+- [PAL](https://arxiv.org/abs/2211.10435) and [Program of Thoughts](https://arxiv.org/abs/2211.12588): delegating numerical and symbolic computation to executable programs.
 - [LLMCompiler](https://arxiv.org/abs/2312.04511) and [ReWOO](https://arxiv.org/abs/2305.18323): reference-based execution and separation of reasoning from execution.
 - [LangGraph](https://github.com/langchain-ai/langgraph) and [Temporal](https://docs.temporal.io/): stateful orchestration, waiting and recovery.
 - [AppWorld](https://arxiv.org/abs/2407.18901): the benchmark and execution environment used in Tulga's evaluation.
