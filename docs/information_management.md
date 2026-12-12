@@ -56,6 +56,13 @@ An application's own `value`, `result` or `parsed_output` field remains an ordin
 payload field and must be selected explicitly where appropriate; Tulga does not
 automatically unwrap application dictionaries.
 
+Application adapters may define a serialized payload format and resolve its
+references before encoding it. That behavior belongs to the adapter; generic
+arguments and execution summaries do not interpret a string based on a field name.
+For example, a generic operation can safely store the literal string
+`{"field":"$not_a_reference_here"}` without resolving its contents. A whole-value
+argument such as `$record.field` still uses the usual authorized reference rules.
+
 Pass references through a Plan's explicit inputs, then use ordinary local variable
 names in its script. For example, an input `{"contacts": "$contacts"}` makes the
 local name `contacts` available to the child. `$contacts` is reference syntax at

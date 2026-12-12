@@ -1,7 +1,8 @@
 """Read-only AppWorld resource measurements through the existing context boundary."""
 
 from tulga.core.context_constructor import DefaultContextConstructor
-from tulga.contracts import Call, Plan
+from tulga.contracts import Call, Plan, FrozenMap
+import json
 from copy import deepcopy
 from tulga.adapters.appworld.plan_cost import completion_reservation
 
@@ -85,6 +86,26 @@ class AppWorldContextConstructor(DefaultContextConstructor):
         super().__init__(include_plan_summary=include_plan_summary)
         self.world = world
         self.backend = backend
+
+    @classmethod
+    def _execution_summary(cls, calls, **options):
+        # Only the AppWorld context knows that its API receipt arguments use
+        # this wrapper. Generic summaries never interpret string payloads.
+        logical_calls = []
+        for call in calls:
+            entry = dict(call)
+            args = dict(entry["arguments"])
+            if set(args) == {"arguments_json"} and isinstance(
+                args["arguments_json"], str
+            ):
+                try:
+                    payload = json.loads(args["arguments_json"])
+                    if isinstance(payload, dict):
+                        entry["arguments"] = payload
+                except json.JSONDecodeError:
+                    pass
+            logical_calls.append(FrozenMap(entry))
+        return super()._execution_summary(logical_calls, **options)
 
     def build(self, frame, information, resume_event):
         context = super().build(frame, information, resume_event)

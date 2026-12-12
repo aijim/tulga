@@ -33,7 +33,6 @@ class GoalSolver:
         *,
         context_constructor: ContextConstructor | None = None,
         grounding: ResponseGrounding | None = None,
-        encoded_arguments: Callable | None = None,
         lower_operation: Callable | None = None,
         operations=None,
         plan_validator=None,
@@ -41,7 +40,6 @@ class GoalSolver:
         self.model = model
         self.context_constructor = context_constructor or DefaultContextConstructor()
         self.grounding = grounding or IdentityGrounding()
-        self.encoded_arguments = encoded_arguments
         self.lower_operation = lower_operation
         self.operations = operations
         self.plan_validator = plan_validator
@@ -70,7 +68,7 @@ class GoalSolver:
             validate_completion(decision, goal, frame)
             if isinstance(decision, ExecuteProgram):
                 child, input_refs, input_metadata = resolve_child(
-                    decision, information, self.encoded_arguments, self.lower_operation
+                    decision, information, self.lower_operation
                 )
                 if isinstance(child, Call) and self.operations is not None:
                     operation = self.operations.operations.get(child.operation)

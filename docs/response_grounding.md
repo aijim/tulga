@@ -75,6 +75,13 @@ one `result`; named output fields are rejected before its operations execute.
 Reference resolution preserves actual value types, so later operation validation
 checks the resolved data rather than only the reference string.
 
+The core does not decode arguments because of their names. A string argument named
+`arguments_json` is ordinary string data unless its application adapter explicitly
+defines an encoding contract. AppWorld's adapter resolves references in its API
+payload, checks the external schema and serializes it for dispatch. It transfers
+the payload's source metadata using the existing child-input contract. Generic
+reference handling does not parse references embedded in arbitrary strings.
+
 ## Completion is not correctness
 
 If a Goal requires a successful `submit_report` operation, final text saying that the report was submitted is insufficient. Completion checks use actual successful-operation facts from the Controller. Even a successful operation cannot prove that the report contains the right figures.

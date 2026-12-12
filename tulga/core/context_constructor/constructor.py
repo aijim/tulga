@@ -215,14 +215,6 @@ class DefaultContextConstructor:
         for index, call in enumerate(calls):
             entry = call.to_dict()
             args = entry.pop("arguments")
-            encoded = args.get("arguments_json")
-            if isinstance(encoded, str):
-                try:
-                    decoded = json.loads(encoded)
-                    if isinstance(decoded, dict):
-                        args = decoded
-                except ValueError:
-                    pass
             targets = {}
             for key, value in args.items():
                 if cls._SENSITIVE_ARGUMENT.search(key):

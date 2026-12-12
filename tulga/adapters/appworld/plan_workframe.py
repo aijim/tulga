@@ -108,7 +108,11 @@ def validate_plan_arguments(arguments, forbidden_actions=()):
 
 def lower_operation(backend, name, arguments, information, *, interpreter=None):
     if name != "execute_plan":
-        return Call(name, arguments)
+        return (
+            backend.prepare_api_call(name, arguments, information)
+            if name in backend.docs
+            else Call(name, arguments)
+        )
     backend.validate(name, arguments)
     script = arguments["script"]
     inputs = arguments.get("inputs", {})
