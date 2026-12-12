@@ -2,7 +2,7 @@
 
 [Home](../README.md)
 
-Tulga is an experimental agent runtime that combines model-driven decisions with deterministic execution. Its central idea is to separate the information an agent maintains from the context presented to a language model, and to separate model decisions from the execution of those decisions.
+Tulga is an experimental agent runtime that combines model-driven decisions with deterministic execution. The following sections describe its Program and WorkFrame execution model, information representation and component interfaces.
 
 ## 1. System boundary
 
@@ -41,7 +41,7 @@ Inside Tulga, four functional components operate on a structured information fou
 
 A Program describes **what to do**; a WorkFrame records **what is happening**. The same Program can be instantiated as different frames with independent inputs and execution state.
 
-## 3. One execution model
+## 3. Program execution
 
 Tulga does not have separate reactive, workflow and skill engines. Call, Goal and Plan are three Program types managed by the same Controller hierarchy.
 
@@ -82,7 +82,7 @@ The Controller validates and applies the returned transition. Mechanisms do not 
 
 The Controller schedules ready frames sequentially. A waiting frame is not repeatedly sent to the model simply because its result is unavailable.
 
-## 4. Information is not context
+## 4. Information and model context
 
 Consider a Call that retrieves two expense records. The runtime can store the result once under an identity and bind a local name to it:
 
