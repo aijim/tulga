@@ -124,8 +124,12 @@ class TulgaControllerAgentTests(unittest.TestCase):
                 registry,
             )
             copy.submit("unrelated root", task_id="unrelated")
-            copy.advance()
-            self.assertEqual(copy.inspect("unrelated")["status"], "failed")
+            copy.advance(max_steps=2)
+            self.assertEqual(copy.inspect("unrelated")["status"], "ready")
+            self.assertIn(
+                "unknown or invalid information binding",
+                copy._controller.frames["unrelated"].execution_state.preparation_error,
+            )
             self.assertEqual(received, [7])
 
     def test_unconfirmed_result_stays_in_execution_history_only(self):
@@ -209,13 +213,13 @@ class TulgaControllerAgentTests(unittest.TestCase):
 
     def test_bare_answer_object_is_not_a_goal_decision(self):
         agent = TulgaAgent(TextModel('{"answer": 0}'), self.registry())
-        task = agent.submit("complete the task", task_id="bare-answer")
+        task = agent.submit("complete the task", task_id="bare-answer", budget=2)
         agent.advance()
         inspected = agent.inspect(task)
         self.assertEqual(inspected["status"], "failed")
-        self.assertEqual(inspected["error"].code, "invalid_goal_decision")
+        self.assertEqual(inspected["error"].code, "decision_budget_exhausted")
 
-    def test_native_arguments_json_response_is_normalized(self):
+    def test_generic_string_argument_uses_explicit_decision_structure(self):
         registry = OperationRegistry()
         registry.register(
             Operation(
@@ -226,7 +230,9 @@ class TulgaControllerAgentTests(unittest.TestCase):
             )
         )
         decision = ModelDecisions(
-            TextModel('{"name":"add","arguments_json":"{\\"x\\":2}"}'),
+            TextModel(
+                '{"kind":"tool","name":"add","arguments":{"arguments_json":"{\\"x\\":2}"}}'
+            ),
             registry,
         ).decide({})
         self.assertEqual(decision.program.operation, "add")

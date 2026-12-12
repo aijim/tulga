@@ -1,7 +1,11 @@
 from dataclasses import dataclass, field
 import json, re
 from tulga.contracts import FrozenMap, thaw
-from tulga.contracts.validation import DEFAULT_MAX_COLLECTION, validate_collection
+from tulga.contracts.validation import (
+    DEFAULT_MAX_COLLECTION,
+    validate_collection,
+    OperationPreparationError,
+)
 from .paths import get_path
 from .references import _NAME, parse_reference, reference_expression, argument_location
 from .coverage import (
@@ -33,18 +37,18 @@ class InformationView:
         try:
             reference = parse_reference(value)
         except ValueError as exc:
-            raise ValueError(f"{location}: {exc}") from exc
+            raise OperationPreparationError(f"{location}: {exc}") from exc
         if reference:
             name, path = reference
             if name not in self.bound_values:
-                raise ValueError(
+                raise OperationPreparationError(
                     f"{location}: unknown or invalid information binding. Use a visible local binding, "
                     "or prefix a literal leading dollar with $$."
                 )
             try:
                 return get_path(thaw(self.bound_values[name]), path)
             except ValueError as exc:
-                raise ValueError(
+                raise OperationPreparationError(
                     f"{location}: binding {reference_expression(name)}: {exc}"
                 ) from exc
         if isinstance(value, str) and value.startswith("$$"):

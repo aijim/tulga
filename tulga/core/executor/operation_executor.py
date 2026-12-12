@@ -312,23 +312,9 @@ class OperationExecutor:
 
     @staticmethod
     def _validate_arguments(operation, arguments):
-        for name in operation.inputs:
-            if name not in arguments:
-                raise ValueError(
-                    f"{argument_location('arguments', name)}: required field is missing"
-                )
-        for name in arguments:
-            if name not in operation.inputs:
-                raise ValueError(
-                    f"{argument_location('arguments', name)}: unexpected field"
-                )
-        for name, type_name in operation.inputs.items():
-            try:
-                validate_value(type_name, arguments[name])
-            except (TypeError, ValueError) as exc:
-                raise ValueError(
-                    f"{argument_location('arguments', name)}: {exc}"
-                ) from exc
+        from tulga.contracts.validation import validate_arguments
+
+        validate_arguments(operation.inputs, arguments)
 
     def _advance(self, frame, state, resume_event, information):
         program = frame.program

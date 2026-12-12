@@ -38,19 +38,54 @@ The normalized decision is an `ExecuteProgram` containing a Call. A response suc
 
 Grounding checks decision structure, registered operation membership, output contracts and reference admissibility. Child preparation merges explicit inputs, resolves authorized references and preserves applicable identity and metadata. Backend-specific lowering hooks may prepare admitted programs. Concrete operation argument types are also checked by the Executor.
 
-Unknown references, invalid paths and incompatible decisions produce preparation errors. Feedback can be included in subsequent context. Parser tolerance does not bypass authorization.
+Unknown references, invalid paths and incompatible decisions produce preparation
+rejections. A rejection is not an execution failure: none of the proposed child
+work runs, previously committed information remains intact, and the Goal can make
+another decision within its existing budget.
+
+JSON mode requires one explicit `tool` or `respond` object, including its required
+fields. Unparseable JSON, surrounding prose and inferred shorthand decisions are
+rejected; they never become an implicit final answer. Native mode permits one tool
+call or explicit final text. Multiple calls and malformed argument JSON reject the
+entire proposal. Both modes enforce the same capability, reference, argument and
+completion checks.
+
+Expected validation failures use `OperationPreparationError`. GoalSolver returns
+the existing `Continue` transition with a diagnostic and one decision consumed;
+the Controller records and applies it. The next context includes the latest error
+and bounded accumulated rejection evidence. Repeated invalid proposals exhaust a
+configured decision budget rather than bypassing it. Without a configured budget,
+the host must provide its own termination policy, as for any ongoing Goal.
+
+Provider failures and unexpected exceptions in application hooks, context
+construction or runtime code are not converted to bad-model-response feedback.
+They remain visible to the host. Accepted execution failures and uncertain effects
+retain their separate execution/recovery and verification semantics.
 
 Independent invalid reference leaves can be reported together, with argument
 locations to show what needs correcting. A malformed structure or unresolved value
 can prevent dependent checks; admission does not guess the missing value or execute
-the program to validate it. Whether a rejected proposal can be corrected on the
-next decision or terminates the Goal depends on the error and preparation boundary.
+the program to validate it. Host-defined preparation hooks should raise
+`OperationPreparationError` for expected invalid proposals and allow unexpected
+implementation exceptions to surface.
+
+Malformed responses that exceed JSON parser limits are also rejected. If a response
+is too deeply nested for diagnostic redaction, its diagnostic body is explicitly
+omitted and marked as non-replayable instead of logging an unredacted fallback.
+The decision rejection remains available in execution evidence.
 
 Plan preparation uses the configured interpreter's supported syntax and limits.
 Enabling hybrid computation does not authorize arbitrary Python. A Plan still has
 one `result`; named output fields are rejected before its operations execute.
 Reference resolution preserves actual value types, so later operation validation
 checks the resolved data rather than only the reference string.
+
+The core does not decode arguments because of their names. A string argument named
+`arguments_json` is ordinary string data unless its application adapter explicitly
+defines an encoding contract. AppWorld's adapter resolves references in its API
+payload, checks the external schema and serializes it for dispatch. It transfers
+the payload's source metadata using the existing child-input contract. Generic
+reference handling does not parse references embedded in arbitrary strings.
 
 ## Completion is not correctness
 

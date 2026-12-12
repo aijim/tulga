@@ -4,13 +4,16 @@ An AppWorld world instance is supplied by the host. No benchmark ground truth or
 unrestricted model code is exposed. Official evaluator is host-only.
 """
 
+from tulga.contracts.validation import OperationPreparationError
+
+
 import hashlib
 import json
 import re
 from collections.abc import Mapping
 from copy import deepcopy
 from datetime import datetime
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 from tulga.capabilities.arithmetic import calculate_exact_spec
 from tulga.capabilities.collections import transform_collection
@@ -301,8 +304,53 @@ class AppWorldBackend:
             )
         return description
 
-    def compact_json_argument_names(self, name):
-        return ("arguments_json",) if name in self.docs else ()
+    def prepare_api_call(self, name, arguments, information):
+        """Resolve application payload references before external JSON encoding."""
+        from tulga.contracts import Call, Spawn
+        from tulga.core.response_grounding.preparation import reference_errors
+        from tulga.core.information_manager import parse_reference
+
+        if set(arguments) != {"arguments_json"}:
+            raise OperationPreparationError(
+                "arguments.arguments_json: required API wrapper; use the declared capability schema"
+            )
+        raw = arguments["arguments_json"]
+        wrapper_errors = reference_errors(arguments, information, location="arguments")
+        if wrapper_errors:
+            raise OperationPreparationError("\n".join(wrapper_errors))
+        root_source = information.metadata(raw) if parse_reference(raw) else None
+        if root_source is not None:
+            raw = information.resolve(raw, location="arguments.arguments_json")
+        try:
+            payload = self._decode_api_arguments(raw)
+        except json.JSONDecodeError as exc:
+            raise OperationPreparationError(
+                f"arguments.arguments_json: invalid JSON at line {exc.lineno}, column {exc.colno}"
+            ) from exc
+        problems = reference_errors(
+            payload, information, location="arguments.arguments_json"
+        )
+        if problems:
+            raise OperationPreparationError("\n".join(problems))
+        source = information.metadata(payload)
+        if root_source is not None:
+            source = unknown_metadata({"wrapper": root_source, "payload": source})
+        source["coverage"] = [
+            {**annotation, "path": []} for annotation in source["coverage"]
+        ]
+        resolved = information.resolve(payload, location="arguments.arguments_json")
+        try:
+            encoded = {
+                "arguments_json": json.dumps(
+                    resolved, ensure_ascii=False, allow_nan=False
+                )
+            }
+        except (TypeError, ValueError) as exc:
+            raise OperationPreparationError(
+                f"arguments.arguments_json: payload must be finite JSON: {exc}"
+            ) from exc
+        self.validate(name, encoded)
+        return Spawn(Call(name, encoded), input_metadata={"arguments_json": source})
 
     def lower_operation(self, name, arguments, information):
         return lower_operation(self, name, arguments, information)
@@ -475,14 +523,18 @@ class AppWorldBackend:
                 or type(args["max_pages"]) is not int
                 or not 1 <= args["max_pages"] <= 50
             ):
-                raise ValueError("invalid collect_pages arguments")
+                raise OperationPreparationError("invalid collect_pages arguments")
             if args["action"] not in self.pagination_contracts():
-                raise ValueError("action has no trusted pagination contract")
+                raise OperationPreparationError(
+                    "action has no trusted pagination contract"
+                )
             if any(key in args["arguments"] for key in ("page_index", "page_limit")):
-                raise ValueError("collect_pages manages pagination arguments")
+                raise OperationPreparationError(
+                    "collect_pages manages pagination arguments"
+                )
             if (stop_at := args["arguments"].get("$stop_at_or_before")) is not None:
                 if self.pagination_contracts()[args["action"]].get("ordering") is None:
-                    raise ValueError(
+                    raise OperationPreparationError(
                         "datetime stopping requires a trusted descending datetime order"
                     )
                 _page_datetime(stop_at, "arguments.$stop_at_or_before")
@@ -493,15 +545,17 @@ class AppWorldBackend:
                 "others",
                 "operations",
             }:
-                raise ValueError(
+                raise OperationPreparationError(
                     "transform_collection requires data, others, and operations"
                 )
             if not isinstance(args["others"], list):
-                raise ValueError(
+                raise OperationPreparationError(
                     "transform_collection others must be a JSON array; use [] if unused"
                 )
             if not isinstance(args["operations"], list):
-                raise ValueError("transform_collection operations must be a JSON array")
+                raise OperationPreparationError(
+                    "transform_collection operations must be a JSON array"
+                )
             return deepcopy(args)
         if name == "calculate_exact":
             if (
@@ -509,7 +563,7 @@ class AppWorldBackend:
                 or set(args) != {"spec"}
                 or not isinstance(args["spec"], dict)
             ):
-                raise ValueError(
+                raise OperationPreparationError(
                     "calculate_exact requires a spec object with operation, values, and places"
                 )
             return deepcopy(args)
@@ -517,29 +571,43 @@ class AppWorldBackend:
             validate_plan_arguments(args, self.control_forbidden_action_names())
             return deepcopy(args)
         if name not in self.docs:
-            raise ValueError("API is not authorized or documented for this task")
+            raise OperationPreparationError(
+                "API is not authorized or documented for this task"
+            )
         if (
             not isinstance(args, dict)
             or set(args) != {"arguments_json"}
             or not isinstance(args["arguments_json"], str)
             or len(args["arguments_json"]) > 32000
         ):
-            raise ValueError("arguments_json must be a bounded JSON object string")
+            raise OperationPreparationError(
+                "arguments_json must be a bounded JSON object string"
+            )
         parsed = self._decode_api_arguments(args["arguments_json"])
         self.validate_api_argument_names(name, parsed)
-        Draft202012Validator(self.docs[name]["schema"]).validate(parsed)
+        try:
+            Draft202012Validator(self.docs[name]["schema"]).validate(parsed)
+        except ValidationError as exc:
+            path = ".".join(str(part) for part in exc.absolute_path)
+            raise OperationPreparationError(
+                f"arguments.arguments_json{'.' + path if path else ''}: {exc.message}"
+            ) from exc
         return dict(args)
 
     def validate_api_argument_names(self, name, arguments):
         properties = self.docs[name]["schema"].get("properties")
         if properties is not None and (unknown := arguments.keys() - properties.keys()):
-            raise ValueError("unsupported API arguments: " + ", ".join(sorted(unknown)))
+            raise OperationPreparationError(
+                "unsupported API arguments: " + ", ".join(sorted(unknown))
+            )
 
     @staticmethod
     def _decode_api_arguments(raw):
         if isinstance(raw, str):
             if len(raw) > 32000:
-                raise ValueError("arguments_json must be a bounded JSON object string")
+                raise OperationPreparationError(
+                    "arguments_json must be a bounded JSON object string"
+                )
             raw = json.loads(
                 raw,
                 parse_constant=lambda _: (_ for _ in ()).throw(
@@ -547,7 +615,7 @@ class AppWorldBackend:
                 ),
             )
         if not isinstance(raw, dict):
-            raise ValueError("API arguments must be an object")
+            raise OperationPreparationError("API arguments must be an object")
         return raw
 
     def execute(self, name, args, execution_id):
@@ -795,7 +863,7 @@ class AppWorldBackend:
     def require_task_completion(self):
         """Reject a local final response until AppWorld's public task is complete."""
         if not self.world.task_completed():
-            raise ValueError(
+            raise OperationPreparationError(
                 "AppWorld task is still active. Call supervisor__complete_task with an answer when required before responding."
             )
 
@@ -806,7 +874,7 @@ class AppWorldBackend:
             "tool",
             "respond",
         ):
-            raise ValueError("response must be a tool call or response")
+            raise OperationPreparationError("response must be a tool call or response")
         if (
             isinstance(decision, dict)
             and decision.get("kind") == "tool"

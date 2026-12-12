@@ -125,12 +125,30 @@ class GuardedClient:
                     },
                 },
             )
-        self._append(
-            self.path,
-            diagnostic_record(
+        try:
+            diagnostic = diagnostic_record(
                 record, private_replay_available=self.replay_path is not None
-            ),
-        )
+            )
+        except RecursionError:
+            # Diagnostic projection must not prevent grounding from rejecting
+            # deeply nested model data. Omit the body rather than expose an
+            # unredacted fallback or claim exact replay of this diagnostic.
+            diagnostic = {
+                "id": record["id"],
+                "purpose": record["purpose"],
+                "status": record["status"],
+                "diagnostic_omitted": "record nesting exceeds diagnostic representation limits",
+                "_record_evidence": {
+                    "representation": "redacted_diagnostic",
+                    "exact_copy": False,
+                    "exact_replay": False,
+                    "private_replay_available": self.replay_path is not None,
+                    "limitations": [
+                        "diagnostic body omitted; inspect decision rejection evidence"
+                    ],
+                },
+            }
+        self._append(self.path, diagnostic)
 
     def request_fits(self, prompt, tools=None):
         """Expose exact declared request bounds to the context constructor."""
@@ -149,7 +167,7 @@ class GuardedClient:
         if isinstance(value, str):
             try:
                 return json.loads(value)
-            except ValueError:
+            except (ValueError, RecursionError):
                 pass
         return value
 
@@ -201,9 +219,13 @@ class GuardedClient:
             )
             raise
         calls = getattr(response, "tool_calls", None)
-        if calls is not None:
+        if isinstance(calls, list):
             calls = [
-                {**call, "arguments": self._structured(call.get("arguments"))}
+                (
+                    {**call, "arguments": self._structured(call.get("arguments"))}
+                    if isinstance(call, dict)
+                    else call
+                )
                 for call in calls
             ]
         self._write(

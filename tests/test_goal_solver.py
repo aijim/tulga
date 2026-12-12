@@ -58,14 +58,15 @@ class GoalSolverTests(unittest.TestCase):
         transition = solver.advance(frame, GoalState(), None, InformationView())
         self.assertEqual(transition.outcome.program, plan)
 
-    def test_invalid_grounding_and_output_contract_become_failures(self):
+    def test_invalid_grounding_and_output_contract_are_recoverable_rejections(self):
         invalid_model = ScriptedModel({"kind": "execute"})
         solver = GoalSolver(invalid_model)
         controller = Controller({Goal: solver})
         frame = controller.submit(Goal("invalid"), frame_id="invalid")
         controller.step()
-        self.assertEqual(controller.frames[frame].status, FrameStatus.FAILED)
-        self.assertEqual(controller.frames[frame].error.code, "invalid_goal_decision")
+        self.assertEqual(controller.frames[frame].status, FrameStatus.READY)
+        self.assertIsNone(controller.frames[frame].error)
+        self.assertTrue(controller.frames[frame].execution_state.preparation_error)
 
         wrong_output = GoalSolver(ScriptedModel(FinishGoal({"result": "not an int"})))
         controller = Controller({Goal: wrong_output})
@@ -73,7 +74,7 @@ class GoalSolverTests(unittest.TestCase):
             Goal("typed", output_contract=OutputContract("int")), frame_id="typed"
         )
         controller.step()
-        self.assertEqual(controller.frames[frame].status, FrameStatus.FAILED)
+        self.assertEqual(controller.frames[frame].status, FrameStatus.READY)
 
     def test_context_preserves_constraints_completion_and_execution_records(self):
         model = ScriptedModel(

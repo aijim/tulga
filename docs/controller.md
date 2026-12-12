@@ -47,6 +47,14 @@ A matching child or external event makes waiting work eligible to resume. The Co
 
 GoalSolver belongs to the Controller component. It publishes available child outputs, constructs context, coordinates inference, validates and prepares the resulting decision, and returns a transition. A model may propose another Program or finish the Goal. Completion contracts can require successful registered operations in the Goal subtree; this does not establish semantic correctness.
 
+An invalid model proposal returns a rejection and leaves the Goal ready for another
+decision. It consumes one decision allowance and creates no child frame. The
+existing trace and preparation-feedback projection carry its diagnostic forward.
+Only budget exhaustion or another applicable terminal condition fails the Goal;
+failure to generate a valid decision does not itself mean the objective failed.
+Unexpected runtime and provider exceptions surface to the host instead of entering
+the rejection loop. Accepted child execution failures keep their existing lifecycle.
+
 ## Waiting and recovery
 
 An asynchronous Call can suspend without keeping a model conversation active. The host delivers a correlated observation. Failed frames remain terminal; successful prefix effects and declared recovery outputs can inform fresh work selected by the parent. Recovery is not automatic replay. Uncertain mutations require verification where the capability declares the corresponding contract.

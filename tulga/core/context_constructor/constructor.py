@@ -48,7 +48,8 @@ class DefaultContextConstructor:
                 record["inspect"]["last_trace_index"] = index
                 continue
             match = re.search(
-                r"\binputs(?:\.[A-Za-z_][A-Za-z_0-9]*|\[[^\]\n]+\])*", message
+                r"\b(?:inputs|arguments|decision|outputs)(?:\.[A-Za-z_][A-Za-z_0-9]*|\[[^\]\n]+\])*",
+                message,
             )
             category = (
                 "iterator_transfer"
@@ -215,14 +216,6 @@ class DefaultContextConstructor:
         for index, call in enumerate(calls):
             entry = call.to_dict()
             args = entry.pop("arguments")
-            encoded = args.get("arguments_json")
-            if isinstance(encoded, str):
-                try:
-                    decoded = json.loads(encoded)
-                    if isinstance(decoded, dict):
-                        args = decoded
-                except ValueError:
-                    pass
             targets = {}
             for key, value in args.items():
                 if cls._SENSITIVE_ARGUMENT.search(key):

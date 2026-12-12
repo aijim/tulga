@@ -124,6 +124,14 @@ The default context constructor uses deterministic assembly, lifecycle-aware com
 
 Structural validity is not semantic correctness: a valid Call can still select the wrong recipient or compute the wrong quantity.
 
+Malformed or invalid proposals are rejected before child execution, with feedback
+for another budgeted decision. Execution failures and uncertain effects retain
+their separate recovery semantics; unexpected implementation or provider errors
+surface to the host. Application adapters own external serialization and error
+formats. Application and evaluation configuration own task-solving instructions
+and submission requirements; the generic runtime does not infer them from API or
+argument names.
+
 ## 6. Deterministic and hybrid execution
 
 A Plan can express arithmetic, selection, bounded control flow and composition without asking the LLM to perform every intermediate step. For example, given the two expense records above, the computation can be expressed as:

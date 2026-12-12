@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Invalid model proposals now produce bounded, recoverable grounding rejections
+  instead of terminating Goals or becoming implicit final responses.
+- JSON decisions require explicit structure; missing fields and multiple native
+  calls reject the entire proposal before child execution.
+- Capability argument and Plan admission checks run before spawning proposed work;
+  unexpected runtime/provider errors remain visible to the host.
+- AppWorld owns its JSON payload encoding and summary presentation. Generic string
+  arguments are not decoded by name. Application task-solving guidance is supplied
+  through existing host constraints rather than core prompts.
+- Deeply nested malformed responses cannot bypass grounding through diagnostic
+  recording failures; omitted diagnostics carry explicit fidelity limitations.
+
+These changes alter admission and prompt semantics. Historical benchmark scores
+are not measurements of this candidate; no paid evaluation was run for these changes.
+
 ## 0.2.0 — prepared for release
 
 - One Program–WorkFrame–Controller execution architecture for Goals, Calls and Plans.

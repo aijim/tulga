@@ -85,7 +85,7 @@ class AppWorldControllerBridgeTests(unittest.TestCase):
     def test_plan_completion_summary_is_scoped_bounded_and_ablatable(self):
         from pathlib import Path
         import tempfile
-        from tulga.core.context_constructor import DefaultContextConstructor
+        from tulga.adapters.appworld.context import AppWorldContextConstructor
 
         name = "phone__send_text_message"
 
@@ -117,7 +117,9 @@ class AppWorldControllerBridgeTests(unittest.TestCase):
                 self.observed = context
                 return FinishGoal({})
 
-        agent = TulgaAgent(Model(), backend())
+        agent = TulgaAgent(
+            Model(), backend(), context_constructor=AppWorldContextConstructor(_World())
+        )
         task = agent.submit("send the messages")
         agent.advance(max_steps=6)
         with tempfile.TemporaryDirectory() as directory:
@@ -125,13 +127,18 @@ class AppWorldControllerBridgeTests(unittest.TestCase):
             agent.save(path)
             full = Model()
             omitted = Model()
-            TulgaAgent.resume(path, full, backend()).advance()
+            TulgaAgent.resume(
+                path,
+                full,
+                backend(),
+                context_constructor=AppWorldContextConstructor(_World()),
+            ).advance()
             TulgaAgent.resume(
                 path,
                 omitted,
                 backend(),
-                context_constructor=DefaultContextConstructor(
-                    include_plan_summary=False
+                context_constructor=AppWorldContextConstructor(
+                    _World(), include_plan_summary=False
                 ),
             ).advance()
         record = full.observed["execution_records"][0]

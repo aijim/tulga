@@ -282,7 +282,9 @@ def test_failed_call_and_unrelated_root_do_not_satisfy_completion():
     other = agent.execute("Unrelated", "return call('required')")
     agent.advance()
     root = agent.submit(
-        "Still unmet", completion_contract={"required_operations": ["required"]}
+        "Still unmet",
+        budget=2,
+        completion_contract={"required_operations": ["required"]},
     )
     agent.advance()
     assert agent.inspect(other)["status"] == "completed"
@@ -315,6 +317,7 @@ def test_completion_enforcement_uses_execution_facts_not_context_claims(hide_rea
     agent = TulgaAgent(Model(), registry, context_constructor=Constructor())
     root = agent.submit(
         "Enforce actual condition",
+        budget=3,
         completion_contract={"required_operations": ["required"]},
     )
     agent.advance()
@@ -495,8 +498,11 @@ def test_goal_named_fields_remain_supported_and_type_checked(outputs, valid):
             ),
         )
     )
-    agent.advance()
-    assert agent.inspect(root)["status"] == ("completed" if valid else "failed")
+    agent.advance(max_steps=1)
+    assert agent.inspect(root)["status"] == ("completed" if valid else "ready")
+    if not valid:
+        assert agent._controller.frames[root].execution_state.preparation_error
+        assert not agent.outputs(root)
     if valid:
         assert agent.outputs(root) == outputs
 
@@ -540,11 +546,17 @@ def test_failed_required_call_does_not_satisfy_subtree_completion():
 
     agent = TulgaAgent(Model(), registry)
     root = agent.submit(
-        "Unmet condition", completion_contract={"required_operations": ["required"]}
+        "Unmet condition",
+        budget=3,
+        completion_contract={"required_operations": ["required"]},
     )
     agent.advance()
     assert agent.inspect(root)["status"] == "failed"
-    assert "completion requirements not met" in agent.inspect(root)["error"].message
+    assert agent.inspect(root)["error"].code == "decision_budget_exhausted"
+    assert any(
+        "completion requirements not met" in e.get("decision", {}).get("error", "")
+        for e in agent._controller.execution_trace
+    )
 
 
 def test_mandatory_native_catalog_over_limit_fails_without_provider_request():

@@ -1,5 +1,8 @@
 """Static successful-path cell accounting, not program execution or scheduling."""
 
+from tulga.contracts.validation import OperationPreparationError
+
+
 import ast
 
 COMPLETION_CELL_RESERVE = 1
@@ -269,7 +272,7 @@ def admit_plan_cost(backend, tree, inputs, information):
         )
     backend.last_plan_admission = assessment
     if assessment["admission"] == "rejected":
-        raise ValueError(
+        raise OperationPreparationError(
             f"AppWorld Plan cell budget: {assessment['plan_cells']} planned cells + "
             f"{assessment['required_completion_cells']} reserved for explicit completion exceeds "
             f"{assessment['remaining_cells_at_admission']} remaining cells; reduce known work. "
