@@ -32,22 +32,22 @@ A model can select deterministic work, and deterministic work can request a new 
 ## 2. The whole system at a glance
 
 ```text
- EXTERNAL                 TULGA AGENT                     EXTERNAL
- ────────  ┌────────────────────────────────────────────┐ ────────
-           │                Controller                  │
- Host ────►│       Scheduler + GoalSolver + events      │
-           │          │                     │           │
-           │          ▼                     ▼           │
-           │  Context Constructor        Executor       │
-           │          │                  Call / Plan    │◄─► Tools
-           │          └─────────────────────────────────┼──► LLM
-           │  Response Grounding ◄─────────────────────┼───┘
-           │          │                     │           │
-           │          └──► Controller ◄─────┘           │
-           │                     │                      │
-           │     Information (Controller-owned)        │
-           │   Frames · values · bindings · evidence    │
-           └────────────────────────────────────────────┘
+ EXTERNAL                 TULGA AGENT                       EXTERNAL
+           ┌──────────────────────────────────────────────┐
+           │                Controller                    │
+ Host ────►│       Scheduler + GoalSolver + events        │
+           │          │                     │             │
+           │          ▼                     ▼             │
+           │  Context Constructor        Executor         │
+           │          │                  Call / Plan      │◄─► Tools
+           │          └─────────────────────────────────  ┼──► LLM
+           │  Response Grounding ◄─────────────────────   ┼───┘
+           │          │                     │             │
+           │          └──► Controller ◄─────┘             │
+           │                     │                        │
+           │     Information (Controller-owned)           │
+           │   Frames · values · bindings · evidence      │
+           └──────────────────────────────────────────────┘
 ```
 
 The diagram shows logical relationships; GoalSolver actually orchestrates context construction, inference and grounding. The Executor returns transitions to the Controller. Other components receive authorized views or concrete inputs rather than unrestricted access to shared memory.
@@ -238,7 +238,7 @@ The OS analogy has limits: this is sequential cooperative scheduling, not preemp
 
 ## 6. Information: values, bindings and references
 
-This is the most important distinction from a history-centric agent. In ordinary Python, you have a local environment mapping variable names to objects. Tulga has scoped bindings mapping names to immutable stored values.
+This is a central distinction from a history-centric agent. In ordinary Python, you have a local environment mapping variable names to objects. Tulga has scoped bindings mapping names to immutable stored values.
 
 ```text
 DataStore
@@ -411,7 +411,7 @@ Plan
 
 The worker receives authorized inputs and returns validated outputs. Successful region publication is atomic at the region boundary. A failed region publishes none of its outputs; earlier regions and external effects remain intact.
 
-Native execution supports additional admitted Python expressions such as comprehensions and sorting, not arbitrary Python or direct external calls. The supplied isolated worker requires Linux x86_64 and the relevant syscall filter. Security is not universally established.
+Native execution supports additional admitted Python expressions such as comprehensions and sorting, not arbitrary Python or direct external calls. The supplied isolated worker requires Linux x86_64 and the relevant syscall filter. The sandbox has not been independently audited; production security guarantees have not been established.
 
 The analogy is interpreter delegation to a computational backend, not a JIT compiler in the conventional sense: Tulga is not claiming to compile hot paths into machine code.
 
@@ -544,7 +544,7 @@ The repository's `examples/reactive_csv.py` uses a canned model with three repli
 With the project installed, run the example from the repository root:
 
 ```bash
-python examples/reactive_csv.py
+python -m examples.reactive_csv
 ```
 
 To observe it, place breakpoints in `GoalSolver.advance`, `ModelDecisions.decide`, and `OperationExecutor.advance`. Inspect the frame, the information view, the returned transition and the concrete arguments. Compare the first and second model contexts. Then try the public deterministic execution example (with a configured agent):
