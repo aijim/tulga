@@ -68,6 +68,12 @@ BAD_JSON = [
     '{"kind":"tool","name":"read","arguments":[]}',
     '{"kind":"respond","text":"a","extra":"second decision"}',
 ]
+BAD_JSON.extend(
+    [
+        "[" * 10000 + "0" + "]" * 10000,
+        '{"kind":"tool","name":"read","arguments":{"n":NaN}}',
+    ]
+)
 BAD_NATIVE = [
     ModelResponse("", tool_calls=[{"name": "read", "arguments": "{broken"}]),
     ModelResponse(
@@ -83,6 +89,16 @@ BAD_NATIVE = [
     ModelResponse("", tool_calls=[{"name": "read", "arguments": []}]),
     ModelResponse(""),
 ]
+
+BAD_NATIVE.extend(
+    [
+        ModelResponse("", tool_calls=[{"name": "read", "arguments": {7: 1}}]),
+        ModelResponse(
+            "",
+            tool_calls=[{"name": "read", "arguments": "[" * 10000 + "0" + "]" * 10000}],
+        ),
+    ]
+)
 
 
 @pytest.mark.parametrize(
@@ -275,3 +291,36 @@ def test_invalid_trusted_plan_is_rejected_without_execution():
     agent.advance()
     assert agent.outputs(root) == {"result": 7}
     assert "unsupported" in model.contexts[1]["execution_state"]["preparation_error"]
+
+
+def test_deep_response_diagnostics_are_omitted_safely(tmp_path):
+    secret = "test-sensitive-value-do-not-record"
+    response = ModelResponse(
+        "[" * 10000 + json.dumps({"password": secret}) + "]" * 10000
+    )
+    agent = TulgaAgent(
+        Responses([response]), registry([]), inference_record_dir=tmp_path
+    )
+    root = agent.submit("Work", budget=2)
+    agent.advance(max_steps=1)
+    rows = [json.loads(line) for line in agent.model.path.read_text().splitlines()]
+    omitted = [row for row in rows if row.get("diagnostic_omitted")]
+    assert omitted and all(
+        not row["_record_evidence"]["exact_replay"] for row in omitted
+    )
+    assert secret not in agent.model.path.read_text()
+    assert agent.inspect(root)["status"] == "ready"
+
+
+def test_provider_recursion_error_remains_a_provider_failure():
+    def fail(context):
+        raise RecursionError("provider implementation defect")
+
+    agent = TulgaAgent(Responses([fail]), registry([]))
+    root = agent.submit("Work", budget=2)
+    with pytest.raises(RecursionError, match="provider implementation defect"):
+        agent.advance()
+    assert not any(
+        e.get("decision", {}).get("kind") == "rejected"
+        for e in agent._controller.execution_trace
+    )

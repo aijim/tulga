@@ -69,6 +69,11 @@ the program to validate it. Host-defined preparation hooks should raise
 `OperationPreparationError` for expected invalid proposals and allow unexpected
 implementation exceptions to surface.
 
+Malformed responses that exceed JSON parser limits are also rejected. If a response
+is too deeply nested for diagnostic redaction, its diagnostic body is explicitly
+omitted and marked as non-replayable instead of logging an unredacted fallback.
+The decision rejection remains available in execution evidence.
+
 Plan preparation uses the configured interpreter's supported syntax and limits.
 Enabling hybrid computation does not authorize arbitrary Python. A Plan still has
 one `result`; named output fields are rejected before its operations execute.

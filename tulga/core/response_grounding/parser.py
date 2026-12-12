@@ -16,6 +16,12 @@ def parse_json(value, location):
         raise OperationPreparationError(
             f"{location}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
         ) from exc
+    except OperationPreparationError:
+        raise
+    except (ValueError, RecursionError) as exc:
+        raise OperationPreparationError(
+            f"{location}: JSON value exceeds parser limits"
+        ) from exc
 
 
 def normalize_native_reply(response):
@@ -59,9 +65,22 @@ def normalize_response(response):
         response = parse_json(response, "model response")
     if not isinstance(response, dict):
         raise OperationPreparationError("model response: expected one decision object")
+    pending, seen = [response], set()
+    while pending:
+        part = pending.pop()
+        if isinstance(part, (dict, list)) and id(part) not in seen:
+            seen.add(id(part))
+            if isinstance(part, dict):
+                if any(not isinstance(key, str) for key in part):
+                    raise OperationPreparationError(
+                        "decision objects require string field names"
+                    )
+                pending.extend(part.values())
+            else:
+                pending.extend(part)
     try:
         json.dumps(response, allow_nan=False)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, RecursionError) as exc:
         raise OperationPreparationError(
             "decision values must be finite JSON data"
         ) from exc
