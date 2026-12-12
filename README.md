@@ -124,18 +124,18 @@ Tests use recorded decisions, mocks and local computation; they do not make paid
 
 ## Experimental results
 
-Tulga was evaluated on AppWorld, a benchmark for agents interacting with simulated applications.
+Tulga was evaluated on AppWorld test-normal using ChatGPT 5.6 Luna (`gpt-5.6-luna`), medium reasoning. Each configuration ran twice on the same 168 tasks.
 
-| Evaluation | Tasks passed | Success rate |
-| --- | ---: | ---: |
-| Historical frozen v0.4 configuration, test-normal | 109 / 168 | 64.9% |
-| Frozen hybrid configuration, test-normal | 108 / 168 | 64.3% |
+| Configuration | Run 1 | Run 2 | Successful attempts | Success rate |
+| --- | ---: | ---: | ---: | ---: |
+| Full Tulga | 116/168 | 114/168 | 230/336 | 68.5% |
+| History-oriented context | 101/168 | 104/168 | 205/336 | 61.0% |
+| Literal transfer | 114/168 | 105/168 | 219/336 | 65.2% |
+| Hidden framework coverage | 115/168 | 109/168 | 224/336 | 66.7% |
 
-**Best recorded full test-normal result: 109/168 (64.9%).** The two configurations differ in execution and interface implementation. Later changes were evaluated on selected development cases or offline tests, not on a new full test-normal run documented here. The best historical score should not be interpreted as a fresh measurement of the final source tree.
+Full Tulga achieved 68.5% across both repetitions. The history-oriented condition recorded 37 context-limit terminations, compared with zero for full Tulga. Three of the 1,344 attempts had no official score due to host deadlines; all attempts remain in the denominators.
 
-The experiments demonstrate that the architecture can execute substantial multi-step application tasks, but do not establish superior accuracy, efficiency or reliability relative to other frameworks. Model variability, incorrect decisions and resource limits remain important failure modes.
-
-See the [research summary](https://github.com/aijim/tulga_experiment/blob/70c97fd189fbc5550b25458932170942c30c75f5/research/RESEARCH_SUMMARY.md) and [full hybrid evaluation report](https://github.com/aijim/tulga_experiment/blob/70c97fd189fbc5550b25458932170942c30c75f5/research/benchmarks/APPWORLD_HYBRID_TESTNORMAL168_20261211.md) for experimental context and limitations.
+These are descriptive ablations within Tulga, not comparisons with independent frameworks or evidence of statistical significance. See [experimental results](docs/experimental_results.md) for configuration details, historical results and limitations.
 
 ## Documentation
 
@@ -147,6 +147,7 @@ See the [research summary](https://github.com/aijim/tulga_experiment/blob/70c97f
 | [Context Constructor](docs/context_constructor.md) | Constructing bounded model views from runtime information. |
 | [Response Grounding](docs/response_grounding.md) | Decision admission, reference resolution and program preparation. |
 | [Executor](docs/executor.md) | Registered Calls, managed Plans and hybrid computation. |
+| [Experimental results](docs/experimental_results.md) | AppWorld evaluation, ablations and limitations. |
 
 ## Related work
 
