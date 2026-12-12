@@ -284,7 +284,13 @@ def test_completed_goal_is_compact_and_sibling_cannot_ground_parent_reference():
                 assert set(context["information"]) == {"attendees"}
                 assert context["ancestors"][0]["objective"] == "Parent"
                 # This name was visible to the parent, but not to this child.
-                return ExecuteProgram(Call("read", {"x": self.prior}))
+                if not context["execution_state"]["preparation_error"]:
+                    return ExecuteProgram(Call("read", {"x": self.prior}))
+                assert (
+                    "unknown or invalid information binding"
+                    in context["execution_state"]["preparation_error"]
+                )
+                return FinishGoal({"result": "recovered"})
             records = context["execution_records"]
             if not records:
                 return ExecuteProgram(Goal("Discover"))
@@ -295,7 +301,7 @@ def test_completed_goal_is_compact_and_sibling_cannot_ground_parent_reference():
                 self.prior = compact["output_bindings"]["result"]
                 assert context["information"][self.prior[1:]]["value"] == ["Alice"]
                 return ExecuteProgram(Goal("Feedback", {"attendees": self.prior}))
-            assert context["resume_event"]["error"]["code"] == "invalid_goal_decision"
+            assert context["resume_event"]["status"] == "completed"
             return FinishGoal({})
 
     agent = TulgaAgent(Model(), registry)
@@ -305,7 +311,8 @@ def test_completed_goal_is_compact_and_sibling_cannot_ground_parent_reference():
     discovery, feedback = agent._controller.children(task)
     assert discovery.output_refs["result"] == feedback.input_refs["attendees"]
     assert parent.status.value == "completed"
-    assert feedback.status.value == "failed"
+    assert feedback.status.value == "completed"
+    assert feedback.outputs["result"] == "recovered"
     assert not agent._controller.children(feedback.id)
     assert agent._controller.children(discovery.id)[0].outputs["result"][
         "attendees"

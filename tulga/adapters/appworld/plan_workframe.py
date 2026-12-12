@@ -6,7 +6,11 @@ from copy import deepcopy
 from jsonschema import Draft202012Validator
 
 from tulga.contracts import Call, Plan
-from tulga.core.executor.script_interpreter import ScriptInterpreter
+from tulga.contracts.validation import OperationPreparationError
+from tulga.core.executor.script_interpreter import (
+    ScriptInterpreter,
+    ScriptValidationError,
+)
 from tulga.core.information_manager import argument_location
 from tulga.core.response_grounding.preparation import reference_errors
 from tulga.adapters.appworld.plan_cost import admit_plan_cost, COMPLETION_CELL_RESERVE
@@ -98,7 +102,7 @@ def validate_plan_arguments(arguments, forbidden_actions=()):
         else:
             messages.append(f"{path}: violates {error.validator} constraint")
     if messages:
-        raise ValueError("; ".join(messages[:8]))
+        raise OperationPreparationError("; ".join(messages[:8]))
     return deepcopy(arguments)
 
 
@@ -114,16 +118,18 @@ def lower_operation(backend, name, arguments, information, *, interpreter=None):
     try:
         ast.parse(script)
     except (ValueError, SyntaxError, TypeError) as exc:
-        raise ValueError(f"script: executable admission rejected: {exc}") from exc
+        raise OperationPreparationError(
+            f"script: executable admission rejected: {exc}"
+        ) from exc
     problems = reference_errors(inputs, information)
     try:
         tree = (interpreter or ScriptInterpreter()).validate(script)
-    except (ValueError, SyntaxError, TypeError, KeyError) as exc:
-        raise ValueError(
+    except (OperationPreparationError, ScriptValidationError, SyntaxError) as exc:
+        raise OperationPreparationError(
             "\n".join([f"script: executable admission rejected: {exc}", *problems])
         ) from exc
     if problems:
-        raise ValueError("\n".join(problems))
+        raise OperationPreparationError("\n".join(problems))
     try:
         capabilities = {item["name"]: item for item in backend.list_capabilities()}
         allowed = set(backend.docs) | {
@@ -143,24 +149,26 @@ def lower_operation(backend, name, arguments, information, *, interpreter=None):
             if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
                 continue  # Computational method calls were validated by the interpreter.
             if node.func.id in {"goal", "plan"}:
-                raise ValueError(
+                raise OperationPreparationError(
                     "native AppWorld scripts invoke registered Calls only; nested goal/plan invocation is not exposed"
                 )
             if node.func.id != "call":
                 continue
             operation = node.args[0].value
             if operation in terminal_operations:
-                raise ValueError(
+                raise OperationPreparationError(
                     f"script line {node.lineno}: Operation '{operation}' cannot be invoked inside a Plan. "
                     "Invoke it directly as a native tool call after the Plan has completed "
                     "and the task requirements have been satisfied."
                 )
             if operation not in allowed:
-                raise ValueError(f"script line {node.lineno}: unauthorized operation")
+                raise OperationPreparationError(
+                    f"script line {node.lineno}: unauthorized operation"
+                )
             fields = {item.arg for item in node.keywords}
             expected = set(capabilities[operation]["inputs"])
             if fields != expected:
-                raise ValueError(
+                raise OperationPreparationError(
                     f"script line {node.lineno}: call arguments must match the registered fields {sorted(expected)}"
                 )
             if operation in backend.docs:
@@ -186,13 +194,17 @@ def lower_operation(backend, name, arguments, information, *, interpreter=None):
                             operation, {key.value: None for key in keys}
                         )
         if not has_return:
-            raise ValueError("script requires an explicit return of its single result")
+            raise OperationPreparationError(
+                "script requires an explicit return of its single result"
+            )
         if any(binding not in declared for binding in recovery):
-            raise ValueError(
+            raise OperationPreparationError(
                 "recovery_bindings must name declared inputs or local assignment/loop targets"
             )
-    except (ValueError, SyntaxError, TypeError, KeyError) as exc:
-        raise ValueError(f"script: executable admission rejected: {exc}") from exc
+    except (OperationPreparationError, ScriptValidationError, SyntaxError) as exc:
+        raise OperationPreparationError(
+            f"script: executable admission rejected: {exc}"
+        ) from exc
     admit_plan_cost(backend, tree, inputs, information)
     return Plan(
         script,

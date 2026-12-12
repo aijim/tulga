@@ -99,6 +99,8 @@ class TulgaAgent:
             context_constructor=constructor,
             encoded_arguments=getattr(self.tools, "compact_json_argument_names", None),
             lower_operation=getattr(self.tools, "lower_operation", None),
+            operations=self.operations,
+            plan_validator=getattr(self.plan_executor, "validate", None),
         )
 
     @classmethod

@@ -201,9 +201,13 @@ class GuardedClient:
             )
             raise
         calls = getattr(response, "tool_calls", None)
-        if calls is not None:
+        if isinstance(calls, list):
             calls = [
-                {**call, "arguments": self._structured(call.get("arguments"))}
+                (
+                    {**call, "arguments": self._structured(call.get("arguments"))}
+                    if isinstance(call, dict)
+                    else call
+                )
                 for call in calls
             ]
         self._write(

@@ -94,7 +94,27 @@ def validate_selection(selection, candidate_ids):
 
 
 class OperationPreparationError(ValueError):
-    """A rejected adapter request that has performed no operation."""
+    """An expected decision/preparation rejection; no proposed operation ran."""
+
+
+def validate_arguments(inputs, arguments):
+    """Validate concrete capability arguments before admission or execution."""
+    # Invalid declared types are host configuration errors, not bad model data.
+    for kind in inputs.values():
+        validate_type(kind)
+    for name in inputs:
+        if name not in arguments:
+            raise OperationPreparationError(
+                f"arguments.{name}: required field is missing"
+            )
+    for name in arguments:
+        if name not in inputs:
+            raise OperationPreparationError(f"arguments.{name}: unexpected field")
+    for name, kind in inputs.items():
+        try:
+            validate_value(kind, arguments[name])
+        except TypeError as exc:
+            raise OperationPreparationError(f"arguments.{name}: {exc}") from exc
 
 
 class InferenceLimitError(ValueError):

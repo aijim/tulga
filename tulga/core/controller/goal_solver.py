@@ -35,12 +35,16 @@ class GoalSolver:
         grounding: ResponseGrounding | None = None,
         encoded_arguments: Callable | None = None,
         lower_operation: Callable | None = None,
+        operations=None,
+        plan_validator=None,
     ) -> None:
         self.model = model
         self.context_constructor = context_constructor or DefaultContextConstructor()
         self.grounding = grounding or IdentityGrounding()
         self.encoded_arguments = encoded_arguments
         self.lower_operation = lower_operation
+        self.operations = operations
+        self.plan_validator = plan_validator
 
     def advance(self, frame, state, resume_event, information):
         goal = frame.program
@@ -68,6 +72,27 @@ class GoalSolver:
                 child, input_refs, input_metadata = resolve_child(
                     decision, information, self.encoded_arguments, self.lower_operation
                 )
+                if isinstance(child, Call) and self.operations is not None:
+                    operation = self.operations.operations.get(child.operation)
+                    if operation is None:
+                        raise OperationPreparationError(
+                            f"unknown capability {child.operation!r}; choose a registered operation"
+                        )
+                    from tulga.contracts.validation import validate_arguments
+
+                    validate_arguments(operation.inputs, child.arguments.to_dict())
+                if isinstance(child, Plan) and self.plan_validator is not None:
+                    from tulga.core.executor.script_interpreter import (
+                        ScriptValidationError,
+                    )
+
+                    try:
+                        self.plan_validator(child.script)
+                    except (ScriptValidationError, SyntaxError) as exc:
+                        raise OperationPreparationError(
+                            f"Plan preparation: {exc}"
+                        ) from exc
+
         except InferenceLimitError as exc:
             from tulga.contracts.transitions import Fail
 
@@ -87,13 +112,6 @@ class GoalSolver:
                 Continue(),
                 updates,
                 FrozenMap({"kind": "rejected", "error": message}),
-            )
-        except (ValueError, TypeError, KeyError) as exc:
-            return Transition(
-                GoalState(state.decision_count + 1),
-                _failure("invalid_goal_decision", str(exc)),
-                updates,
-                FrozenMap({"kind": "rejected"}),
             )
 
         next_state = GoalState(

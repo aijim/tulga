@@ -49,12 +49,11 @@ def reference_errors(values, information, *, location="inputs", encoded_fields=(
 def resolve_child(decision, information, encoded_arguments=None, lower_operation=None):
     try:
         return prepare_child(decision, information, encoded_arguments, lower_operation)
-    except (ValueError, TypeError, KeyError) as exc:
+    except OperationPreparationError as exc:
         if lower_operation is None or not isinstance(decision.program, Call):
             raise
-        name = decision.program.operation
         raise OperationPreparationError(
-            f"{name} rejected before execution: {exc}"
+            f"{decision.program.operation} rejected before execution: {exc}"
         ) from exc
 
 
@@ -73,7 +72,7 @@ def prepare_child(decision, information, encoded_arguments=None, lower_operation
     )
     problems = reference_errors(raw_inputs, information, encoded_fields=encoded_fields)
     if problems:
-        raise ValueError("\n".join(problems))
+        raise OperationPreparationError("\n".join(problems))
     arguments, refs = information.transfer(raw_inputs)
     metadata = {name: information.metadata(value) for name, value in raw_inputs.items()}
     if isinstance(program, Call) and encoded_arguments is not None:

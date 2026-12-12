@@ -4,6 +4,9 @@ An AppWorld world instance is supplied by the host. No benchmark ground truth or
 unrestricted model code is exposed. Official evaluator is host-only.
 """
 
+from tulga.contracts.validation import OperationPreparationError
+
+
 import hashlib
 import json
 import re
@@ -533,13 +536,17 @@ class AppWorldBackend:
     def validate_api_argument_names(self, name, arguments):
         properties = self.docs[name]["schema"].get("properties")
         if properties is not None and (unknown := arguments.keys() - properties.keys()):
-            raise ValueError("unsupported API arguments: " + ", ".join(sorted(unknown)))
+            raise OperationPreparationError(
+                "unsupported API arguments: " + ", ".join(sorted(unknown))
+            )
 
     @staticmethod
     def _decode_api_arguments(raw):
         if isinstance(raw, str):
             if len(raw) > 32000:
-                raise ValueError("arguments_json must be a bounded JSON object string")
+                raise OperationPreparationError(
+                    "arguments_json must be a bounded JSON object string"
+                )
             raw = json.loads(
                 raw,
                 parse_constant=lambda _: (_ for _ in ()).throw(
@@ -547,7 +554,7 @@ class AppWorldBackend:
                 ),
             )
         if not isinstance(raw, dict):
-            raise ValueError("API arguments must be an object")
+            raise OperationPreparationError("API arguments must be an object")
         return raw
 
     def execute(self, name, args, execution_id):
@@ -795,7 +802,7 @@ class AppWorldBackend:
     def require_task_completion(self):
         """Reject a local final response until AppWorld's public task is complete."""
         if not self.world.task_completed():
-            raise ValueError(
+            raise OperationPreparationError(
                 "AppWorld task is still active. Call supervisor__complete_task with an answer when required before responding."
             )
 
@@ -806,7 +813,7 @@ class AppWorldBackend:
             "tool",
             "respond",
         ):
-            raise ValueError("response must be a tool call or response")
+            raise OperationPreparationError("response must be a tool call or response")
         if (
             isinstance(decision, dict)
             and decision.get("kind") == "tool"

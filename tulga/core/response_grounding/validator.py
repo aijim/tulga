@@ -3,31 +3,47 @@
 from __future__ import annotations
 from collections.abc import Mapping
 from tulga.contracts import *
-from tulga.contracts.validation import validate_value
+from tulga.contracts.validation import (
+    validate_value,
+    validate_type,
+    OperationPreparationError,
+)
 
 
 def validate_decision(decision, goal: Goal) -> None:
     if isinstance(decision, ExecuteProgram):
         if not isinstance(decision.program, (Call, Goal, Plan)):
-            raise TypeError("ExecuteProgram must contain a valid Program")
+            raise OperationPreparationError(
+                "ExecuteProgram must contain a valid Program"
+            )
         if not isinstance(decision.inputs, Mapping):
-            raise TypeError("ExecuteProgram inputs must be a mapping")
+            raise OperationPreparationError("ExecuteProgram inputs must be a mapping")
         return
     if not isinstance(decision, FinishGoal):
-        raise TypeError("unsupported Goal decision")
+        raise OperationPreparationError("unsupported Goal decision")
     if not isinstance(decision.outputs, Mapping):
-        raise TypeError("FinishGoal outputs must be a mapping")
+        raise OperationPreparationError("FinishGoal outputs must be a mapping")
     if goal.output_contract.fields:
         if set(decision.outputs) != set(goal.output_contract.fields):
-            raise ValueError("Goal outputs must match the declared fields")
+            raise OperationPreparationError(
+                "Goal outputs must match the declared fields"
+            )
         for name, data_type in goal.output_contract.fields.items():
-            validate_value(data_type, thaw(decision.outputs[name]))
+            validate_type(data_type)
+            try:
+                validate_value(data_type, thaw(decision.outputs[name]))
+            except TypeError as exc:
+                raise OperationPreparationError(f"outputs.{name}: {exc}") from exc
         return
     output_type = goal.output_contract.output_type.lower()
     if output_type not in {"json", "any"}:
         if set(decision.outputs) != {"result"}:
-            raise ValueError("typed Goal output requires a result field")
-        validate_value(output_type, thaw(decision.outputs["result"]))
+            raise OperationPreparationError("typed Goal output requires a result field")
+        validate_type(output_type)
+        try:
+            validate_value(output_type, thaw(decision.outputs["result"]))
+        except TypeError as exc:
+            raise OperationPreparationError(f"outputs.result: {exc}") from exc
 
 
 def validate_completion(decision, goal: Goal, frame) -> None:
@@ -45,4 +61,6 @@ def validate_completion(decision, goal: Goal, frame) -> None:
     completed = set(getattr(frame, "completed_operations", ()))
     missing = [operation for operation in required if operation not in completed]
     if missing:
-        raise ValueError("completion requirements not met: " + ", ".join(missing))
+        raise OperationPreparationError(
+            "completion requirements not met: " + ", ".join(missing)
+        )
