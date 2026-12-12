@@ -48,7 +48,8 @@ class DefaultContextConstructor:
                 record["inspect"]["last_trace_index"] = index
                 continue
             match = re.search(
-                r"\binputs(?:\.[A-Za-z_][A-Za-z_0-9]*|\[[^\]\n]+\])*", message
+                r"\b(?:inputs|arguments|decision|outputs)(?:\.[A-Za-z_][A-Za-z_0-9]*|\[[^\]\n]+\])*",
+                message,
             )
             category = (
                 "iterator_transfer"

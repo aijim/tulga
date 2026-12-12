@@ -96,7 +96,9 @@ def test_appworld_resolves_exact_values_before_its_serialization_and_retains_met
     structured = ExecuteProgram(
         Call("service__read", {"arguments_json": {"n": "$record.n"}})
     )
-    result, _, structured_meta = resolve_child(structured, info, backend.lower_operation)
+    result, _, structured_meta = resolve_child(
+        structured, info, backend.lower_operation
+    )
     assert json.loads(result.arguments["arguments_json"]) == {"n": 7}
     assert structured_meta == meta
 
@@ -173,6 +175,249 @@ def test_unexpected_reference_resolver_exceptions_are_not_model_rejections(monke
         e.get("decision", {}).get("kind") == "rejected"
         for e in agent._controller.execution_trace
     )
+
+
+@pytest.mark.parametrize("mode", ["json", "native"])
+def test_generic_context_is_domain_independent_and_constraints_are_external(mode):
+    from tulga.core.context_constructor.renderer import render_model_input
+
+    runtime = Controller()
+    root = runtime.submit(
+        Goal(
+            "Read a sensor",
+            inputs={"sensor": {"n": 7}},
+            constraints=("Do not move the sensor.",),
+        )
+    )
+    view = runtime.frame_view(runtime.frames[root])
+    info = runtime._information_view(root)
+    context = DefaultContextConstructor().build(view, info, None)
+    rendered = render_model_input(context, [], interface=mode)
+    text = json.dumps(rendered)
+    for excluded in [
+        "AppWorld",
+        "arguments_json",
+        "supervisor__complete_task",
+        "ranking across",
+        "eligibility condition",
+        "fuzzy search",
+        "full membership",
+    ]:
+        assert excluded not in text
+    assert rendered["constraints"] == ["Do not move the sensor."]
+    assert (
+        "coverage" not in rendered["decision_protocol"]["policy"]
+    )  # No goal-relative completeness claim.
+
+
+def test_appworld_guidance_uses_existing_application_boundaries():
+    from tulga.adapters.appworld.context import APPWORLD_TASK_GUIDANCE
+
+    runtime = Controller()
+    root = runtime.submit(Goal("Application task", constraints=APPWORLD_TASK_GUIDANCE))
+    view = runtime.frame_view(runtime.frames[root])
+    info = runtime._information_view(root)
+    generic = DefaultContextConstructor().build(view, info, None)
+    assert "ranking across" in " ".join(generic["constraints"])  # supplied by host
+    app = AppWorldContextConstructor(world()).build(view, info, None)
+    assert "arguments_json" in " ".join(app["constraints"])
+    # AppWorld's default interface contract is not an implicit benchmark policy.
+    plain = runtime.submit(Goal("Application task"))
+    plain_context = AppWorldContextConstructor(world()).build(
+        runtime.frame_view(runtime.frames[plain]),
+        runtime._information_view(plain),
+        None,
+    )
+    assert "ranking across" not in " ".join(plain_context["constraints"])
+
+
+def test_preparation_projection_preserves_argument_locations():
+    message = "arguments.number: expected int"
+    feedback = DefaultContextConstructor._preparation_feedback(
+        [
+            {
+                "frame_id": "root",
+                "kind": "decision",
+                "decision": {"kind": "rejected", "error": message},
+            },
+            {
+                "frame_id": "root",
+                "kind": "decision",
+                "decision": {"kind": "rejected", "error": message},
+            },
+        ],
+        "root",
+    )
+    assert feedback["records"][0]["argument_path"] == "arguments.number"
+    assert feedback["records"][0]["occurrence_count"] == 2
+
+
+def test_non_appworld_sensor_application_uses_exact_references_after_rejection():
+    received = []
+    operations = OperationRegistry()
+    operations.register(
+        Operation("observe", lambda args, ident: {"temperature": 21}, {}, "dict")
+    )
+    operations.register(
+        Operation(
+            "record",
+            lambda args, ident: received.append(args["temperature"])
+            or args["temperature"],
+            {"temperature": "int"},
+            "int",
+        )
+    )
+
+    class Model:
+        def complete(self, prompt):
+            context = json.loads(prompt)
+            count = context["execution_state"]["decision_count"]
+            assert "AppWorld" not in prompt and "arguments_json" not in prompt
+            if count == 0:
+                response = {"kind": "tool", "name": "observe", "arguments": {}}
+            elif count == 1:
+                return ModelResponse("bad JSON")
+            elif count == 2:
+                binding = next(iter(context["information"]))
+                response = {
+                    "kind": "tool",
+                    "name": "record",
+                    "arguments": {"temperature": f"${binding}.temperature"},
+                }
+            else:
+                response = {"kind": "respond", "text": "recorded"}
+            return ModelResponse(json.dumps(response))
+
+    agent = TulgaAgent(Model(), operations)
+    root = agent.submit("Record sensor temperature", budget=5)
+    agent.advance()
+    assert agent.inspect(root)["status"] == "completed" and received == [21]
+
+
+@pytest.mark.parametrize("mode", ["json", "native"])
+def test_invalid_appworld_plan_is_rejected_in_both_response_modes(mode):
+    class Client:
+        contexts = []
+
+        def complete(self, prompt):
+            context = json.loads(prompt)
+            self.contexts.append(context)
+            if len(self.contexts) == 1:
+                args = {"script": "while True:\n    pass\nreturn None"}
+                return (
+                    ModelResponse(
+                        "", tool_calls=[{"name": "execute_plan", "arguments": args}]
+                    )
+                    if mode == "native"
+                    else ModelResponse(
+                        json.dumps(
+                            {"kind": "tool", "name": "execute_plan", "arguments": args}
+                        )
+                    )
+                )
+            return ModelResponse(
+                "done" if mode == "native" else '{"kind":"respond","text":"done"}'
+            )
+
+        def complete_tools(self, prompt, tools):
+            return self.complete(prompt)
+
+    client = Client()
+    backend = AppWorldBackend(world())
+    agent = TulgaAgent(client, backend, reactive_interface=mode)
+    root = agent.submit("Work", budget=3)
+    agent.advance(max_steps=1)
+    assert agent.inspect(root)["status"] == "ready" and not agent._controller.children(
+        root
+    )
+    agent.advance()
+    assert agent.inspect(root)["status"] == "completed"
+    assert "unsupported" in client.contexts[1]["execution_state"]["preparation_error"]
+
+
+@pytest.mark.parametrize("mode", ["json", "native"])
+def test_appworld_explicit_completion_remains_application_owned(mode):
+    class World:
+        completed = False
+        calls = 0
+        task = SimpleNamespace(
+            api_docs=SimpleNamespace(
+                function_calling=lambda: [
+                    {
+                        "function": {
+                            "name": "supervisor__complete_task",
+                            "description": "Complete task",
+                            "parameters": {
+                                "type": "object",
+                                "properties": {},
+                                "additionalProperties": False,
+                            },
+                        }
+                    }
+                ]
+            )
+        )
+
+        def execute(self, code):
+            self.calls += 1
+            self.completed = True
+            return "{}"
+
+        def task_completed(self):
+            return self.completed
+
+    class Client:
+        contexts = []
+
+        def complete(self, prompt):
+            context = json.loads(prompt)
+            self.contexts.append(context)
+            if len(self.contexts) == 2:
+                args = {"arguments_json": "{}"}
+                return (
+                    ModelResponse(
+                        "",
+                        tool_calls=[
+                            {"name": "supervisor__complete_task", "arguments": args}
+                        ],
+                    )
+                    if mode == "native"
+                    else ModelResponse(
+                        json.dumps(
+                            {
+                                "kind": "tool",
+                                "name": "supervisor__complete_task",
+                                "arguments": args,
+                            }
+                        )
+                    )
+                )
+            return ModelResponse(
+                "done" if mode == "native" else '{"kind":"respond","text":"done"}'
+            )
+
+        def complete_tools(self, prompt, tools):
+            return self.complete(prompt)
+
+    w = World()
+    backend = AppWorldBackend(w)
+    client = Client()
+    agent = TulgaAgent(
+        client,
+        backend,
+        reactive_interface=mode,
+        decision_mapper=backend.map_reactive_output,
+    )
+    root = agent.submit(
+        "Complete",
+        budget=4,
+        completion_contract={"required_operations": ["supervisor__complete_task"]},
+    )
+    agent.advance(max_steps=1)
+    assert agent.inspect(root)["status"] == "ready" and w.calls == 0
+    agent.advance()
+    assert agent.inspect(root)["status"] == "completed" and w.calls == 1
+    assert "still active" in client.contexts[1]["execution_state"]["preparation_error"]
 
 
 def test_resolved_appworld_payload_size_error_is_a_rejection():

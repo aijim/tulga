@@ -56,6 +56,18 @@ These are historical observations, not permanent constraints. A later attempt do
 not prove an earlier problem was resolved. This projection does not rewrite the
 trace or create a separate error-memory store.
 
+Core instructions describe the decision interface, authorized references and
+execution contracts. They do not prescribe application searches, eligibility rules
+or ranking strategies. Supply domain and task-solving guidance through Goal
+`constraints` or a custom constructor/renderer.
+
+For AppWorld, `AppWorldContextConstructor` describes its API payload format and
+resource counters. Optional `APPWORLD_TASK_GUIDANCE` is available from
+`tulga.adapters.appworld.context` for a host to pass as constraints; it is not
+automatically injected. Its ranking/search advice is task policy, not a generic
+completeness guarantee. Coverage continues to describe acquired information;
+it does not establish that the agent has collected enough to satisfy its Goal.
+
 ## Model interface
 
 The Controller's GoalSolver coordinates inference. The constructor and renderer prepare input; the injected external model performs inference. JSON and native tool interfaces have different rendering and schema requirements. The constructor does not interpret the response or dispatch operations.
