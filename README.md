@@ -70,12 +70,13 @@ Reported AppWorld test-normal scores (168 tasks):
 
 | Configuration | Passed | Accuracy |
 | --- | ---: | ---: |
-| Refactored Tulga | 143/168 | 85.1% |
 | Standalone persistent Python | 140/168 | 83.3% |
 | Earlier Python-native prototype | 139/168 | 82.7% |
 | Managed Tulga + persistent Python | 133/168 | 79.2% |
 
-These are descriptive results, not controlled architecture-only comparisons. Guidance and exact evaluated refactor source identity are not fully verified; one run per configuration does not establish superiority. See [evaluation details](docs/experimental_results.md).
+The earlier Python-native prototype achieved comparable observed accuracy to plain persistent Python. These are descriptive results, not controlled architecture-only comparisons; guidance is not fully verified, and the runs do not establish equivalence or superiority.
+
+A preliminary run of the refactored package passed 143/168 (85.1%). The exact evaluated source revision and guidance have not been verified. The three-task difference from standalone Python is insufficient to establish an advantage. See [evaluation details](docs/experimental_results.md).
 
 ## Documentation
 
@@ -85,8 +86,8 @@ These are descriptive results, not controlled architecture-only comparisons. Gui
 
 ## Related work
 
-Listed for context, not as dependencies or a novelty claim: [CodeAct](https://arxiv.org/abs/2402.01030), [smolagents](https://github.com/huggingface/smolagents), [Marvin](https://github.com/PrefectHQ/marvin), [Magentic](https://github.com/jackmpcollins/magentic), and [Recursive Language Models](https://arxiv.org/abs/2512.24601). Persistent Python agents, including Capybara-style execution, share the basic code-execution loop; Tulga focuses on function-level composition, not a claim of a novel agent algorithm.
+Listed for context, not as dependencies or a novelty claim: [CodeAct](https://arxiv.org/abs/2402.01030), [smolagents](https://github.com/huggingface/smolagents), [Marvin](https://github.com/PrefectHQ/marvin), [Magentic](https://github.com/jackmpcollins/magentic), and [Recursive Language Models](https://arxiv.org/abs/2512.24601). Persistent Python agents share the basic code-execution loop; Tulga focuses on function-level composition, not a claim of a novel agent algorithm.
 
 ## Earlier implementations
 
-The predecessor prototype scored 139/168 on AppWorld test-normal across two disjoint cohorts. That result measures the earlier prototype. The current package includes offline tests with scripted models and local functions. See [historical results](docs/experimental_results.md). The managed implementation and its documentation are preserved at commit `8fcaedec` on `archive/managed-tulga`.
+The managed implementation and its documentation are preserved at commit `8fcaedec` on `archive/managed-tulga`.
