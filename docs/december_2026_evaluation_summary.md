@@ -1,6 +1,6 @@
 # December 2026 AppWorld ablation report — aggregate evidence
 
-Source: user-supplied consolidation report, "Tulga architectural ablations — full AppWorld test-normal results". This is an extract of its aggregate tables and accounting, not raw evaluator artifacts.
+Source: the author's consolidation report, "Tulga architectural ablations — full AppWorld test-normal results". This is an extract of its aggregate tables and accounting, not raw evaluator artifacts.
 
 Runtime: ba4929d449dada0746f6b8f6380b51d2217fd826; model: gpt-5.6-luna, medium reasoning.
 
