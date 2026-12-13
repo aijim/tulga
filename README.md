@@ -4,7 +4,7 @@
 
 A conventional Python function defines a procedure. A Goal defines an objective, inputs and a return contract; a model determines the procedure at invocation time. Tulga explores composing these two forms of computation using ordinary Python.
 
-The repository contains two research implementations: the lightweight [Python-native Goals prototype](experiments/python_goals/README.md) and the original managed Tulga agent runtime. The former is independent of the latter.
+The repository contains two research implementations: the lightweight [Python-native Goals prototype](experiments/python_goals/README.md) and the original managed Tulga agent runtime. The former is independent of the latter. Installing from the repository root with `pip install .` installs the original managed runtime; install the native prototype from `experiments/python_goals` instead.
 
 ## Quick start
 
@@ -68,7 +68,10 @@ AppWorld test-normal, 168 tasks:
 | Python-native Goals | 139/168 | 82.7% |
 | Managed Tulga + persistent Python | 133/168 | 79.2% |
 | Managed Tulga + stateless Python | 133/168 | 79.2% |
-| Historical managed Tulga (two runs) | 230/336 | 68.5% |
+
+The standalone and stateless managed controls used hand-written task guidance. Guidance for the original persistent managed run is not independently verified. The first native batch reported no learned guidance (whether hand-written guidance was used is unspecified); guidance for the second batch is not documented in the available summary. These rows are not architecture-only comparisons. The exact evaluated native source revision is unverified.
+
+The earlier managed-runtime evaluation scored 230/336 attempts (68.5%) across two runs with a different revision and interface; it is reported separately in the results guide.
 
 The Python-native result combines two disjoint batches (17/43 and 122/125). The standalone loop achieved the highest observed score. These descriptive comparisons do not establish equivalence, architectural superiority, or the benefit of nested Goal composition. The split was used during development; evaluation harnesses and raw traces are external to this repository.
 
@@ -84,6 +87,16 @@ See [experimental results](docs/experimental_results.md) for details and limitat
 | [Original Tulga README](docs/managed_runtime.md) | Managed runtime installation, examples and related work |
 | [Original architecture](docs/architecture.md) | Controller, Information and execution model |
 | [Original programmer's guide](docs/understanding_tulga.md) | Programs, WorkFrames and managed execution |
+
+## Related work
+
+These approaches are listed for context, not as dependencies or a novelty claim.
+
+- [Marvin](https://github.com/PrefectHQ/marvin) and [Magentic](https://github.com/jackmpcollins/magentic): Python interfaces for model-backed functions.
+- [CodeAct](https://arxiv.org/abs/2402.01030) and [smolagents](https://github.com/huggingface/smolagents): agents that generate executable code.
+- [Recursive Language Models](https://arxiv.org/abs/2512.24601): model-driven computation in a REPL with recursive model calls.
+
+Related work on the original managed architecture is listed in its [guide](docs/managed_runtime.md).
 
 ## Status
 
