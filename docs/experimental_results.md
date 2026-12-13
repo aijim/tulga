@@ -1,5 +1,22 @@
 # Experimental results
 
+## Python execution and native Goals (December 13, 2026)
+
+| Configuration | Passed tasks | Fully passed scenarios |
+| --- | ---: | ---: |
+| Standalone persistent Python | 140/168 (83.3%) | 40/56 |
+| Python-native Goals | 139/168 (82.7%) | Not reported |
+| Managed Tulga + persistent Python | 133/168 (79.2%) | 32/56 |
+| Managed Tulga + stateless Python | 133/168 (79.2%) | 33/56 |
+
+The Python-native result combines two disjoint batches: 17/43 tasks that failed in at least one prior persistent-Python run, and 122/125 remaining tasks. All 168 received official scores. Three tasks restarted after a request-pacing fix in the first batch; one provider-interrupted case in the second batch was scored from saved state without rerunning. Conservative budget accounting recorded $3.91 and $5.99 respectively.
+
+The standalone control gained seven net passes over managed persistent Tulga (15 gains, eight losses). Context presentation differs, so the Controller's independent effect is not isolated. Stateless managed Tulga gained and lost 13 tasks each and used 20.5% more underlying API requests than persistent managed Tulga. This suggests an efficiency benefit from persistence in that comparison, not an accuracy gain.
+
+The native prototype used one top-level Goal per task, GPT-5.6 Luna at medium reasoning, original decision and interaction limits, and no learned guidance in the first batch. These results do not test nested Goal composition, prove equivalence, or establish statistical significance. Historical managed runs used a different interface and revision. The test split was used during development. Evaluation harnesses, raw traces and per-task scores are external to the repository; the figures here are reported aggregates.
+
+## Historical managed-runtime evaluation
+
 ## AppWorld test-normal (December 2026)
 
 Model: GPT-5.6 Luna (`gpt-5.6-luna`), medium reasoning. Runtime source: `ba4929d449dada0746f6b8f6380b51d2217fd826`. Each configuration was evaluated twice on the same 168 tasks, with a 477-tool catalog, 60 Goal decisions, 60 environment cells, a 4,096-token output cap and a 1,800-second host deadline per case.
