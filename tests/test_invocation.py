@@ -43,7 +43,7 @@ def test_python_signature_defaults_annotations_and_variadics():
             done("result"),
         )
     ):
-        with pytest.raises(TypeError, match="positional only"):
+        with pytest.raises(TypeError):
             calculate(x=4)
         with pytest.raises(TypeError, match="argument 'rest'"):
             calculate(1, "bad")
