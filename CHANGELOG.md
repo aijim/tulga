@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Added an independent Python-native Goals prototype under `experiments/python_goals`,
+  with invocation-local namespaces, nested calls, type validation and shared decision budgets.
+- Updated the README and architecture guide to describe the native prototype and its
+  execution boundary; the repository-root package remains the managed runtime.
+- Documented reported AppWorld Python controls and native Goal results, with guidance
+  and source-revision uncertainties explicitly identified.
+
+### Managed runtime
+
 - Invalid model proposals now produce bounded, recoverable grounding rejections
   instead of terminating Goals or becoming implicit final responses.
 - JSON decisions require explicit structure; missing fields and multiple native
