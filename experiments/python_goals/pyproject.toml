@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-native-goals"
+version = "0.1.0"
+description = "Experimental invocation-scoped goals in native Python"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["typeguard>=4,<5"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
