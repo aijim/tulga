@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Make Python-native `@goal` functions the primary package, including async
+  cells, shared decision limits, bounded context, and host-configurable models.
+- Replace managed runtime and provider integrations with Python callables.
+  Existing consumers of the managed interfaces can use `archive/managed-tulga`
+  at commit `8fcaedec`.
+
 ## Unreleased
 
 - Invalid model proposals now produce bounded, recoverable grounding rejections

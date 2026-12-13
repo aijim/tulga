@@ -22,4 +22,5 @@ jobs:
       - run: python -m black --check tulga tests examples
       - run: python -m pytest -q
       - run: python -m build
-      - run: python -m examples.reactive_csv
+      - run: python -m examples.reimbursement
+      - run: python -m examples.approval

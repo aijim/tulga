@@ -28,3 +28,15 @@ These are descriptive within-runtime comparisons, not comparisons against indepe
 Earlier configurations scored 109/168 (64.9%) and 108/168 (64.3%); these are separate historical results and are not pooled with the current evaluation.
 
 See the [December evaluation aggregate tables](https://github.com/aijim/tulga/blob/b124d3a513ff5360f923a7c616f6397293786ac4/docs/december_2026_evaluation_summary.md) for the reported token counts and outcome distribution. The linked extract is not the raw evaluator data.
+
+## Python-native prototype comparison
+
+The prototype at commit `9e11d0d` was evaluated once per AppWorld test-normal task using GPT-5.6 Luna at medium reasoning, with a 60-decision budget, 60 environment cells and a 4,096 output-token cap per decision. The 168 tasks were run in two disjoint campaigns. The first selected the 43 cases that had failed in at least one prior persistent-Python arm. The second ran the other 125. Each Python-native attempt used one top-level Goal, one cell capability and a persistent AppWorld session.
+
+| Arm | Passed | Accuracy |
+| --- | ---: | ---: |
+| Standalone persistent Python | 140/168 | 83.3% |
+| Python-native Goal prototype | 139/168 | 82.7% |
+| Managed Tulga with persistent Python | 133/168 | 79.2% |
+
+The prototype passed 17/43 in the historical failure cohort and 122/125 in the complement. It recovered three cases that both previous arms had failed. The runs use one attempt per arm per task and cannot distinguish architecture effects from run-to-run variability. The prototype authoring APIs, context construction, and execution handling have since changed. No AppWorld results are available for the refactored package.
