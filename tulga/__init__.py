@@ -1,6 +1,14 @@
-"""Public facade for TULGA's Program/Frame/Controller runtime."""
+"""Python functions whose procedures are resolved by a model at invocation time."""
 
-from .agent import TulgaAgent
+from .configuration import GoalBudgetExceeded, GoalFailed, configure, context
+from .execution import goal
+from .presentation import build_context
 
-__version__ = "0.2.0"
-__all__ = ["TulgaAgent", "__version__"]
+__all__ = [
+    "GoalBudgetExceeded",
+    "GoalFailed",
+    "build_context",
+    "configure",
+    "context",
+    "goal",
+]

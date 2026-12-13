@@ -1,69 +1,40 @@
-# Python-native Goals
+# Python-native execution
 
-A Goal is a synchronous Python callable whose objective is declared in a docstring and whose procedure is chosen at invocation time. The prototype is an independent package under [experiments/python_goals](../experiments/python_goals/README.md).
+Tulga is a Python library, not a replacement scheduler or interpreter. The public API is goal, configure, context, build_context, GoalFailed and GoalBudgetExceeded.
 
-## Architecture
+## Invocation
 
-```mermaid
-flowchart TD
-    H[Host Python function] --> G[Decorated Goal callable]
-    subgraph R[Goal runtime]
-        G --> F[Invocation frame]
-        F --> C[GoalContext]
-        D[Execute / Finish / Fail] --> F
-        F --> P[Native Python exec]
-        P --> F
-    end
-    C --> M[Host-provided model adapter]
-    M --> D
-    P --> T[Exposed Python callables]
-    T --> G
-    F --> V[Validated return value or exception]
-    V --> H
-```
+1. The decorator binds arguments and validates annotations.
+2. A fresh namespace contains arguments, explicitly exposed objects and Python builtins.
+3. The context builder observes the namespace and recent history, presenting bounded JSON-compatible summaries.
+4. The host model callable receives that context and returns an execute, return or fail action.
+5. Execute runs native Python in the same namespace; the next model request observes its current state.
+6. Return selects an existing variable, validates its type and returns the original object. Fail raises an exception.
 
-The decorator binds arguments with inspect.signature, validates annotations using Typeguard, and dispatches to the runtime active in GoalRuntime.task(). The runtime owns the frame and decision loop. The model adapter is supplied by the host.
+The implementation is in [execution.py](../tulga/execution.py), [presentation.py](../tulga/presentation.py), [model.py](../tulga/model.py) and [configuration.py](../tulga/configuration.py).
 
-## Composition
+## Scope and composition
 
-```python
-from python_goals import goal
+Each invocation owns a separate namespace and history. Ordinary Python calls handle nesting; shared mutable objects retain identity. A child call receives explicit arguments and its own context. No separate WorkFrame or value store is required.
 
-@goal
-def identify_ids(records: list[dict], policy: str) -> list[int]:
-    """Select records that satisfy the policy."""
+## Context
 
-def total(records: list[dict], policy: str) -> int:
-    ids = set(identify_ids(records, policy))
-    return sum(r["amount"] for r in records if r["id"] in ids)
+The default builder prioritizes inputs, exposed names and recent variables, summarizes collections with bounded previews, and includes recent cell history and bounded print output. Required objective, signature, instructions and action protocol are protected by the byte limit; omissions are reported. Custom builders and summarizers can change optional presentation. A read-only mapping is not deep object isolation. The byte limit is not a provider token limit.
 
-@goal(capabilities=[total])
-def summarize(records: list[dict], policy: str) -> dict:
-    """Return the eligible total in a dictionary."""
-```
+## Events and concurrency
 
-With a host-provided adapter and an active task context, the outer Goal can execute a cell calling total(), which invokes identify_ids() in a child frame. The parent resumes its cell after the child returns. This example illustrates composition; it is not a complete live adapter.
+Async decorated functions use an awaitable model adapter and support top-level await in generated cells. The host owns the asyncio event loop, Futures, Queues and event routing. While a cell awaits an event, its namespace remains alive and no further model request is made for that invocation. See [approval example](../examples/approval.py). Sync calls require sync adapters; do not block the event loop with slow sync work.
 
-## Frame and lifecycle
+## Recovery and limits
 
-Each invocation has a unique ID, optional parent ID, namespace, completed-cell history and decision count. Context variables track the active task and frame. Bound arguments, explicit capabilities and standard builtins initialize a fresh namespace. Cells execute using the same dictionary for globals and locals.
+Malformed actions, invalid returns, syntax errors and selected generated-code exceptions receive bounded corrective feedback. Host callback errors, provider errors and control-flow exceptions propagate. Partial mutations and external effects survive failed cells; no automatic replay or rollback is provided. Verify uncertain effects before retrying. Explicit failure and exhausted budgets raise GoalFailed and GoalBudgetExceeded respectively.
 
-The model receives the objective, signature, input names, capability descriptions, binding summaries, completed-cell code and remaining decision budgets. Collections are summarized by size rather than automatically serialized.
+Context managers share decision budgets across nested and concurrent calls; inner explicit limits also charge enclosing limits. Timeouts are cooperative and cannot interrupt arbitrary blocking code. State is in memory, not durable.
 
-| Decision | Effect |
-| --- | --- |
-| Execute(code) | Execute a native Python cell and record its code on success. |
-| Finish(binding) | Return the existing named object after type validation. |
-| Fail(reason) | Raise GoalFailed. |
+## Security
 
-The invocation and enclosing task count all model decisions, including terminal decisions. Exhaustion raises GoalBudgetExceeded. Cell exceptions propagate normally. Finally, the runtime restores the parent frame and releases its own references; returned objects and functions may retain references under normal Python semantics.
+Default execution is in-process with normal builtins, imports and introspection. Explicit namespace exposure is not a security boundary. Use a suitable isolated executor for untrusted code and keep credentials outside its reach. Custom context builders can reduce sensitive data exposure but do not sandbox execution.
 
-## Execution boundary
+## Historical implementation
 
-The current implementation uses in-process exec with standard builtins. Explicit capabilities are an interface convention, not an authorization boundary. Namespace separation is not a sandbox; introspection, imports and shared mutable references remain possible. Decision budgets do not bound execution time inside a cell. External effects are not rolled back. Durable recovery and asynchronous Goals are not implemented.
-
-Use trusted scripted adapters for offline tests. Live execution requires a suitable isolation design and host integration. The external AppWorld harness is not included.
-
-## Relationship to managed Tulga
-
-The original [managed runtime](managed_runtime.md) uses Programs, WorkFrames, explicit stored values and managed Plans. Python-native Goals instead use native Python object references, functions and exceptions, adding invocation-local objective resolution. The two packages are independent. The [evaluation](experimental_results.md) tests top-level Goal execution; it does not establish a benefit from nested composition.
+The managed runtime and original guides remain available at [the pre-refactor main commit](https://github.com/aijim/tulga/tree/a782f96568859c0c1d9ed2e5987b0689001e8f20).

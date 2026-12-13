@@ -1,15 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
-- Added an independent Python-native Goals prototype under `experiments/python_goals`,
-  with invocation-local namespaces, nested calls, type validation and shared decision budgets.
-- Updated the README and architecture guide to describe the native prototype and its
-  execution boundary; the repository-root package remains the managed runtime.
-- Documented reported AppWorld Python controls and native Goal results, with guidance
-  and source-revision uncertainties explicitly identified.
+- Make Python-native `@goal` functions the primary package, including async
+  cells, shared decision limits, bounded context, and host-configurable models.
+- Replace managed runtime and provider integrations with Python callables.
+  Existing consumers of the managed interfaces can use `archive/managed-tulga`
+  at commit `8fcaedec`.
 
-### Managed runtime
+## Earlier managed-runtime changes (archived)
 
 - Invalid model proposals now produce bounded, recoverable grounding rejections
   instead of terminating Goals or becoming implicit final responses.
@@ -23,8 +22,7 @@
 - Deeply nested malformed responses cannot bypass grounding through diagnostic
   recording failures; omitted diagnostics carry explicit fidelity limitations.
 
-These changes alter admission and prompt semantics. Historical benchmark scores
-are not measurements of this candidate; no paid evaluation was run for these changes.
+These entries describe the archived managed implementation, not the current Python-native package.
 
 ## 0.2.0 — prepared for release
 

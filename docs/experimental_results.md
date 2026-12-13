@@ -1,5 +1,11 @@
 # Experimental results
 
+## Refactored Python-native package (December 13, 2026)
+
+The reported full test-normal run passed 143/168 tasks (85.1%), all officially scored. Relative to the earlier native prototype, nine tasks recovered and five regressed (net +4). Standalone persistent Python passed 140/168. One run per configuration does not establish an accuracy advantage. Conservative cost accounting was $9.13 for the refactor run and $19.02 cumulatively.
+
+Published refactor source: [f04c5f1](https://github.com/aijim/tulga/commit/f04c5f1abb5d34ce74e4b1b50b6ea21a43295511). Exact evaluated source identity, guidance and external harness configuration remain unverified here. The raw artifacts are outside the repository. The evaluation does not establish the benefit of nested calls or asynchronous composition.
+
 ## Python execution and native Goals (December 13, 2026)
 
 | Configuration | Passed tasks | Fully passed scenarios |
@@ -19,7 +25,7 @@
 | Native Goals, first 43 tasks | No learned guidance reported; hand-written guidance unspecified |
 | Native Goals, remaining 125 tasks | Not documented in the available summary |
 
-Absence of learned guidance does not establish absence of hand-written guidance. The exact evaluated native runtime commit and its correspondence to the published prototype have not been verified. The published source is [runtime.py](https://github.com/aijim/tulga/blob/8f0c14878a8552ac021329f873690136721d1fdb/experiments/python_goals/python_goals/runtime.py), pinned to the merge commit; this is a source reference, not an evaluation revision claim. The external harness is not included. Treat the rows as descriptive results, not controlled architecture-only comparisons.
+Absence of learned guidance does not establish absence of hand-written guidance. The refactor branch's evaluation notes identify the earlier evaluated native prototype as commit `9e11d0d`; correspondence to the published prototype and external harness has not been independently verified. The published source is [runtime.py](https://github.com/aijim/tulga/blob/8f0c14878a8552ac021329f873690136721d1fdb/experiments/python_goals/python_goals/runtime.py), pinned to the merge commit; this is a source reference, not an evaluation revision claim. The external harness is not included. Treat the rows as descriptive results, not controlled architecture-only comparisons.
 
 ### Outcomes
 
