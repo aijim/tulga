@@ -1,11 +1,5 @@
 # Experimental results
 
-## Refactored Python-native package (December 13, 2026)
-
-The reported full test-normal run passed 143/168 tasks (85.1%), all officially scored. Relative to the earlier native prototype, nine tasks recovered and five regressed (net +4). Standalone persistent Python passed 140/168. One run per configuration does not establish an accuracy advantage. Conservative cost accounting was $9.13 for the refactor run and $19.02 cumulatively.
-
-Published refactor source: [f04c5f1](https://github.com/aijim/tulga/commit/f04c5f1abb5d34ce74e4b1b50b6ea21a43295511). Exact evaluated source identity, guidance and external harness configuration remain unverified here. The raw artifacts are outside the repository. The evaluation does not establish the benefit of nested calls or asynchronous composition.
-
 ## Python execution and native Goals (December 13, 2026)
 
 | Configuration | Passed tasks | Fully passed scenarios |
@@ -34,6 +28,12 @@ The Python-native result combines two disjoint batches: 17/43 tasks that failed 
 The standalone control gained seven net passes over managed persistent Tulga (15 gains, eight losses). Context presentation differs, so the Controller's independent effect is not isolated. Stateless managed Tulga gained and lost 13 tasks each and used 20.5% more underlying API requests than persistent managed Tulga. This suggests an efficiency benefit from persistence in that comparison, not an accuracy gain.
 
 The native prototype used one top-level Goal per task, GPT-5.6 Luna at medium reasoning, original decision and interaction limits, and no learned guidance in the first batch. These results do not test nested Goal composition, prove equivalence, or establish statistical significance. Historical managed runs used a different interface and revision. The test split was used during development. Evaluation harnesses, raw traces and per-task scores are external to the repository; the figures here are reported aggregates.
+
+## Preliminary refactored-package result (December 13, 2026)
+
+The reported full test-normal run passed 143/168 tasks (85.1%), all officially scored. Relative to the earlier native prototype, nine tasks recovered and five regressed (net +4). Standalone persistent Python passed 140/168. One run per configuration does not establish an accuracy advantage. Conservative cost accounting was $9.13 for the refactor run and $19.02 cumulatively.
+
+Published refactor source: [f04c5f1](https://github.com/aijim/tulga/commit/f04c5f1abb5d34ce74e4b1b50b6ea21a43295511). Exact evaluated source identity, guidance and external harness configuration remain unverified here. The raw artifacts are outside the repository. The evaluation does not establish the benefit of nested calls or asynchronous composition.
 
 ## Earlier managed-runtime evaluation (December 2026, ba4929d)
 
