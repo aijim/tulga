@@ -8,7 +8,7 @@
   Existing consumers of the managed interfaces can use `archive/managed-tulga`
   at commit `8fcaedec`.
 
-## Unreleased
+## Earlier managed-runtime changes (archived)
 
 - Invalid model proposals now produce bounded, recoverable grounding rejections
   instead of terminating Goals or becoming implicit final responses.
@@ -22,8 +22,7 @@
 - Deeply nested malformed responses cannot bypass grounding through diagnostic
   recording failures; omitted diagnostics carry explicit fidelity limitations.
 
-These changes alter admission and prompt semantics. Historical benchmark scores
-are not measurements of this candidate; no paid evaluation was run for these changes.
+These entries describe the archived managed implementation, not the current Python-native package.
 
 ## 0.2.0 — prepared for release
 

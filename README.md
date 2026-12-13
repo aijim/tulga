@@ -64,6 +64,29 @@ The default executor runs trusted generated Python in the host process. Explicit
 
 The model sees the constructed context, including selected value previews and cell output. Use host-side context builders or summarizers to exclude sensitive information.
 
-## Historical results
+## Experimental results
 
-The predecessor prototype scored 139/168 on AppWorld test-normal across two disjoint cohorts. That result measures the earlier prototype. This refactor has been verified offline with scripted models and local functions. See [historical results](docs/experimental_results.md). The managed implementation and its documentation are preserved at commit `8fcaedec` on `archive/managed-tulga`.
+Reported AppWorld test-normal scores (168 tasks):
+
+| Configuration | Passed | Accuracy |
+| --- | ---: | ---: |
+| Refactored Tulga | 143/168 | 85.1% |
+| Standalone persistent Python | 140/168 | 83.3% |
+| Earlier Python-native prototype | 139/168 | 82.7% |
+| Managed Tulga + persistent Python | 133/168 | 79.2% |
+
+These are descriptive results, not controlled architecture-only comparisons. Guidance and exact evaluated refactor source identity are not fully verified; one run per configuration does not establish superiority. See [evaluation details](docs/experimental_results.md).
+
+## Documentation
+
+- [Architecture and execution semantics](docs/python_native_goals.md)
+- [Reimbursement example](examples/reimbursement.py)
+- [Async approval example](examples/approval.py)
+
+## Related work
+
+Listed for context, not as dependencies or a novelty claim: [CodeAct](https://arxiv.org/abs/2402.01030), [smolagents](https://github.com/huggingface/smolagents), [Marvin](https://github.com/PrefectHQ/marvin), [Magentic](https://github.com/jackmpcollins/magentic), and [Recursive Language Models](https://arxiv.org/abs/2512.24601). Persistent Python agents, including Capybara-style execution, share the basic code-execution loop; Tulga focuses on function-level composition, not a claim of a novel agent algorithm.
+
+## Earlier implementations
+
+The predecessor prototype scored 139/168 on AppWorld test-normal across two disjoint cohorts. That result measures the earlier prototype. The current package includes offline tests with scripted models and local functions. See [historical results](docs/experimental_results.md). The managed implementation and its documentation are preserved at commit `8fcaedec` on `archive/managed-tulga`.
